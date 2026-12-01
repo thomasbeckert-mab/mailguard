@@ -1,0 +1,36 @@
+Delivered-To: t.muster@gmail.com
+Received: by 2002:a05:6a10:8f0e:b0:5a1:2b3c:4d5e with SMTP id x14csp1234567pxb;
+        Tue, 1 Dec 2026 00:41:08 -0800 (PST)
+X-Google-Smtp-Source: AGHT+IFq1w2e3r4t5z6u7i8o9p0
+X-Received: by 2002:a17:906:4a1b:b0:a9e:1234:5678 with SMTP id a27-20020a1709064a1b00b00a9e12345678mr123456ejb.12.1796114468123;
+        Tue, 01 Dec 2026 00:41:08 -0800 (PST)
+ARC-Seal: i=1; a=rsa-sha256; t=1796114468; cv=none;
+        d=google.com; s=arc-20240605;
+        b=Zm9vYmFyZm9vYmFy
+ARC-Authentication-Results: i=1; mx.google.com;
+       dkim=pass header.i=@newsletter.example.de header.s=s1 header.b=Ab12Cd34;
+       spf=pass (google.com: domain of bounce@newsletter.example.de designates 198.51.100.23 as permitted sender) smtp.mailfrom=bounce@newsletter.example.de;
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=example.de
+Return-Path: <bounce@newsletter.example.de>
+Received: from mail.newsletter.example.de (mail.newsletter.example.de. [198.51.100.23])
+        by mx.google.com with ESMTPS id a1si1234567ejb.123.2026.12.01.00.41.07
+        for <t.muster@gmail.com>
+        (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256);
+        Tue, 01 Dec 2026 00:41:08 -0800 (PST)
+Received-SPF: pass (google.com: domain of bounce@newsletter.example.de designates 198.51.100.23 as permitted sender) client-ip=198.51.100.23;
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@newsletter.example.de header.s=s1 header.b=Ab12Cd34;
+       spf=pass (google.com: domain of bounce@newsletter.example.de designates 198.51.100.23 as permitted sender) smtp.mailfrom=bounce@newsletter.example.de;
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=example.de
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=newsletter.example.de; s=s1; h=from:to:subject:date; bh=YmFy; b=Zm9v
+Received: from app01.internal (unknown [10.20.30.40]) by mail.newsletter.example.de (Postfix) with ESMTP id 4QxYz12345;
+        Tue,  1 Dec 2026 09:41:06 +0100 (CET)
+From: "Example Shop" <news@example.de>
+To: t.muster@gmail.com
+Subject: =?UTF-8?Q?Ihre_Bestellung_ist_unterwegs_=F0=9F=93=A6?=
+Date: Tue, 1 Dec 2026 09:41:06 +0100
+Message-ID: <20261201084106.abc123@example.de>
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<html>body</html>

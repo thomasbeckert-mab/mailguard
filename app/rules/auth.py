@@ -1,0 +1,56 @@
+"""Heuristiken auf Basis der Authentication-Results des eigenen Anbieters."""
+from __future__ import annotations
+
+from app.rules.authresults import summary_for
+from app.rules.base import EvalContext, Heuristic, Hit, register_heuristic
+from app.rules.message import ParsedMessage
+
+_LABELS = {"dmarc=fail": "DMARC = fail", "spf=fail": "SPF = fail", "spf=softfail": "SPF = softfail"}
+
+
+@register_heuristic
+class AuthHeuristic(Heuristic):
+    key = "auth"
+    title = "DMARC / SPF"
+    description = (
+        "Wertet den Header Authentication-Results deines Anbieters aus. Greift bei DMARC = fail "
+        "oder SPF = fail. Vom Absender eingeschleuste Header werden ignoriert."
+    )
+    example = "dmarc=fail (p=REJECT) header.from=paypa1-secure.top"
+    default_options = {"dmarc_fail": True, "spf_fail": True, "spf_softfail": False}
+
+    def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
+        s = summary_for(message, ctx)
+        if not s.trusted_headers:
+            return []
+        reasons = []
+        if self.options.get("dmarc_fail") and s.dmarc == "fail":
+            reasons.append("dmarc=fail")
+        if self.options.get("spf_fail") and s.spf == "fail":
+            reasons.append("spf=fail")
+        if self.options.get("spf_softfail") and s.spf == "softfail":
+            reasons.append("spf=softfail")
+        if not reasons:
+            return []
+        label = _LABELS[reasons[0]]
+        return [self.hit(label, f"{', '.join(reasons)} im Header von {s.authserv_id}", auth=s.as_text())]
+
+
+@register_heuristic
+class DkimHeuristic(Heuristic):
+    key = "dkim"
+    title = "DKIM fehlt oder ungültig"
+    description = "Greift, wenn die Mail keine gültige DKIM-Signatur hat. Viele kleine Absender signieren nicht – daher standardmäßig aus."
+    example = "dkim=none"
+    default_enabled = False
+    default_options = {"missing": True, "fail": True}
+
+    def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
+        s = summary_for(message, ctx)
+        if not s.trusted_headers:
+            return []
+        if s.dkim in (None, "none") and self.options.get("missing"):
+            return [self.hit("DKIM fehlt", f"keine DKIM-Signatur laut {s.authserv_id}")]
+        if s.dkim in ("fail", "permerror") and self.options.get("fail"):
+            return [self.hit("DKIM = fail", f"dkim={s.dkim} laut {s.authserv_id}")]
+        return []

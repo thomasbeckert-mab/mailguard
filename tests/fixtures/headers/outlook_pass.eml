@@ -1,0 +1,30 @@
+Received: from AM9P195MB1234.EURP195.PROD.OUTLOOK.COM (2603:10a6:20b:3c4::12) by
+ DB9P195MB5678.EURP195.PROD.OUTLOOK.COM with HTTPS; Tue, 1 Dec 2026 08:41:10
+ +0000
+Received: from DU2PEPF00028D01.eurprd03.prod.outlook.com (2603:10a6:10:3c::25)
+ by AM9P195MB1234.EURP195.PROD.OUTLOOK.COM (2603:10a6:20b:3c4::12) with
+ Microsoft SMTP Server (version=TLS1_2,
+ cipher=TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384) id 15.20.8207.12; Tue, 1 Dec
+ 2026 08:41:09 +0000
+Authentication-Results: spf=pass (sender IP is 198.51.100.77)
+ smtp.mailfrom=rechnung.example-stadtwerke.de; dkim=pass (signature was
+ verified) header.d=example-stadtwerke.de;dmarc=pass action=none
+ header.from=example-stadtwerke.de;compauth=pass reason=100
+Received-SPF: Pass (protection.outlook.com: domain of
+ rechnung.example-stadtwerke.de designates 198.51.100.77 as permitted sender)
+ receiver=protection.outlook.com; client-ip=198.51.100.77;
+ helo=mail.example-stadtwerke.de; pr=C
+Received: from mail.example-stadtwerke.de (198.51.100.77) by
+ DU2PEPF00028D01.mail.protection.outlook.com (10.167.242.185) with Microsoft
+ SMTP Server (version=TLS1_3, cipher=TLS_AES_256_GCM_SHA384) id 15.20.8207.12
+ via Frontend Transport; Tue, 1 Dec 2026 08:41:09 +0000
+X-IncomingTopHeaderMarker: OriginalChecksum:ABCDEF0123456789
+From: Stadtwerke Musterstadt <rechnung@example-stadtwerke.de>
+To: t.muster@outlook.de
+Subject: Ihre Rechnung Dezember
+Date: Tue, 1 Dec 2026 09:41:05 +0100
+Message-ID: <rechnung-2026-12@example-stadtwerke.de>
+Return-Path: rechnung@rechnung.example-stadtwerke.de
+X-MS-Exchange-Organization-AuthSource: DU2PEPF00028D01.eurprd03.prod.outlook.com
+X-MS-Exchange-Organization-AuthAs: Anonymous
+MIME-Version: 1.0

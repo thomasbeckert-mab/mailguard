@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% set active_nav = 'dashboard' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Löschfrist {{ settings.spam_retention_days }} Tage (SPAM_RETENTION_DAYS)</p>
+  </div>
+</div>
+<div class="card card-pad"><p class="hint">Das Dashboard folgt mit der Web-Oberfläche.</p></div>
+{% endblock %}

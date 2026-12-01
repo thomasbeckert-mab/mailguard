@@ -1,0 +1,56 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t('app.name') }}{% endblock %} · mailguard</title>
+  <link rel="stylesheet" href="/static/mailguard.css">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <script src="/static/htmx.min.js" defer></script>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+{% set nav = active_nav|default('') %}
+<div class="layout">
+  <nav class="sidebar" aria-label="Hauptnavigation">
+    <a class="brand" href="/">
+      <span class="brand-logo">{{ icon('logo') }}</span>
+      <span><span class="brand-name">mailguard</span><br><span class="brand-sub">v{{ VERSION }} · Unraid</span></span>
+    </a>
+    <div class="nav-section">{{ t('nav.my') }}</div>
+    {% macro link(key, href, ico, badge=None) -%}
+    <a class="nav-link" href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ icon(ico) }}<span>{{ t('nav.' ~ key) }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} offen">{{ badge }}</span>{% endif %}</a>
+    {%- endmacro %}
+    {{ link('dashboard', '/', 'dashboard') }}
+    {{ link('mailboxes', '/mailboxes', 'inbox') }}
+    {{ link('lists', '/lists', 'shield') }}
+    {{ link('tester', '/tester', 'flask') }}
+    {{ link('subscriptions', '/subscriptions', 'globe') }}
+    {{ link('suggestions', '/suggestions', 'bulb', open_suggestions|default(0)) }}
+    {{ link('log', '/log', 'list') }}
+    {% if user and user.is_admin %}
+    <div class="nav-section">{{ t('nav.admin') }}</div>
+    {{ link('users', '/admin/users', 'users') }}
+    {{ link('global_lists', '/admin/lists', 'lines') }}
+    {{ link('system', '/admin/system', 'sliders') }}
+    {% endif %}
+    {% if user %}
+    <div class="nav-user">
+      <span class="avatar" aria-hidden="true">{{ user.username[:2]|upper }}</span>
+      <a class="nav-user-text" href="/profile" style="color:inherit;text-decoration:none">
+        <div class="nav-user-name">{{ user.username }}</div>
+        <div class="nav-user-role">{{ t('role.' ~ user.role) }}</div>
+      </a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="icon-btn" type="submit" title="{{ t('nav.logout') }}"><span class="sr-only">{{ t('nav.logout') }}</span>{{ icon('logout') }}</button>
+      </form>
+    </div>
+    {% endif %}
+  </nav>
+  <main class="main" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

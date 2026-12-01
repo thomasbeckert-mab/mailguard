@@ -1,0 +1,24 @@
+Received: from mx2.mail.icloud.com by p71-mailgateway-ztdg06021201.me.com
+ (mailgateway 2422B26) with SMTP id 3f1a2b3c-4d5e-6f70-8192-a3b4c5d6e7f8
+ for t.muster@icloud.com; Tue, 1 Dec 2026 08:41:12 GMT
+X-Apple-MoveToFolder: INBOX
+X-Apple-Action: MOVE_TO_FOLDER/INBOX
+X-Apple-UUID: 3f1a2b3c-4d5e-6f70-8192-a3b4c5d6e7f8
+Return-Path: <bounce@amaz0n-konto.shop>
+X-Received-Date: Tue, 1 Dec 2026 08:41:12 +0000 (UTC)
+Authentication-Results: bimi.icloud.com; bimi=skipped reason="insufficient dmarc"
+Authentication-Results: dmarc.icloud.com; dmarc=fail header.from=amaz0n-konto.shop
+Authentication-Results: dkim-verifier.icloud.com; dkim=none
+Authentication-Results: spf.icloud.com; spf=softfail (spf.icloud.com: domain of
+ transitioning bounce@amaz0n-konto.shop does not designate 192.0.2.99 as permitted
+ sender) smtp.mailfrom=bounce@amaz0n-konto.shop
+Received-SPF: softfail (spf.icloud.com: domain of transitioning bounce@amaz0n-konto.shop does not designate 192.0.2.99 as permitted sender) receiver=spf.icloud.com; client-ip=192.0.2.99; helo=mail.amaz0n-konto.shop; envelope-from=bounce@amaz0n-konto.shop
+Received: from mail.amaz0n-konto.shop (mail.amaz0n-konto.shop [192.0.2.99])
+ by mx2.mail.icloud.com (Postfix) with ESMTPS id 4QxYz9AbCd
+ for <t.muster@icloud.com>; Tue,  1 Dec 2026 08:41:11 +0000 (UTC)
+From: =?UTF-8?B?QW1hesOYbiBLdW5kZW5zZXJ2aWNl?= <service@amaz0n-konto.shop>
+To: t.muster@icloud.com
+Subject: =?UTF-8?B?SWhyZSBaYWhsdW5nIHd1cmRlIGFiZ2VsZWhudA==?=
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=amazon.de
+Message-ID: <a1b2c3@amaz0n-konto.shop>
+Date: Tue, 1 Dec 2026 09:41:00 +0100

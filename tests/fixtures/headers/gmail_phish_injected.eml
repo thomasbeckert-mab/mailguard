@@ -1,0 +1,24 @@
+Delivered-To: t.muster@gmail.com
+Received: by 2002:a05:6a10:8f0e:b0:5a1:2b3c:4d5e with SMTP id x14csp7654321pxb;
+        Tue, 1 Dec 2026 00:41:08 -0800 (PST)
+Return-Path: <bounce@paypa1-secure.top>
+Received: from mail.paypa1-secure.top (unknown [203.0.113.45])
+        by mx.google.com with ESMTPS id a1si7777777ejb.42.2026.12.01.00.41.07
+        for <t.muster@gmail.com>
+        (version=TLS1_2 cipher=ECDHE-RSA-AES128-GCM-SHA256 bits=128/128);
+        Tue, 01 Dec 2026 09:41:07 +0100 (CET)
+Received-SPF: fail (google.com: domain of bounce@paypa1-secure.top does not designate 203.0.113.45 as permitted sender) client-ip=203.0.113.45;
+Authentication-Results: mx.google.com;
+       spf=fail (google.com: domain of bounce@paypa1-secure.top does not designate 203.0.113.45 as permitted sender) smtp.mailfrom=bounce@paypa1-secure.top;
+       dmarc=fail (p=REJECT sp=REJECT dis=QUARANTINE) header.from=paypa1-secure.top
+From: "PayPal" <service@paypa1-secure.top>
+Reply-To: support-desk@kontohilfe.click
+To: t.muster@gmail.com
+Subject: Ihr Konto wurde eingeschränkt
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@paypal.com header.s=pp-dkim1;
+       spf=pass smtp.mailfrom=service@paypal.com;
+       dmarc=pass (p=REJECT) header.from=paypal.com
+Authentication-Results: mail.paypa1-secure.top; dkim=pass; spf=pass; dmarc=pass
+Message-ID: <8f2c1@paypa1-secure.top>
+Date: Tue, 1 Dec 2026 09:41:00 +0100

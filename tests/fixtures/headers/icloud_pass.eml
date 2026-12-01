@@ -1,0 +1,15 @@
+Received: from mx1.mail.icloud.com by p72-mailgateway-ztdg06021202.me.com
+ (mailgateway 2422B26) with SMTP id 9e8d7c6b-5a49-3827-1605-f4e3d2c1b0a9
+ for t.muster@icloud.com; Tue, 1 Dec 2026 07:12:44 GMT
+Return-Path: <noreply@verein-musterstadt.de>
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=verein-musterstadt.de
+Authentication-Results: dkim-verifier.icloud.com; dkim=pass (2048-bit key) header.d=verein-musterstadt.de header.i=@verein-musterstadt.de header.b=XyZ12345
+Authentication-Results: spf.icloud.com; spf=pass (spf.icloud.com: domain of noreply@verein-musterstadt.de designates 198.51.100.200 as permitted sender) smtp.mailfrom=noreply@verein-musterstadt.de
+Received: from mail.verein-musterstadt.de (mail.verein-musterstadt.de [198.51.100.200])
+ by mx1.mail.icloud.com (Postfix) with ESMTPS id 4QaBc1DeFg
+ for <t.muster@icloud.com>; Tue,  1 Dec 2026 07:12:43 +0000 (UTC)
+From: Verein Musterstadt <noreply@verein-musterstadt.de>
+To: t.muster@icloud.com
+Subject: Einladung Jahreshauptversammlung
+Message-ID: <jhv-2026@verein-musterstadt.de>
+Date: Tue, 1 Dec 2026 08:12:40 +0100
