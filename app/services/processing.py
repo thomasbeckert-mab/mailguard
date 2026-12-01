@@ -1,0 +1,245 @@
+"""Verarbeitung eines Postfachs: neue Mails prüfen und Treffer in den Spam-Ordner verschieben.
+
+- Nur neue Mails: UIDVALIDITY und letzte UID je Ordner werden gespeichert. Beim ersten Lauf
+  (oder nach geänderter UIDVALIDITY) wird nur ein Startpunkt gesetzt – vorhandene Mails bleiben
+  unangetastet, dafür gibt es "rückwirkend prüfen".
+- Nur Header per BODY.PEEK[HEADER]; den Mailtext lädt nur, wer ihn braucht (URIBL), ebenfalls PEEK.
+- Treffer: Keyword $MailguardSpam (wenn erlaubt), MOVE in den Spam-Ordner, Aktion/Protokoll/DB.
+- Dry-Run global (DRY_RUN) oder je Postfach: nur protokollieren, nichts verschieben.
+- Von mailguard verschobene Mails, die wieder in der INBOX auftauchen, gelten als zurückgeholt
+  und werden nie erneut verschoben (Lernfunktion: Ereignis mail_rescued).
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.db.base import utcnow
+from app.db.models import FolderState, Mailbox, MovedMail, User
+from app.events.bus import MAIL_MOVED, MAIL_RESCUED, bus
+from app.imap.connection import FetchedHeader, ImapError
+from app.imap.manager import AsyncImap
+from app.rules.engine import Evaluation
+from app.rules.message import ParsedMessage, parse_headers
+from app.services import actions
+from app.services.dnsbl import DnsblService
+from app.services.evaluation import evaluate_message
+from app.services.mailtext import decode_text
+
+log = logging.getLogger(__name__)
+
+MAX_PER_RUN = 500  # neue Mails je Ordner und Lauf (Rest folgt im nächsten Lauf)
+MAX_RETRO = 5000
+EVAL_CONCURRENCY = 8
+
+
+@dataclass
+class FolderResult:
+    folder: str
+    checked: int = 0
+    spam: int = 0
+    moved: int = 0
+    rescued: int = 0
+    baseline: bool = False
+    error: str | None = None
+
+
+@dataclass
+class RunResult:
+    mailbox_id: int
+    dry_run: bool
+    folders: list[FolderResult] = field(default_factory=list)
+    error: str | None = None
+
+    @property
+    def checked(self) -> int:
+        return sum(f.checked for f in self.folders)
+
+    @property
+    def spam(self) -> int:
+        return sum(f.spam for f in self.folders)
+
+    @property
+    def moved(self) -> int:
+        return sum(f.moved for f in self.folders)
+
+
+@dataclass
+class _Candidate:
+    fetched: FetchedHeader
+    message: ParsedMessage
+    evaluation: Evaluation
+
+
+class MailboxProcessor:
+    def __init__(self, db: Session, settings: Settings, dnsbl: DnsblService | None = None):
+        self.db = db
+        self.settings = settings
+        self.dnsbl = dnsbl or DnsblService(db, settings)
+
+    def is_dry_run(self, mailbox: Mailbox) -> bool:
+        return self.settings.dry_run or bool(mailbox.dry_run)
+
+    def folders_to_check(self, mailbox: Mailbox) -> list[str]:
+        skip = {f for f in (mailbox.spam_folder, mailbox.trash_folder) if f}
+        return [f for f in (mailbox.checked_folders or ["INBOX"]) if f not in skip]
+
+    # ------------------------------------------------------------------ Einstieg
+
+    async def run(self, imap: AsyncImap, mailbox: Mailbox, *, retro_days: int | None = None,
+                  folders: list[str] | None = None) -> RunResult:
+        user = self.db.get(User, mailbox.owner_id)
+        dry = self.is_dry_run(mailbox)
+        result = RunResult(mailbox.id, dry)
+        if user is None or not user.is_active:
+            result.error = "Besitzer ist gesperrt."
+            return result
+        for folder in folders or self.folders_to_check(mailbox):
+            fr = FolderResult(folder)
+            try:
+                await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days)
+            except ImapError as exc:
+                fr.error = exc.message
+                actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source="System", level="error",
+                            message=f"Ordner {folder}: {exc.message}")
+                if exc.kind in ("network", "auth", "throttle"):
+                    result.folders.append(fr)
+                    raise  # Verbindung unbrauchbar – der Connector setzt Status und Pause
+            result.folders.append(fr)
+            self.db.commit()
+        mailbox.last_run_at = utcnow()
+        self.db.commit()
+        log.info("Postfach %s: %d geprüft, %d Spam, %d verschoben%s", mailbox.id, result.checked, result.spam,
+                 result.moved, " (Dry-Run)" if dry else "")
+        return result
+
+    # ------------------------------------------------------------------ Ordner
+
+    def _state(self, mailbox: Mailbox, folder: str) -> FolderState | None:
+        return self.db.scalar(select(FolderState).where(FolderState.mailbox_id == mailbox.id,
+                                                        FolderState.folder == folder))
+
+    async def _process_folder(self, imap: AsyncImap, mailbox: Mailbox, user: User, folder: str, fr: FolderResult,
+                              dry: bool, retro_days: int | None) -> None:
+        info = await imap.select(folder)
+        state = self._state(mailbox, folder)
+        if retro_days is None and (state is None or state.uidvalidity != info.uidvalidity):
+            uids = await imap.all_uids() if info.exists else []
+            start = max(uids) if uids else max(0, (info.uidnext or 1) - 1)
+            if state is not None:
+                log.warning("Postfach %s, Ordner %s: UIDVALIDITY geändert – neuer Startpunkt", mailbox.id, folder)
+            else:
+                state = FolderState(mailbox_id=mailbox.id, folder=folder)
+                self.db.add(state)
+            state.uidvalidity, state.last_uid = info.uidvalidity, start
+            fr.baseline = True
+            return
+
+        if retro_days is not None:
+            since = date.today() - timedelta(days=max(1, retro_days))
+            uids = (await imap.uids_since(since))[-MAX_RETRO:]
+        else:
+            uids = (await imap.uids_after(state.last_uid))[:MAX_PER_RUN]
+        if not uids:
+            return
+
+        headers = await imap.fetch_headers(uids)
+        fr.checked = len(headers)
+        candidates = await self._evaluate_all(imap, mailbox, user, headers, folder, fr)
+        spam = [c for c in candidates if c.evaluation.is_spam]
+        fr.spam = len(spam)
+
+        if spam and not dry:
+            if not mailbox.spam_folder:
+                raise ImapError("Kein Spam-Ordner festgelegt – bitte „Verbindung testen“ oder Ordner wählen.")
+            spam_uids = [c.fetched.uid for c in spam]
+            await imap.add_keyword(spam_uids)
+            await imap.move(spam_uids, mailbox.spam_folder)
+            fr.moved = len(spam)
+        for c in spam:
+            self._record(mailbox, c, folder, dry)
+
+        # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
+        # Startpunkt: der nächste normale Lauf setzt ihn)
+        if state is not None and state.uidvalidity == info.uidvalidity:
+            state.last_uid = max(state.last_uid or 0, max(uids))
+
+    # ------------------------------------------------------------------ Bewertung
+
+    async def _evaluate_all(self, imap: AsyncImap, mailbox: Mailbox, user: User, headers: list[FetchedHeader],
+                            folder: str, fr: FolderResult) -> list[_Candidate]:
+        sem = asyncio.Semaphore(EVAL_CONCURRENCY)
+        rescued_ids = self._known_moved_ids(mailbox, [parse_headers(h.header).message_id for h in headers])
+
+        async def one(h: FetchedHeader) -> _Candidate | None:
+            msg = parse_headers(h.header, uid=h.uid, folder=folder)
+            if msg.message_id and msg.message_id in rescued_ids:
+                self._mark_rescued(mailbox, msg, folder)
+                fr.rescued += 1
+                return None
+
+            async def body_loader() -> str:
+                raw = await imap.fetch_text(h.uid)
+                return decode_text(h.header, raw)
+
+            async with sem:
+                ev, _ = await evaluate_message(self.db, self.settings, user, msg, mailbox,
+                                               body_loader=body_loader, dnsbl_service=self.dnsbl)
+            return _Candidate(h, msg, ev)
+
+        results = await asyncio.gather(*(one(h) for h in headers))
+        return [r for r in results if r is not None]
+
+    def _known_moved_ids(self, mailbox: Mailbox, message_ids: list[str]) -> set[str]:
+        ids = [m for m in message_ids if m]
+        if not ids:
+            return set()
+        rows = self.db.scalars(select(MovedMail.message_id).where(
+            MovedMail.mailbox_id == mailbox.id, MovedMail.message_id.in_(ids), MovedMail.deleted_at.is_(None)))
+        return set(rows)
+
+    def _mark_rescued(self, mailbox: Mailbox, msg: ParsedMessage, folder: str) -> None:
+        rows = self.db.scalars(select(MovedMail).where(
+            MovedMail.mailbox_id == mailbox.id, MovedMail.message_id == msg.message_id,
+            MovedMail.deleted_at.is_(None)))
+        first = None
+        for mm in rows:
+            if mm.rescued_at is None:
+                mm.rescued_at = utcnow()
+                first = first or mm
+        if first is not None:
+            actions.log(self.db, mailbox.owner_id, "rescued", mailbox=mailbox, source="Zurückgeholt",
+                        sender=msg.from_addr, subject=msg.subject, rule_label=first.rule_label,
+                        message=f"Aus dem Spam zurück in {folder} geschoben")
+            bus.publish(MAIL_RESCUED, owner_id=mailbox.owner_id, mailbox_id=mailbox.id, message_id=msg.message_id,
+                        sender=msg.from_addr, rule_ref=first.rule_ref, rule_label=first.rule_label, folder=folder)
+
+    # ------------------------------------------------------------------ Festhalten
+
+    def _record(self, mailbox: Mailbox, c: _Candidate, folder: str, dry: bool) -> None:
+        ev, msg = c.evaluation, c.message
+        hit = ev.deciding
+        act = actions.record_action(
+            self.db, mailbox, "move_spam", uid=c.fetched.uid, message_id=msg.message_id, src=folder,
+            dst=mailbox.spam_folder, sender=msg.from_addr, subject=msg.subject, hit=hit, dry_run=dry,
+            details={"hits": [h.ref for h in ev.black_hits][:20]},
+        )
+        actions.log(self.db, mailbox.owner_id, "dry_run" if dry else "move_spam", mailbox=mailbox,
+                    source=hit.source_label if hit else None, sender=msg.from_addr, subject=msg.subject,
+                    rule_label=actions.hit_label(hit), dry_run=dry, action_id=act.id)
+        actions.count_hits(self.db, [hit] if hit else [])  # gezählt wird die entscheidende Regel
+        if dry:
+            return
+        self.db.add(MovedMail(
+            owner_id=mailbox.owner_id, mailbox_id=mailbox.id, message_id=msg.message_id or f"<uid-{c.fetched.uid}>",
+            sender=msg.from_addr, rule_id=hit.rule_id if hit else None, rule_label=actions.hit_label(hit),
+            rule_ref=hit.ref if hit else None, action_id=act.id,
+        ))
+        bus.publish(MAIL_MOVED, owner_id=mailbox.owner_id, mailbox_id=mailbox.id, message_id=msg.message_id,
+                    sender=msg.from_addr, rule_ref=hit.ref if hit else None, source=hit.source_label if hit else None)

@@ -48,6 +48,8 @@ class AsyncImap:
 
     def __init__(self, conn: ImapConnection):
         self.conn = conn
+        # Parallele Bewertungen (z. B. Mailtext für URIBL) dürfen die Verbindung nie gleichzeitig nutzen
+        self._lock = asyncio.Lock()
 
     def __getattr__(self, name: str) -> Callable[..., Any]:
         attr = getattr(self.conn, name)
@@ -55,12 +57,14 @@ class AsyncImap:
             return attr
 
         async def call(*args, **kwargs):
-            return await asyncio.to_thread(attr, *args, **kwargs)
+            async with self._lock:
+                return await asyncio.to_thread(attr, *args, **kwargs)
 
         return call
 
     async def capabilities(self) -> set[str]:
-        return await asyncio.to_thread(lambda: self.conn.capabilities)
+        async with self._lock:
+            return await asyncio.to_thread(lambda: self.conn.capabilities)
 
 
 class MailboxConnector:

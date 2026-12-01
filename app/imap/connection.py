@@ -270,6 +270,20 @@ class ImapConnection:
         out.sort(key=lambda f: f.uid)
         return out
 
+    def fetch_message_ids(self, uids: Iterable[int]) -> dict[int, str]:
+        """Message-IDs per PEEK auf das einzelne Header-Feld (schnell, auch für große Ordner)."""
+        uids = list(uids)
+        out: dict[int, str] = {}
+        for start in range(0, len(uids), FETCH_CHUNK * 5):
+            data = self._call(self.client.fetch, uids[start : start + FETCH_CHUNK * 5],
+                              ["BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)]"])
+            for uid, item in data.items():
+                raw = next((v for k, v in item.items() if b"HEADER.FIELDS" in (k if isinstance(k, bytes) else k.encode())), b"")
+                text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+                value = text.split(":", 1)[1] if ":" in text else ""
+                out[int(uid)] = " ".join(value.split()).strip()
+        return out
+
     def fetch_internal_dates(self, uids: Iterable[int]) -> dict[int, datetime | None]:
         uids = list(uids)
         out: dict[int, datetime | None] = {}

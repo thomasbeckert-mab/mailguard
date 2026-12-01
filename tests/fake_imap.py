@@ -64,6 +64,7 @@ class FakeServer:
         self.logins: list[tuple[str, str]] = []
         self.commands: list[str] = []
         self.fail_with: Exception | None = None
+        self.idle_responses: list = []
         self._uv = itertools.count(100)
 
     def add(self, folder: str, raw: bytes, flags=(), date: datetime | None = None) -> int:
@@ -184,6 +185,9 @@ class FakeClient:
                 up = it.upper()
                 if up == "BODY.PEEK[HEADER]":
                     d[b"BODY[HEADER]"] = m.header
+                elif up.startswith("BODY.PEEK[HEADER.FIELDS"):
+                    lines = [ln for ln in m.header.splitlines(keepends=True) if ln.lower().startswith(b"message-id:")]
+                    d[b"BODY[HEADER.FIELDS (MESSAGE-ID)]"] = b"".join(lines) + b"\r\n"
                 elif up.startswith("BODY.PEEK[TEXT]"):
                     d[b"BODY[TEXT]<0>"] = m.text
                 elif up.startswith("BODY[") or up in ("RFC822", "RFC822.TEXT"):
@@ -253,9 +257,14 @@ class FakeClient:
         raise AssertionError("mailguard darf nie ein allgemeines EXPUNGE senden")
 
     def idle(self):
-        pass
+        self.s.commands.append("IDLE")
 
     def idle_check(self, timeout=None):
+        if self.s.idle_responses:
+            return [self.s.idle_responses.pop(0)]
+        import time as _t
+
+        _t.sleep(min(timeout or 0.05, 0.05))
         return []
 
     def idle_done(self):

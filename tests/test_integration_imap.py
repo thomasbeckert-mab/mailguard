@@ -109,6 +109,38 @@ def test_control_folders_and_uid_delete(account):
     assert raw.search(["ALL"]) == [second]  # nur die eigene Mail entfernt
 
 
+async def test_full_processing_run(db, account):
+    """Startpunkt, neue Spam-Mail, Verschieben – alles gegen den echten Server; Mails bleiben ungelesen."""
+    from app.jobs.runner import MailboxRunner
+    from app.services.rules import RuleService
+
+    user, raw = account
+    host, port = _hp()
+    s = UserService(db, get_settings())
+    alice = s.create_user("alice", "alice-passwort", actor=s.by_username("admin"))
+    RuleService(db).add_rule(alice, "black", "domain", "paypa1-secure.top")
+    mb = MailboxService(db, get_settings()).create(alice, {
+        "provider": "generic", "email": user, "host": host, "port": port, "security": "none", "password": "egal",
+        "spam_folder": "Spam", "trash_folder": "Trash"})
+    db.commit()
+    raw.append("INBOX", fixture_headers("gmail_pass.eml"))  # vorhanden vor dem ersten Lauf
+
+    runner = MailboxRunner(get_settings())
+    first = await runner.run_mailbox(mb.id)
+    assert first is not None and first.folders[0].baseline
+
+    raw.append("INBOX", fixture_headers("gmail_phish_injected.eml"))
+    raw.append("INBOX", fixture_headers("icloud_pass.eml"))
+    res = await runner.run_mailbox(mb.id)
+    assert (res.checked, res.moved) == (2, 1)
+
+    inbox, spam = flags(raw, "INBOX"), flags(raw, "Spam")
+    assert len(inbox) == 2 and len(spam) == 1
+    (spam_flags,) = spam.values()
+    assert "\\Seen" not in spam_flags and KEYWORD in spam_flags
+    assert all("\\Seen" not in f for f in inbox.values())
+
+
 async def test_connection_test_via_service(db, account):
     user, _ = account
     host, port = _hp()

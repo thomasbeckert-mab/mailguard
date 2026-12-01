@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -14,6 +15,8 @@ from app.config import VERSION, Settings, get_settings
 from app.db.base import init_engine, session_scope
 from app.db.migrate import upgrade_to_head
 from app.db.scoping import Forbidden, NotFound
+from app.jobs.runner import MailboxRunner
+from app.jobs.scheduler import JobScheduler
 from app.logsetup import setup_logging
 from app.rules.loader import install_cache_hooks, ruleset_cache
 from app.services.seed import seed_defaults
@@ -42,13 +45,23 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
     settings = settings or get_settings()
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI):
+    async def lifespan(app_: FastAPI):
+        scheduler = None
+        app_.state.runner = MailboxRunner(settings)
         if run_startup:
             setup_logging(settings.log_level)
             startup(settings)
+            if os.environ.get("MAILGUARD_DISABLE_SCHEDULER", "").lower() not in ("1", "true", "yes"):
+                scheduler = JobScheduler(settings, app_.state.runner)
+                scheduler.start()
             log.info("mailguard %s gestartet", VERSION)
+        app_.state.scheduler = scheduler
         yield
         log.info("mailguard wird beendet")
+        if scheduler is not None:
+            await scheduler.shutdown()
+        else:
+            await app_.state.runner.shutdown()
 
     app = FastAPI(title="mailguard", version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "web" / "static")), name="static")

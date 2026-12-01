@@ -1,0 +1,298 @@
+"""Aufgaben je Postfach ausführen – isoliert, mit höchstens einer Verbindung je Postfach.
+
+Für Postfächer mit IMAP IDLE hält ein IdleWatcher die (einzige) Verbindung offen; alle Aufgaben
+für dieses Postfach (Intervall, "Jetzt ausführen", Aufräumen) laufen dann über diese Verbindung.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+import time
+from typing import Any, Awaitable, Callable
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.config import Settings
+from app.db.base import session_factory
+from app.db.models import Mailbox, User
+from app.db.scoping import get_owned
+from app.imap.connection import ImapError
+from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable
+from app.providers.oauth import OAuthError
+from app.services.cleanup import CleanupResult, CleanupService
+from app.services.processing import MailboxProcessor, RunResult
+
+log = logging.getLogger(__name__)
+
+Task = Callable[[Session, Mailbox, AsyncImap], Awaitable[Any]]
+
+MAX_PARALLEL_MAILBOXES = 4
+IDLE_CYCLE = 300  # Sekunden je IDLE-Runde (RFC 2177: spätestens alle 29 Min. erneuern)
+IDLE_RECONNECT = 25 * 60  # danach neu verbinden (frische Tokens, Server-Timeouts)
+IDLE_RETRY = 60
+
+
+class IdleWatcher:
+    def __init__(self, runner: "MailboxRunner", mailbox_id: int):
+        self.runner = runner
+        self.mailbox_id = mailbox_id
+        self.active = False
+        self.stopped = False
+        self.unsupported = False
+        self._wake = threading.Event()
+        self._queue: asyncio.Queue[tuple[Task, asyncio.Future]] = asyncio.Queue()
+        self._task: asyncio.Task | None = None
+
+    def start(self) -> None:
+        if self._task is None or self._task.done():
+            self.stopped = False
+            self._task = asyncio.create_task(self._loop(), name=f"idle-{self.mailbox_id}")
+
+    async def stop(self) -> None:
+        self.stopped = True
+        self._wake.set()
+        if self._task is not None:
+            try:
+                await asyncio.wait_for(self._task, timeout=15)
+            except (asyncio.TimeoutError, asyncio.CancelledError):
+                self._task.cancel()
+        while not self._queue.empty():
+            _, fut = self._queue.get_nowait()
+            if not fut.done():
+                fut.set_exception(MailboxUnavailable("IDLE beendet.", "stopped"))
+
+    async def submit(self, task: Task) -> Any:
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        await self._queue.put((task, fut))
+        self._wake.set()
+        return await fut
+
+    def _idle_once(self, conn, timeout: float) -> str:
+        client = conn.client
+        client.idle()
+        try:
+            end = time.monotonic() + timeout
+            while time.monotonic() < end:
+                if self._wake.is_set() or self.stopped:
+                    return "wake"
+                responses = client.idle_check(timeout=min(5.0, max(0.1, end - time.monotonic())))
+                for r in responses or ():
+                    if isinstance(r, tuple) and len(r) > 1 and r[1] in (b"EXISTS", b"RECENT"):
+                        return "exists"
+            return "timeout"
+        finally:
+            try:
+                client.idle_done()
+            except Exception:  # noqa: BLE001
+                pass
+            self._wake.clear()
+
+    async def _drain(self, db: Session, mb: Mailbox, imap: AsyncImap) -> None:
+        while not self._queue.empty():
+            task, fut = self._queue.get_nowait()
+            try:
+                res = await task(db, mb, imap)
+                db.commit()
+                if not fut.done():
+                    fut.set_result(res)
+            except Exception as exc:  # noqa: BLE001
+                db.rollback()
+                if not fut.done():
+                    fut.set_exception(exc)
+                if isinstance(exc, ImapError) and exc.kind in ("network", "auth", "throttle"):
+                    raise
+
+    async def _loop(self) -> None:
+        r = self.runner
+        while not self.stopped:
+            db = r.session_factory()
+            try:
+                mb = db.get(Mailbox, self.mailbox_id)
+                if mb is None or not mb.enabled or not mb.use_idle:
+                    break
+                async with r.connector.open(db, mb) as imap:
+                    if "IDLE" not in await imap.capabilities():
+                        self.unsupported = True
+                        log.info("Postfach %s: Server kann kein IDLE – Intervallabruf", mb.id)
+                        break
+                    self.active = True
+                    await r.processor(db).run(imap, mb, folders=["INBOX"])
+                    deadline = time.monotonic() + IDLE_RECONNECT
+                    while not self.stopped and time.monotonic() < deadline:
+                        await self._drain(db, mb, imap)
+                        await imap.select("INBOX")
+                        event = await asyncio.to_thread(self._idle_once, imap.conn, IDLE_CYCLE)
+                        await self._drain(db, mb, imap)
+                        if event == "exists":
+                            await r.processor(db).run(imap, mb, folders=["INBOX"])
+                        db.commit()
+                db.commit()
+            except MailboxUnavailable:
+                await self._sleep(r.settings.poll_interval_minutes * 60)
+            except (ImapError, OAuthError) as exc:
+                db.commit()  # Status/Backoff speichern
+                log.info("Postfach %s: IDLE unterbrochen (%s)", self.mailbox_id, getattr(exc, "message", exc))
+                await self._sleep(IDLE_RETRY)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001
+                log.exception("IDLE-Wächter für Postfach %s", self.mailbox_id)
+                await self._sleep(IDLE_RETRY)
+            finally:
+                self.active = False
+                db.close()
+
+    async def _sleep(self, seconds: float) -> None:
+        end = time.monotonic() + seconds
+        while not self.stopped and time.monotonic() < end:
+            if not self._queue.empty():
+                return  # wartende Aufgabe: sofort neu verbinden
+            await asyncio.sleep(min(1.0, end - time.monotonic()))
+
+
+class MailboxRunner:
+    def __init__(self, settings: Settings, connector: MailboxConnector | None = None,
+                 sessions: sessionmaker | None = None):
+        self.settings = settings
+        self.connector = connector or MailboxConnector(settings)
+        self._sessions = sessions
+        self.watchers: dict[int, IdleWatcher] = {}
+        self._sem = asyncio.Semaphore(MAX_PARALLEL_MAILBOXES)
+        self._background: set[asyncio.Task] = set()
+
+    def session_factory(self) -> Session:
+        return (self._sessions or session_factory())()
+
+    def processor(self, db: Session) -> MailboxProcessor:
+        return MailboxProcessor(db, self.settings)
+
+    # ------------------------------------------------------------------ Ausführen
+
+    async def execute(self, mailbox_id: int, task: Task, *, ignore_backoff: bool = False) -> Any:
+        watcher = self.watchers.get(mailbox_id)
+        if watcher is not None and not watcher.stopped and not watcher.unsupported:
+            return await watcher.submit(task)
+        db = self.session_factory()
+        try:
+            mb = db.get(Mailbox, mailbox_id)
+            if mb is None:
+                return None
+            async with self.connector.open(db, mb, ignore_backoff=ignore_backoff) as imap:
+                result = await task(db, mb, imap)
+            db.commit()
+            return result
+        except MailboxUnavailable as exc:
+            log.debug("Postfach %s übersprungen: %s", mailbox_id, exc.message)
+            return None
+        except (ImapError, OAuthError):
+            db.commit()  # Status und Pause wurden vom Connector gesetzt
+            return None
+        except Exception:  # noqa: BLE001 – ein Postfach darf die anderen nie stoppen
+            db.rollback()
+            log.exception("Fehler bei Postfach %s", mailbox_id)
+            return None
+        finally:
+            db.close()
+
+    async def _each(self, ids: list[int], task: Task, ignore_backoff: bool = False) -> dict[int, Any]:
+        async def guarded(mid: int):
+            async with self._sem:
+                return mid, await self.execute(mid, task, ignore_backoff=ignore_backoff)
+
+        pairs = await asyncio.gather(*(guarded(i) for i in ids))
+        return dict(pairs)
+
+    def active_mailbox_ids(self) -> list[int]:
+        db = self.session_factory()
+        try:
+            q = select(Mailbox.id).join(User, User.id == Mailbox.owner_id).where(
+                Mailbox.enabled.is_(True), Mailbox.status != "reauth", User.is_active.is_(True))
+            return list(db.scalars(q))
+        finally:
+            db.close()
+
+    # ------------------------------------------------------------------ Aufgaben
+
+    def _process_task(self, retro_days: int | None = None) -> Task:
+        async def task(db: Session, mb: Mailbox, imap: AsyncImap) -> RunResult:
+            return await self.processor(db).run(imap, mb, retro_days=retro_days)
+        return task
+
+    async def _cleanup_task(self, db: Session, mb: Mailbox, imap: AsyncImap) -> CleanupResult:
+        return await CleanupService(db, self.settings).run(imap, mb)
+
+    async def poll_all(self) -> dict[int, Any]:
+        res = await self._each(self.active_mailbox_ids(), self._process_task())
+        await self.sync_watchers()
+        return res
+
+    async def cleanup_all(self) -> dict[int, Any]:
+        return await self._each(self.active_mailbox_ids(), self._cleanup_task)
+
+    async def run_mailbox(self, mailbox_id: int, *, retro_days: int | None = None) -> RunResult | None:
+        return await self.execute(mailbox_id, self._process_task(retro_days), ignore_backoff=True)
+
+    async def cleanup_mailbox(self, mailbox_id: int) -> CleanupResult | None:
+        return await self.execute(mailbox_id, self._cleanup_task, ignore_backoff=True)
+
+    # ------------------------------------------------------------------ Für die Oberfläche
+
+    def _owned_ids(self, user: User, mailbox_id: int | None) -> list[int]:
+        db = self.session_factory()
+        try:
+            if mailbox_id is not None:
+                return [get_owned(db, Mailbox, mailbox_id, user).id]
+            return list(db.scalars(select(Mailbox.id).where(Mailbox.owner_id == user.id, Mailbox.enabled.is_(True))))
+        finally:
+            db.close()
+
+    def _spawn(self, coro) -> asyncio.Task:
+        t = asyncio.create_task(coro)
+        self._background.add(t)
+        t.add_done_callback(self._background.discard)
+        return t
+
+    def run_now(self, user: User, mailbox_id: int | None = None) -> list[int]:
+        """„Jetzt ausführen“ – startet im Hintergrund, Ergebnis landet im Protokoll."""
+        ids = self._owned_ids(user, mailbox_id)
+        for mid in ids:
+            self._spawn(self.run_mailbox(mid))
+        return ids
+
+    def retro_now(self, user: User, mailbox_id: int, days: int = 30) -> list[int]:
+        """„Bestehende Mails einmalig rückwirkend prüfen“ (max. 5000 Mails je Ordner)."""
+        ids = self._owned_ids(user, mailbox_id)
+        for mid in ids:
+            self._spawn(self.run_mailbox(mid, retro_days=max(1, min(int(days), 3650))))
+        return ids
+
+    # ------------------------------------------------------------------ IDLE
+
+    async def sync_watchers(self) -> None:
+        db = self.session_factory()
+        try:
+            wanted = set(db.scalars(select(Mailbox.id).where(
+                Mailbox.use_idle.is_(True), Mailbox.enabled.is_(True), Mailbox.status != "reauth")))
+        finally:
+            db.close()
+        for mid in list(self.watchers):
+            w = self.watchers[mid]
+            if mid not in wanted or w.unsupported:
+                await w.stop()
+                if mid not in wanted:
+                    del self.watchers[mid]
+        for mid in wanted:
+            w = self.watchers.get(mid)
+            if w is None:
+                w = self.watchers[mid] = IdleWatcher(self, mid)
+            if not w.unsupported:
+                w.start()
+
+    async def shutdown(self) -> None:
+        for w in list(self.watchers.values()):
+            await w.stop()
+        self.watchers.clear()
+        for t in list(self._background):
+            t.cancel()
