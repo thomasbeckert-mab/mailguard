@@ -284,6 +284,20 @@ class ImapConnection:
                 out[int(uid)] = " ".join(value.split()).strip()
         return out
 
+    def fetch_header_fields(self, uids: Iterable[int], fields: tuple[str, ...] = ("FROM", "TO", "CC")
+                            ) -> dict[int, bytes]:
+        """Nur ausgewählte Header-Felder per PEEK (z. B. für die Gesendet-Whitelist)."""
+        uids = list(uids)
+        spec = f"BODY.PEEK[HEADER.FIELDS ({' '.join(f.upper() for f in fields)})]"
+        out: dict[int, bytes] = {}
+        for start in range(0, len(uids), FETCH_CHUNK * 5):
+            data = self._call(self.client.fetch, uids[start : start + FETCH_CHUNK * 5], [spec])
+            for uid, item in data.items():
+                raw = next((v for k, v in item.items()
+                            if b"HEADER.FIELDS" in (k if isinstance(k, bytes) else k.encode())), b"")
+                out[int(uid)] = raw if isinstance(raw, bytes) else str(raw).encode()
+        return out
+
     def fetch_internal_dates(self, uids: Iterable[int]) -> dict[int, datetime | None]:
         uids = list(uids)
         out: dict[int, datetime | None] = {}

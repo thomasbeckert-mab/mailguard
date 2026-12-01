@@ -25,6 +25,9 @@ from app.db.models import FolderState, Mailbox, MovedMail, User
 from app.events.bus import MAIL_MOVED, MAIL_RESCUED, bus
 from app.imap.connection import FetchedHeader, ImapError
 from app.imap.manager import AsyncImap
+from app.learning.control import process_control_folders
+from app.learning.rescue import observe_spam_folder, suggest_rescue
+from app.learning.sent import learn_from_sent
 from app.rules.engine import Evaluation
 from app.rules.message import ParsedMessage, parse_headers
 from app.services import actions
@@ -100,6 +103,10 @@ class MailboxProcessor:
         if user is None or not user.is_active:
             result.error = "Besitzer ist gesperrt."
             return result
+        previous_run = mailbox.last_run_at
+        learning = folders is None and retro_days is None
+        if learning and not dry:  # Steuerordner verschieben Mails – im Dry-Run nicht
+            await self._learn("Steuerordner", mailbox, process_control_folders(self.db, imap, mailbox, user))
         for folder in folders or self.folders_to_check(mailbox):
             fr = FolderResult(folder)
             try:
@@ -113,11 +120,27 @@ class MailboxProcessor:
                     raise  # Verbindung unbrauchbar – der Connector setzt Status und Pause
             result.folders.append(fr)
             self.db.commit()
+        if learning:  # beides ändert nur die eigenen Listen/Vorschläge, nichts im Postfach
+            await self._learn("Spam-Ordner", mailbox, observe_spam_folder(self.db, imap, mailbox, user, previous_run))
+            await self._learn("Gesendet", mailbox, learn_from_sent(self.db, imap, mailbox, user))
         mailbox.last_run_at = utcnow()
         self.db.commit()
         log.info("Postfach %s: %d geprüft, %d Spam, %d verschoben%s", mailbox.id, result.checked, result.spam,
                  result.moved, " (Dry-Run)" if dry else "")
         return result
+
+    async def _learn(self, what: str, mailbox: Mailbox, coro) -> None:
+        """Lernschritt ausführen; Fehler werden protokolliert und stoppen den Lauf nicht."""
+        try:
+            await coro
+            self.db.commit()
+        except ImapError as exc:
+            self.db.rollback()
+            actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source=what, level="error",
+                        message=f"{what}: {exc.message}")
+            self.db.commit()
+            if exc.kind in ("network", "auth", "throttle"):
+                raise
 
     # ------------------------------------------------------------------ Ordner
 
@@ -217,6 +240,7 @@ class MailboxProcessor:
             actions.log(self.db, mailbox.owner_id, "rescued", mailbox=mailbox, source="Zurückgeholt",
                         sender=msg.from_addr, subject=msg.subject, rule_label=first.rule_label,
                         message=f"Aus dem Spam zurück in {folder} geschoben")
+            suggest_rescue(self.db, mailbox, msg.from_addr, first.rule_ref, first.rule_label)
             bus.publish(MAIL_RESCUED, owner_id=mailbox.owner_id, mailbox_id=mailbox.id, message_id=msg.message_id,
                         sender=msg.from_addr, rule_ref=first.rule_ref, rule_label=first.rule_label, folder=folder)
 

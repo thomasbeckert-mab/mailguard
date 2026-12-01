@@ -186,8 +186,18 @@ class FakeClient:
                 if up == "BODY.PEEK[HEADER]":
                     d[b"BODY[HEADER]"] = m.header
                 elif up.startswith("BODY.PEEK[HEADER.FIELDS"):
-                    lines = [ln for ln in m.header.splitlines(keepends=True) if ln.lower().startswith(b"message-id:")]
-                    d[b"BODY[HEADER.FIELDS (MESSAGE-ID)]"] = b"".join(lines) + b"\r\n"
+                    names = up[up.index("(") + 1: up.index(")")].split()
+                    wanted = tuple(n.lower().encode() + b":" for n in names)
+                    lines, keep = [], False
+                    for ln in m.header.splitlines(keepends=True):
+                        if ln[:1] in (b" ", b"\t"):
+                            if keep:
+                                lines.append(ln)
+                            continue
+                        keep = ln.lower().startswith(wanted)
+                        if keep:
+                            lines.append(ln)
+                    d[f"BODY[HEADER.FIELDS ({' '.join(names)})]".encode()] = b"".join(lines) + b"\r\n"
                 elif up.startswith("BODY.PEEK[TEXT]"):
                     d[b"BODY[TEXT]<0>"] = m.text
                 elif up.startswith("BODY[") or up in ("RFC822", "RFC822.TEXT"):
@@ -195,7 +205,8 @@ class FakeClient:
                     if not self.readonly:
                         m.flags.add("\\Seen")  # wie ein echter Server
                 elif up == "INTERNALDATE":
-                    d[b"INTERNALDATE"] = m.date.replace(tzinfo=None)
+                    # wie imapclient (normalise_times=True): lokale Zeit ohne Zeitzone
+                    d[b"INTERNALDATE"] = m.date.astimezone().replace(tzinfo=None)
                 elif up == "FLAGS":
                     d[b"FLAGS"] = tuple(f.encode() for f in sorted(m.flags))
                 elif up == "RFC822.SIZE":

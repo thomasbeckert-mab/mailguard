@@ -141,6 +141,40 @@ async def test_full_processing_run(db, account):
     assert all("\\Seen" not in f for f in inbox.values())
 
 
+async def test_learning_control_folders_and_sent(db, account):
+    """Steuerordner und Gesendet-Whitelist gegen den echten Server (Trennzeichen '.')."""
+    from sqlalchemy import select
+
+    from app.db.models import Rule
+    from app.jobs.runner import MailboxRunner
+
+    user, raw = account
+    host, port = _hp()
+    s = UserService(db, get_settings())
+    alice = s.create_user("alice", "alice-passwort", actor=s.by_username("admin"))
+    mb = MailboxService(db, get_settings()).create(alice, {
+        "provider": "generic", "email": user, "host": host, "port": port, "security": "none", "password": "egal",
+        "spam_folder": "Spam", "trash_folder": "Trash", "sent_folder": "Sent"})
+    db.commit()
+    raw.append("Sent", f"From: {user}\r\nTo: Oma <oma@familie.test>\r\nCc: verein@club.test\r\n"
+                       "Subject: Hallo\r\nMessage-ID: <s1@x>\r\n\r\nText\r\n".encode())
+    runner = MailboxRunner(get_settings())
+    await runner.run_mailbox(mb.id)
+    assert raw.folder_exists("mailguard.Blacklist") and raw.folder_exists("mailguard.Whitelist")
+    db.expire_all()
+    learned = {r.value for r in db.scalars(select(Rule).where(Rule.owner_id == alice.id, Rule.source == "sent"))}
+    assert learned == {"oma@familie.test", "verein@club.test"}
+
+    raw.append("mailguard.Blacklist", b"From: news@promo-mailer.top\r\nSubject: Angebot\r\nMessage-ID: <c1@x>\r\n\r\nx\r\n")
+    await runner.run_mailbox(mb.id)
+    assert flags(raw, "mailguard.Blacklist") == {}
+    (spam_flags,) = flags(raw, "Spam").values()
+    assert "\\Seen" not in spam_flags and KEYWORD in spam_flags
+    db.expire_all()
+    assert db.scalar(select(Rule.value).where(Rule.owner_id == alice.id, Rule.source == "control")) == \
+        "news@promo-mailer.top"
+
+
 async def test_connection_test_via_service(db, account):
     user, _ = account
     host, port = _hp()
