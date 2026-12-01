@@ -56,7 +56,7 @@ class EventBus:
     def _targets(self, name: str) -> list[Handler]:
         return list(self._handlers.get(name, [])) + list(self._handlers.get("*", []))
 
-    def publish(self, name: str, owner_id: int | None = None, **data: Any) -> Event:
+    def publish(self, name: str, /, owner_id: int | None = None, **data: Any) -> Event:
         """Synchron veröffentlichen; async-Handler werden im laufenden Loop eingeplant."""
         event = Event(name=name, owner_id=owner_id, data=data)
         for handler in self._targets(name):
