@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.db.base import session_factory
 from app.events.bus import bus
 from app.rules.loader import ruleset_cache, subscription_cache
+from app.services.dnsbl import reset_resolver
 
 ADMIN_PW = "admin-passwort-123"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -38,7 +39,9 @@ def settings(tmp_path, monkeypatch) -> Settings:
     bus.clear()
     ruleset_cache.invalidate()
     subscription_cache.drop()
+    reset_resolver()
     yield get_settings()
+    reset_resolver()
     get_settings.cache_clear()
     reset_secret_box()
     bus.clear()

@@ -11,7 +11,7 @@ GMAIL = register(
         default_auth="app_password",
         spam_folder_fallback="[Gmail]/Spam",
         authserv_patterns=("mx.google.com",),
-        received_patterns=("mx.google.com", "*.mx.google.com"),
+        received_patterns=("mx.google.com", "*.google.com"),
         own_networks=(
             "209.85.128.0/17", "64.233.160.0/19", "66.102.0.0/20", "66.249.80.0/20", "72.14.192.0/18",
             "74.125.0.0/16", "108.177.8.0/21", "173.194.0.0/16", "172.217.0.0/19", "216.58.192.0/19",

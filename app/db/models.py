@@ -310,6 +310,7 @@ class Dnsbl(TimestampMixin, Base):
     return_codes: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list, nullable=False)
     error_codes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     query_txt: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    uri_check: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # RHSBL auch auf Links
     weight: Mapped[float | None] = mapped_column(Float)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     paused: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

@@ -23,6 +23,9 @@ services:
     container_name: mailguard-unbound
     restart: unless-stopped
     profiles: ["unbound"]
+    volumes:
+      # Ohne Weiterleitung an öffentliche Resolver – sonst blocken Spamhaus & Co. die Anfragen
+      - ./docker/unbound/forward-records.conf:/opt/unbound/etc/unbound/forward-records.conf:ro
     networks:
       mailguard:
         ipv4_address: 172.20.0.53
