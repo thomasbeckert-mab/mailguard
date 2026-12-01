@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, errors, checkbox %}
+{% set active_nav = 'tester' %}
+{% block title %}{{ _("Regeltester") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Regeltester") }}</h1><p>{{ _("Zeigt, welche Regeln greifen würden und warum. Im Postfach passiert dabei nichts.") }}</p></div>
+</div>
+<div class="grid" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)">
+  <section class="card card-pad" style="align-self:start">
+    <nav class="tabs" aria-label="{{ _('Quelle') }}" style="margin-top:-6px">
+      <a class="tab" href="/tester?mode=paste" {% if mode == 'paste' %}aria-current="page"{% endif %}>{{ _("Header einfügen") }}</a>
+      <a class="tab" href="/tester?mode=mailbox" {% if mode == 'mailbox' %}aria-current="page"{% endif %}>{{ _("Mail aus Postfach") }}</a>
+    </nav>
+    {% if mode == 'mailbox' %}
+      {{ errors(error) }}
+      {% if mailboxes %}
+      <form method="get" action="/tester/mails" hx-get="/tester/mails" hx-target="#mails" class="gap">
+        <label for="t-mb" class="sr-only">{{ _("Postfach") }}</label>
+        <select id="t-mb" name="mailbox_id" style="flex:1">{% for mb in mailboxes %}<option value="{{ mb.id }}">{{ mb.email }}</option>{% endfor %}</select>
+        <button class="btn" type="submit">{{ _("Letzte Mails laden") }}</button>
+      </form>
+      <div id="mails" class="mt" aria-live="polite"></div>
+      {% else %}<p class="muted">{{ _("Noch kein Postfach angelegt.") }}</p>{% endif %}
+    {% else %}
+    <form method="post" action="/tester" hx-post="/tester" hx-target="#result" hx-swap="innerHTML">{{ csrf() }}
+      <div class="field"><label for="t-headers">{{ _("Mail-Header") }}</label>
+        <textarea id="t-headers" name="headers" class="headers" spellcheck="false" required placeholder="Received: from …&#10;Authentication-Results: …&#10;From: …&#10;Subject: …">{{ headers }}</textarea></div>
+      <div class="field"><label for="t-choice">{{ _("Bewerten wie") }}</label>
+        <select id="t-choice" name="choice">
+          {% for value, label in choices %}<option value="{{ value }}" {% if choice == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          <option value="" {% if choice == '' and not choices %}selected{% endif %}>{{ _("ohne Anbieter-Profil") }}</option>
+        </select>
+        <p class="hint">{{ _("Das Postfach bzw. Profil bestimmt, welche Authentication-Results und Received-Header als vertrauenswürdig gelten.") }}</p></div>
+      <div class="gap">
+        <button class="btn btn-primary" type="submit">{{ _("Prüfen") }}</button>
+        {{ checkbox("live", _("DNSBL live abfragen"), live) }}
+      </div>
+    </form>
+    {% endif %}
+  </section>
+  <div id="result" aria-live="polite">{% include "_tester_result.html" %}</div>
+</div>
+{% endblock %}

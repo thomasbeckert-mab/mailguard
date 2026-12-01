@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, csrf, post_button, toggle, field, checkbox, errors, empty %}
+{% set active_nav = 'subscriptions' %}
+{% block title %}{{ _("Abos & DNSBL") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Abos & DNSBL") }}</h1><p>{{ _("Externe Listen per URL abonnieren und Online-Reputationslisten nach RFC 5782 abfragen") }}</p></div>
+  <div class="actions"><a class="btn" href="/lists?tab=black">{{ _("Datei importieren") }}</a></div>
+</div>
+{{ errors(error) }}
+
+<section class="card" aria-labelledby="h-subs">
+  <div class="card-head"><h2 id="h-subs">{{ _("Listen-Abonnements") }}</h2><span class="muted" style="font-size:14px">{{ _("Nur HTTPS · max. 50 MB · verworfen bei leerer Liste oder mehr als 50 %% Schwund") }}</span></div>
+  {% if subs %}
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Typ") }}</th><th>{{ _("Ebene") }}</th><th class="right">{{ _("Einträge") }}</th><th>{{ _("Aktualisiert") }}</th><th>{{ _("Status") }}</th><th><span class="sr-only">{{ _("Aktionen") }}</span></th></tr></thead>
+    <tbody>{% for s in subs %}
+      {% set mine = s.owner_id == user.id or (s.owner_id is none and user.is_admin) %}
+      <tr>
+        <td><div style="font-weight:600">{{ s.name }}</div><div class="sub mono truncate" title="{{ s.url }}">{{ s.url }}</div></td>
+        <td>{{ pill(_("Whitelist"), 'ok') if s.kind == 'white' else pill(_("Blacklist"), 'err') }}</td>
+        <td>{{ _("Global") if s.owner_id is none else _("Persönlich") }}</td>
+        <td class="num">{{ s.entry_count|number if s.entry_count else '–' }}</td>
+        <td class="nowrap">{{ s.last_success_at|day }}</td>
+        <td>{% if not s.enabled %}{{ pill(_("Aus"), 'muted') }}
+          {% elif s.status == 'ok' %}{{ pill(_("OK"), 'ok') }}{% if s.status_reason %}<div class="sub">{{ s.status_reason }}</div>{% endif %}
+          {% elif s.status == 'rejected' %}{{ pill(_("Verworfen"), 'warn') }}<div class="sub">{{ s.status_reason }}</div>
+          {% elif s.status == 'error' %}{{ pill(_("Fehler"), 'err') }}<div class="sub">{{ s.status_reason }}</div>
+          {% else %}{{ pill(_("Ausstehend"), 'info') }}{% endif %}
+          {% if (s.id|string) in sub_off %}<div class="sub">{{ _("für dich aus") }}</div>{% endif %}</td>
+        <td class="nowrap">
+          {% if mine %}
+            {{ post_button("/subscriptions/" ~ s.id ~ "/refresh", _("Jetzt aktualisieren"), "btn btn-sm") }}
+            {{ post_button("/subscriptions/" ~ s.id ~ "/toggle", _("Ausschalten") if s.enabled else _("Einschalten"), "btn btn-sm", extra={"enabled": "0" if s.enabled else "1"}) }}
+            {{ post_button("/subscriptions/" ~ s.id ~ "/delete", _("Entfernen"), "btn btn-sm", confirm=_("Abo wirklich entfernen?")) }}
+          {% else %}
+            {{ post_button("/lists/override", _("Für mich an") if (s.id|string) in sub_off else _("Für mich aus"), "btn btn-sm",
+               extra={"target_type": "subscription", "target_key": s.id, "disabled": "0" if (s.id|string) in sub_off else "1"}) }}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}{{ empty(_("Noch keine Abonnements.")) }}{% endif %}
+  {% if may_add %}
+  <details class="box" style="margin:0 22px 18px"><summary>{{ _("Abo hinzufügen") }}</summary><div>
+    <form method="post" action="/subscriptions/add" class="mb">{{ csrf() }}
+      <p style="font-weight:600;margin:0 0 6px">{{ _("Aus Vorlage") }}</p>
+      <div class="gap">
+        <label for="s-tpl" class="sr-only">{{ _("Vorlage") }}</label>
+        <select id="s-tpl" name="template" style="flex:1">{% for k, t in list_templates.items() %}<option value="{{ k }}">{{ t.name }} – {{ t.description }}</option>{% endfor %}</select>
+        {% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), True) }}{% endif %}
+        <button class="btn btn-primary" type="submit">{{ _("Vorlage abonnieren") }}</button>
+      </div>
+    </form>
+    <form method="post" action="/subscriptions/add">{{ csrf() }}
+      <p style="font-weight:600;margin:0 0 6px">{{ _("Eigene Liste") }}</p>
+      <div class="form-row">
+        {{ field("name", _("Name"), form.get('name', ''), required=True) }}
+        {{ field("url", _("URL (nur HTTPS)"), form.get('url', ''), type="url", required=True, mono=True, placeholder="https://…") }}
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="s-format">{{ _("Format") }}</label><select id="s-format" name="format"><option value="txt">TXT</option><option value="csv">CSV</option><option value="json">JSON</option><option value="mailguard">{{ _("mailguard-Export") }}</option></select></div>
+        <div class="field"><label for="s-kind">{{ _("Typ") }}</label><select id="s-kind" name="kind"><option value="black">{{ _("Blacklist") }}</option><option value="white">{{ _("Whitelist") }}</option></select></div>
+        <div class="field"><label for="s-rt">{{ _("Einträge sind") }}</label><select id="s-rt" name="rule_type"><option value="domain">{{ _("Domains") }}</option><option value="address">{{ _("Adressen") }}</option></select></div>
+        {{ field("interval_hours", _("Intervall (Stunden)"), form.get('interval_hours', 24), type="number", attrs='min="1"') }}
+      </div>
+      <div class="gap">{% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), False) }}{% endif %}
+        <button class="btn btn-primary" type="submit">{{ _("Abo hinzufügen") }}</button></div>
+    </form>
+  </div></details>
+  {% endif %}
+</section>
+
+<div class="page-head mt" style="margin-bottom:12px">
+  <h2 style="margin:0;font-size:22px">{{ _("DNSBL-Listen (RFC 5782)") }}</h2>
+  {% if resolver.custom %}<span class="pill pill-ok" style="font-size:14px;padding:6px 12px">✓ {{ _("Eigener Resolver:") }} <span class="mono">{{ resolver.nameservers|join(', ') }}</span> · {{ _("Cache 5–60 Min. · Timeout 2 s") }}</span>
+  {% else %}<span class="pill pill-warn" style="font-size:14px;padding:6px 12px;white-space:normal">⚠ {{ resolver.warning }}</span>{% endif %}
+</div>
+<div class="cards">
+  {% for d in dnsbls %}
+  {% set mine = d.owner_id == user.id or (d.owner_id is none and user.is_admin) %}
+  {% set on = d.enabled and (d.id|string) not in dnsbl_off %}
+  <article class="card mb-card">
+    <div class="mb-head">
+      <div><span style="font-weight:700">{{ d.name }}</span> {{ pill(_("Whitelist") if d.type == 'dnswl' else (type_labels[d.type] ~ (" + URIBL" if d.uri_check else "")), 'ok' if d.type == 'dnswl' else 'purple') }}
+        <div class="mono muted" style="font-size:13px">{{ d.zone|replace('{key}', '‹schlüssel›') }}</div></div>
+      {% if mine or d.enabled %}{{ toggle("/subscriptions/dnsbl/" ~ d.id ~ "/toggle", on, d.name ~ " " ~ _("aktiv")) }}{% endif %}
+    </div>
+    {% if d.paused %}<div class="alert alert-warn" style="margin:0">{{ d.paused_reason }}</div>{% endif %}
+    <div class="dnsbl-stats">
+      <div><span>{{ _("Abfragen") }}</span><strong>{{ d.queries|number if d.queries else '–' }}</strong></div>
+      <div><span>{{ _("Treffer") }}</span><strong>{{ d.hits|number if d.queries else '–' }}</strong></div>
+      <div><span>{{ _("Fehler") }}</span><strong {% if d.errors %}style="color:var(--warn)"{% endif %}>{{ d.errors|number if d.queries else '–' }}</strong></div>
+      <div><span>{{ _("Antwort") }}</span><strong>{{ (d.last_response_ms ~ ' ms') if d.last_response_ms is not none else '–' }}</strong></div>
+    </div>
+    <p class="muted" style="margin:0;font-size:14px">{{ d.description or '' }}{% if d.blocks_public_resolvers and not resolver.custom %} <strong>{{ _("Braucht einen eigenen Resolver.") }}</strong>{% endif %}
+      {% if d.terms_url %}<a href="{{ d.terms_url }}" target="_blank" rel="noopener">{{ _("Nutzungsbedingungen") }}</a>{% endif %}
+      {% if d.owner_id is none %}· {{ _("global") }}{% endif %}</p>
+    <div id="test-{{ d.id }}" aria-live="polite"></div>
+    <div class="card-actions">
+      <form method="post" action="/subscriptions/dnsbl/{{ d.id }}/test" class="inline" hx-post="/subscriptions/dnsbl/{{ d.id }}/test" hx-target="#test-{{ d.id }}">{{ csrf() }}
+        <button class="btn btn-sm" type="submit">{{ _("Testeintrag prüfen") }}</button></form>
+      <a class="btn btn-sm" href="/subscriptions/dnsbl/{{ d.id }}/codes">{{ _("Rückgabecodes") }}</a>
+      {% if mine %}{{ post_button("/subscriptions/dnsbl/" ~ d.id ~ "/delete", _("Entfernen"), "btn btn-sm", confirm=_("DNSBL wirklich entfernen?")) }}{% endif %}
+    </div>
+  </article>
+  {% else %}<div class="card card-pad">{{ empty(_("Noch keine DNSBL-Listen. Unten aus einer Vorlage anlegen – standardmäßig ist keine Liste aktiv.")) }}</div>{% endfor %}
+</div>
+{% if may_add %}
+<details class="box mt"><summary>{{ _("DNSBL hinzufügen") }}</summary><div>
+  <form method="post" action="/subscriptions/dnsbl/add" class="mb">{{ csrf() }}
+    <p style="font-weight:600;margin:0 0 6px">{{ _("Aus Vorlage (Erreichbarkeit und Rückgabecodes geprüft)") }}</p>
+    <div class="gap">
+      <label for="d-tpl" class="sr-only">{{ _("Vorlage") }}</label>
+      <select id="d-tpl" name="template" style="flex:1">{% for k, t in dnsbl_templates.items() %}<option value="{{ k }}">{{ t.name }} ({{ type_labels[t.type] }}) – {{ t.description }}</option>{% endfor %}</select>
+      {% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), True) }}{% endif %}
+      <button class="btn btn-primary" type="submit">{{ _("Anlegen") }}</button>
+    </div>
+  </form>
+  <form method="post" action="/subscriptions/dnsbl/add">{{ csrf() }}
+    <p style="font-weight:600;margin:0 0 6px">{{ _("Eigene Liste") }}</p>
+    <div class="form-row">
+      {{ field("name", _("Name"), form.get('name', ''), required=True) }}
+      <div class="field"><label for="d-type">{{ _("Typ") }}</label><select id="d-type" name="type">{% for k, label in type_labels.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      {{ field("zone", _("Zone"), form.get('zone', ''), required=True, mono=True, placeholder="bl.beispiel.org", hint=_("Mit Schlüssel: {key}.zone.example")) }}
+      {{ field("key", _("Zugangsschlüssel (optional)"), '', type="password") }}
+    </div>
+    <div class="form-row">
+      <div class="field"><label for="d-codes">{{ _("Rückgabecodes, die als Treffer gelten") }}</label>
+        <textarea id="d-codes" name="return_codes" rows="3" placeholder="127.0.0.2 = gelistet&#10;127.0.1.0/24 = Spam&#10;bit:8 = Phishing">127.0.0.2 = gelistet</textarea></div>
+      <div class="field"><label for="d-err">{{ _("Fehlercodes (nie Treffer)") }}</label>
+        <input id="d-err" name="error_codes" class="mono" placeholder="127.255.255.0/24"></div>
+      {{ field("test_entry", _("Testeintrag"), '', mono=True, placeholder="127.0.0.2") }}
+    </div>
+    <div class="gap">{{ checkbox("query_txt", _("TXT-Begründung abfragen")) }}{{ checkbox("uri_check", _("RHSBL auch auf Link-Domains")) }}
+      {% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer")) }}{% endif %}
+      <button class="btn btn-primary" type="submit">{{ _("Anlegen") }}</button></div>
+  </form>
+</div></details>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1 @@
+<div class="alert alert-{{ 'ok' if res.ok else 'err' }}" style="margin:0;font-size:14px">{{ res.message }}{% if res.query %}<div class="mono" style="font-size:12px;word-break:break-all">{{ res.query }}</div>{% endif %}</div>

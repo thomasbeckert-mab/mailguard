@@ -1,0 +1,3 @@
+{% if state == 'success' %}<div class="alert alert-ok">{{ message }}</div>
+{% elif state in ('pending', 'slow_down') %}<p class="muted">{{ _("Warte auf die Bestätigung bei Microsoft …") }}</p>
+{% else %}<div class="alert alert-err">{{ message or _("Anmeldung fehlgeschlagen.") }} <a href="/mailboxes/{{ mb.id }}/login">{{ _("Neu starten") }}</a></div>{% endif %}

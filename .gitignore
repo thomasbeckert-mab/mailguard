@@ -9,3 +9,4 @@ __pycache__/
 # Projektunterlagen (nicht veröffentlichen)
 mailguard-prompt.md
 *.pdf
+.claude/

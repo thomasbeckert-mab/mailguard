@@ -6,10 +6,11 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import VERSION, Settings, get_settings
 from app.db.base import init_engine, session_scope
@@ -19,11 +20,24 @@ from app.jobs.runner import MailboxRunner
 from app.jobs.scheduler import JobScheduler
 from app.logsetup import setup_logging
 from app.rules.loader import install_cache_hooks, ruleset_cache
+from app.services.errors import ValidationError
+from app.services.notify import Notifier
 from app.services.seed import seed_defaults
 from app.services.users import UserService
-from app.web import routes_auth
-from app.web.deps import SESSION_COOKIE, LoginRequired, current_user
-from app.web.templating import render
+from app.web import (
+    routes_admin,
+    routes_auth,
+    routes_dashboard,
+    routes_lists,
+    routes_mailboxes,
+    routes_misc,
+    routes_oauth,
+    routes_subscriptions,
+    routes_tester,
+)
+from app.web.deps import SESSION_COOKIE, LoginRequired
+from app.web.helpers import back
+from app.web.templating import redirect, render
 
 log = logging.getLogger("mailguard")
 
@@ -38,6 +52,7 @@ def startup(settings: Settings) -> None:
         UserService(db, settings).bootstrap_admin()
         seed_defaults(db)
     install_cache_hooks()
+    Notifier().install()
     ruleset_cache.invalidate()
 
 
@@ -72,13 +87,30 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
             return JSONResponse({"detail": "Anmeldung erforderlich"}, status_code=401, headers={"HX-Redirect": "/login"})
         return RedirectResponse("/login", status_code=303)
 
+    def _error_page(request: Request, status: int, title: str, message: str):
+        if request.headers.get("hx-request") or request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": title}, status_code=status)
+        return render(request, "error.html", status_code=status, title=title, message=message,
+                      user=getattr(request.state, "user_view", None))
+
     @app.exception_handler(NotFound)
     async def _not_found(request: Request, _exc: NotFound):
-        return JSONResponse({"detail": "Nicht gefunden"}, status_code=404)
+        return _error_page(request, 404, "Nicht gefunden", "Diese Seite oder diesen Eintrag gibt es nicht.")
 
     @app.exception_handler(Forbidden)
     async def _forbidden(request: Request, _exc: Forbidden):
-        return JSONResponse({"detail": "Keine Berechtigung"}, status_code=403)
+        return _error_page(request, 403, "Keine Berechtigung", "Dafür fehlen dir die Rechte.")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        titles = {403: "Keine Berechtigung", 404: "Nicht gefunden", 405: "Nicht erlaubt"}
+        if exc.status_code in titles:
+            return _error_page(request, exc.status_code, titles[exc.status_code], str(exc.detail or ""))
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+
+    @app.exception_handler(ValidationError)
+    async def _validation(request: Request, exc: ValidationError):
+        return redirect(back(request, "/"), exc.message, "err")
 
     @app.middleware("http")
     async def _security_headers(request: Request, call_next):
@@ -103,11 +135,9 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
             return JSONResponse({"status": "error"}, status_code=503)
         return {"status": "ok", "version": VERSION}
 
-    app.include_router(routes_auth.router)
-
-    @app.get("/")
-    def dashboard(request: Request, user=Depends(current_user)):
-        return render(request, "dashboard.html")
+    for module in (routes_auth, routes_dashboard, routes_mailboxes, routes_oauth, routes_lists, routes_tester,
+                   routes_subscriptions, routes_misc, routes_admin):
+        app.include_router(module.router)
 
     return app
 

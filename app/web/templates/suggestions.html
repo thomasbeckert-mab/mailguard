@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% set active_nav = 'suggestions' %}
+{% block title %}{{ _("Vorschläge") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Vorschläge") }}</h1><p>{{ _("Aus deinem Verhalten gelernt: zurückgeholte Mails, selbst in den Spam verschobene Mails, Konflikte mit der Gesendet-Whitelist und Steuerordnern. Nichts wird automatisch übernommen.") }}</p></div>
+</div>
+<section class="card" style="max-width:860px">
+  {% for s in items %}{% include "_suggestion.html" %}{% else %}{{ empty(_("Keine offenen Vorschläge.")) }}{% endfor %}
+</section>
+{% endblock %}

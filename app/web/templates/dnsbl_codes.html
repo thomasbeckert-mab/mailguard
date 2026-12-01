@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, errors, checkbox, field %}
+{% set active_nav = 'subscriptions' %}
+{% block title %}{{ _("Rückgabecodes") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Rückgabecodes") }}: {{ d.name }}</h1><p class="mono">{{ d.zone|replace('{key}', '‹schlüssel›') }}</p></div>
+  <div class="actions"><a class="btn" href="/subscriptions">{{ _("Zurück") }}</a></div>
+</div>
+<section class="card card-pad" style="max-width:760px">
+  {{ errors(error) }}
+  <p class="muted">{{ _("Formate: exakte Adresse (127.0.0.2), Netz (127.0.1.0/24), Bitmaske (bit:8) oder Bereich des letzten Oktetts (last:1-3). Fehlercodes werden zuerst geprüft und zählen nie als Treffer – nach mehreren Fehlern wird die Liste automatisch pausiert.") }}</p>
+  {% if editable %}
+  <form method="post" action="/subscriptions/dnsbl/{{ d.id }}/codes">{{ csrf() }}
+    <div class="field"><label for="c-codes">{{ _("Treffer (eine Zeile je Code: „Code = Bedeutung“)") }}</label>
+      <textarea id="c-codes" name="return_codes" rows="8">{% for c in d.return_codes %}{{ c.match }}{% if c.meaning %} = {{ c.meaning }}{% endif %}
+{% endfor %}</textarea></div>
+    <div class="field"><label for="c-err">{{ _("Fehlercodes (durch Leerzeichen getrennt)") }}</label>
+      <input id="c-err" name="error_codes" class="mono" value="{{ d.error_codes|join(' ') }}"></div>
+    {{ field("key", _("Zugangsschlüssel ändern"), '', type="password", hint=_("Leer lassen, um den gespeicherten zu behalten.") if d.key_enc else _("Optional, z. B. Spamhaus-DQS-Schlüssel.")) }}
+    {{ checkbox("query_txt", _("TXT-Begründung abfragen und im Protokoll zeigen"), d.query_txt) }}
+    {% if d.type == 'rhsbl' %}{{ checkbox("uri_check", _("Auch Domains aus Links im Mailtext prüfen (max. 20 je Mail)"), d.uri_check) }}{% endif %}
+    <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>
+  </form>
+  {% else %}
+  <table class="tbl"><thead><tr><th>{{ _("Code") }}</th><th>{{ _("Bedeutung") }}</th></tr></thead><tbody>
+    {% for c in d.return_codes %}<tr><td class="mono">{{ c.match }}</td><td>{{ c.meaning }}</td></tr>{% endfor %}
+    {% for c in d.error_codes %}<tr><td class="mono">{{ c }}</td><td>{{ _("Fehler – nie Treffer") }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</section>
+{% endblock %}

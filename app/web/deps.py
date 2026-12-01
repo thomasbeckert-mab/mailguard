@@ -65,6 +65,18 @@ def optional_user(
             request.state.csrf_token = info.csrf_token
             request.state.new_session_token = info.token
     request.state.user = user
+    if user is not None:
+        from types import SimpleNamespace
+
+        # Kopie für Fehlerseiten – dort ist die DB-Session schon geschlossen
+        request.state.user_view = SimpleNamespace(id=user.id, username=user.username, role=user.role,
+                                                  is_admin=user.is_admin, password_hash=None)
+        from sqlalchemy import func, select
+
+        from app.db.models import Suggestion
+
+        request.state.open_suggestions = db.scalar(select(func.count(Suggestion.id)).where(
+            Suggestion.owner_id == user.id, Suggestion.status == "open")) or 0
     return user
 
 

@@ -1,12 +1,85 @@
 {% extends "base.html" %}
+{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, empty %}
+{% from "_icons.html" import icon %}
 {% set active_nav = 'dashboard' %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}{{ _("Dashboard") }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Dashboard</h1>
-    <p>Löschfrist {{ settings.spam_retention_days }} Tage (SPAM_RETENTION_DAYS)</p>
+    <h1>{{ _("Dashboard") }}</h1>
+    <p>{% if d.last_run %}{{ _("Letzter Lauf") }} {{ d.last_run|relative }} · {% endif %}{{ _("Prüfintervall") }} {{ settings.poll_interval_minutes }} {{ _("Min.") }} · {{ _("Löschfrist") }} {{ settings.spam_retention_days }} {{ _("Tage") }} (SPAM_RETENTION_DAYS)</p>
+  </div>
+  <div class="actions">
+    {% if settings.dry_run %}
+      <span class="btn" aria-disabled="true" title="{{ _('Über DRY_RUN gesetzt') }}">● {{ _("Dry-Run (global)") }}</span>
+    {% elif mailbox_count %}
+      <form method="post" action="/dry-run" class="inline">{{ csrf() }}
+        <input type="hidden" name="enabled" value="{{ '' if all_dry else '1' }}">
+        <button class="btn" type="submit" aria-pressed="{{ 'true' if all_dry else 'false' }}">
+          <span aria-hidden="true" style="color:{{ 'var(--warn)' if all_dry else 'var(--muted)' }}">●</span>
+          {{ _("Dry-Run an") if all_dry else _("Dry-Run aus") }}</button>
+      </form>
+    {% endif %}
+    {% if mailbox_count %}
+    <form method="post" action="/run" class="inline">{{ csrf() }}
+      <button class="btn btn-primary" type="submit">{{ icon('play') }} {{ _("Jetzt ausführen") }}</button>
+    </form>
+    {% endif %}
   </div>
 </div>
-<div class="card card-pad"><p class="hint">Das Dashboard folgt mit der Web-Oberfläche.</p></div>
+
+{% if not mailbox_count %}
+<div class="card card-pad mb">
+  <h2 style="margin-top:0">{{ _("Willkommen bei mailguard") }}</h2>
+  <p>{{ _("Lege zuerst ein Postfach an. mailguard prüft danach alle %(n)s Minuten neue Mails.", n=settings.poll_interval_minutes) }}</p>
+  <a class="btn btn-primary" href="/mailboxes">{{ _("Postfach hinzufügen") }}</a>
+</div>
+{% endif %}
+
+<div class="grid grid-4">
+  <div class="card kpi"><div class="kpi-label">{{ _("Heute in Spam verschoben") }}</div>
+    <div class="kpi-value">{{ d.today|number }}</div>
+    <div class="kpi-note">{% if d.today_delta >= 0 %}+{% endif %}{{ d.today_delta }} {{ _("gegenüber gestern") }}</div></div>
+  <div class="card kpi"><div class="kpi-label">{{ _("Letzte 7 Tage") }}</div>
+    <div class="kpi-value">{{ d.week|number }}</div>
+    <div class="kpi-note">{{ d.week_note }}</div></div>
+  <div class="card kpi"><div class="kpi-label">{{ _("Löschung in den nächsten 24 h") }}</div>
+    <div class="kpi-value">{{ d.deletions_24h|number }}</div>
+    <div class="kpi-note">{{ _("gehen in den Papierkorb") if d.deletion_mode == 'trash' else _("werden gelöscht") }}</div></div>
+  <div class="card kpi"><div class="kpi-label">{{ _("Probleme") }}</div>
+    <div class="kpi-value">{{ d.problems|length }}</div>
+    <div class="kpi-note {{ 'err' if d.problems else '' }}">{{ d.problems[0] if d.problems else _("alles in Ordnung") }}</div></div>
+</div>
+
+<div class="grid grid-2-1 mt">
+  <section class="card" aria-labelledby="h-boxes">
+    <div class="card-head"><h2 id="h-boxes">{{ _("Postfächer") }}</h2><a href="/mailboxes">{{ _("Alle verwalten") }}</a></div>
+    {% if d.mailboxes %}
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>{{ _("Postfach") }}</th><th>{{ _("Status") }}</th><th>{{ _("Letzter Lauf") }}</th><th class="right">{{ _("Heute") }}</th><th>{{ _("Frist") }}</th></tr></thead>
+      <tbody>
+      {% for row in d.mailboxes %}{% set mb = row.mailbox %}
+        <tr>
+          <td><div class="who">{{ provider_icon(mb.provider) }}<div class="who-text"><div>{{ mb.email }}</div><div class="sub">{{ mb.provider|provider }} · {{ mb.auth_type|auth }}</div></div></div></td>
+          <td>{{ status_pill(mb, settings) }}</td>
+          <td class="nowrap">{{ mb.last_run_at|relative }}</td>
+          <td class="num">{{ row.hits_today }}</td>
+          <td class="nowrap">{{ row.retention }} {{ _("Tage") }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}{{ empty(_("Noch keine Postfächer.")) }}{% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="h-sugg">
+    <div class="card-head"><h2 id="h-sugg">{{ _("Vorschläge") }}</h2>{% if open_suggestions %}{{ pill(open_suggestions ~ ' ' ~ _("offen"), 'warn') }}{% endif %}</div>
+    {% for s in suggestions %}{% include "_suggestion.html" %}{% else %}{{ empty(_("Keine offenen Vorschläge.")) }}{% endfor %}
+    {% if open_suggestions > suggestions|length %}<p style="padding:0 22px 16px"><a href="/suggestions">{{ _("Alle Vorschläge") }}</a></p>{% endif %}
+  </section>
+</div>
+
+<section class="card mt" aria-labelledby="h-recent">
+  <div class="card-head"><h2 id="h-recent">{{ _("Letzte Aktionen") }}</h2><a href="/log">{{ _("Zum Protokoll") }}</a></div>
+  {% include "_log_table.html" with context %}
+</section>
 {% endblock %}

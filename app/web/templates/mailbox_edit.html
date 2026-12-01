@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, checkbox, errors, post_button, provider_icon %}
+{% set active_nav = 'mailboxes' %}
+{% block title %}{{ _("Postfach bearbeiten") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Postfach bearbeiten") }}</h1><p class="who">{{ provider_icon(mb.provider) }} <span class="mono">{{ mb.email }}</span> · {{ mb.provider|provider }}</p></div>
+  <div class="actions"><a class="btn" href="/mailboxes">{{ _("Zurück") }}</a></div>
+</div>
+{% set f = form or {} %}
+<form method="post" action="/mailboxes/{{ mb.id }}/edit" class="grid grid-2-1">{{ csrf() }}
+  <section class="card card-pad">
+    {{ errors(error) }}
+    <h2 style="margin-top:0;font-size:18px">{{ _("Zugang") }}</h2>
+    {% include "_mailbox_fields.html" %}
+    {% if mb.auth_type == 'oauth2' %}<p><a class="btn" href="/mailboxes/{{ mb.id }}/login">{{ _("Neu anmelden") }}</a></p>{% endif %}
+
+    <h2 style="font-size:18px">{{ _("Ordner") }}</h2>
+    <div class="form-row">
+      {{ field("spam_folder", _("Spam-Ordner"), f.spam_folder or mb.spam_folder, mono=True) }}
+      {{ field("trash_folder", _("Papierkorb"), f.trash_folder or mb.trash_folder, mono=True) }}
+      {{ field("sent_folder", _("Gesendet"), f.sent_folder or mb.sent_folder, mono=True) }}
+    </div>
+    {% set cf = f.checked_folders if f.checked_folders else (mb.checked_folders or ['INBOX']) %}
+    {{ field("checked_folders", _("Zu prüfende Ordner"), cf|join(', '), mono=True,
+       hint=_("Mehrere durch Komma trennen. Standard: INBOX. Ordner werden beim Verbindungstest automatisch erkannt (SPECIAL-USE).")) }}
+    {% if mb.provider == 'generic' %}
+    <details class="box"><summary>{{ _("Erweitert: Erkennung des eigenen Servers") }}</summary><div>
+      {{ field("received_patterns", _("Received-Muster des Servers"), (mb.received_patterns or [])|join(', '), mono=True,
+         hint=_("Hostnamen im „by“-Teil der Received-Header, z. B. mx.beispiel.de, *.beispiel.de. Leer = aus Adresse und Server abgeleitet.")) }}
+      {{ field("authserv_ids", _("authserv-id für Authentication-Results"), (mb.authserv_ids or [])|join(', '), mono=True,
+         hint=_("Kennung, mit der dein Server Authentication-Results schreibt. Leer = aus Adresse und Server abgeleitet.")) }}
+    </div></details>
+    {% endif %}
+  </section>
+
+  <section class="card card-pad" style="align-self:start">
+    <h2 style="margin-top:0;font-size:18px">{{ _("Optionen") }}</h2>
+    {{ checkbox("enabled", _("Postfach aktiv"), mb.enabled) }}
+    {{ checkbox("learn_sent", _("Gesendet-Ordner als Whitelist lernen"), mb.learn_sent) }}
+    {{ checkbox("control_folders", _("Steuerordner verwenden"), mb.control_folders) }}
+    {{ checkbox("dry_run", _("Dry-Run (nur simulieren)"), mb.dry_run) }}
+    {{ checkbox("use_idle", _("Neue Mails sofort per IDLE erkennen (INBOX)"), mb.use_idle) }}
+    {{ field("control_prefix", _("Name der Steuerordner"), f.control_prefix or mb.control_prefix, mono=True, hint=_("Es entstehen <Name>/Blacklist und <Name>/Whitelist.")) }}
+    <div class="field"><label for="f-control_mode">{{ _("Steuerordner lernen") }}</label>
+      <select id="f-control_mode" name="control_mode">
+        <option value="address" {% if mb.control_mode == 'address' %}selected{% endif %}>{{ _("die Adresse") }}</option>
+        <option value="domain" {% if mb.control_mode == 'domain' %}selected{% endif %}>{{ _("die ganze Domain") }}</option>
+      </select></div>
+    {{ field("retention_days", _("Löschfrist (max. %(d)s Tage)", d=settings.spam_retention_days), f.retention_days or (mb.retention_days or settings.spam_retention_days), type="number",
+       attrs='min="1" max="' ~ settings.spam_retention_days ~ '"') }}
+    <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>
+  </section>
+</form>
+<section class="card card-pad mt">
+  <h2 style="margin-top:0;font-size:18px">{{ _("Postfach entfernen") }}</h2>
+  <p class="muted">{{ _("Entfernt das Postfach aus mailguard. Im Postfach selbst wird nichts gelöscht; gelernte Listen bleiben erhalten.") }}</p>
+  {{ post_button("/mailboxes/" ~ mb.id ~ "/delete", _("Postfach entfernen"), "btn btn-danger", confirm=_("Postfach wirklich entfernen?")) }}
+</section>
+{% endblock %}

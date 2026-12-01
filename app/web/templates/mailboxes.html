@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, field, checkbox, errors, empty %}
+{% set active_nav = 'mailboxes' %}
+{% block title %}{{ _("Postfächer") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Postfächer") }}</h1>
+    <p>{{ boxes|length }} {{ _("Postfächer") }} · {{ _("nur für dich sichtbar") }} · {{ _("Systemfrist %(d)s Tage, pro Postfach nur verkürzbar", d=settings.spam_retention_days) }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2-1">
+  <div class="cards" style="align-content:start">
+    {% for mb in boxes %}
+    <article class="card mb-card {{ 'problem' if mb.status in ('reauth', 'error') else '' }}" aria-labelledby="mb-{{ mb.id }}">
+      <div class="mb-head">
+        <div class="who">{{ provider_icon(mb.provider) }}<div class="who-text"><div id="mb-{{ mb.id }}" style="font-weight:700;word-break:break-all">{{ mb.email }}</div><div class="sub muted">{{ mb.provider|provider }}{% if mb.provider == 'generic' %} · {{ mb.host }}:{{ mb.port }}{% endif %}</div></div></div>
+        {{ status_pill(mb, settings) }}
+      </div>
+      {% if mb.status in ('reauth', 'error') and mb.last_error %}<div class="alert alert-err" style="margin:0">{{ mb.last_error }}{% if mb.status == 'reauth' %} {{ _("Bis zur neuen Anmeldung wird dieses Postfach nicht geprüft.") }}{% endif %}</div>{% endif %}
+      <dl class="kv">
+        <dt>{{ _("Anmeldung") }}</dt><dd>{{ mb.auth_type|auth }}</dd>
+        <dt>{{ _("Spam-Ordner") }}</dt><dd class="mono">{{ mb.spam_folder or _("– nicht erkannt –") }}</dd>
+        <dt>{{ _("Geprüft") }}</dt><dd class="mono">{{ (mb.checked_folders or ['INBOX'])|join(', ') }}</dd>
+        <dt>{{ _("Löschfrist") }}</dt><dd>{{ retention[mb.id] }} {{ _("Tage") }} ({{ _("verkürzt") if mb.retention_days else _("System") }})</dd>
+        <dt>{{ _("Letzter Lauf") }}</dt><dd>{{ mb.last_run_at|relative }}</dd>
+      </dl>
+      <div class="tags">
+        {% if mb.learn_sent %}{{ pill(_("Gesendet-Whitelist") ~ ' · ' ~ learned[mb.id], 'ok') }}{% else %}{{ pill(_("Gesendet-Whitelist aus"), 'muted') }}{% endif %}
+        {{ pill(_("Steuerordner"), 'ok') if mb.control_folders else pill(_("Steuerordner aus"), 'muted') }}
+        {{ pill("IDLE", 'ok') if mb.use_idle else pill(_("IDLE aus"), 'muted') }}
+        {% if mb.dry_run %}{{ pill(_("Dry-Run"), 'warn') }}{% endif %}
+      </div>
+      <div class="card-actions">
+        {% if mb.auth_type == 'oauth2' and mb.status in ('reauth', 'new') %}
+          <a class="btn btn-danger" href="/mailboxes/{{ mb.id }}/login">{{ _("Neu anmelden") if mb.status == 'reauth' else _("Anmelden") }}</a>
+        {% else %}
+          {{ post_button("/mailboxes/" ~ mb.id ~ "/test", _("Verbindung testen")) }}
+        {% endif %}
+        <a class="btn" href="/mailboxes/{{ mb.id }}/edit">{{ _("Bearbeiten") }}</a>
+        <details style="width:100%"><summary class="btn" style="display:inline-flex">{{ _("Rückwirkend prüfen") }}</summary>
+          <form method="post" action="/mailboxes/{{ mb.id }}/retro" class="gap mt">{{ csrf() }}
+            <label for="days-{{ mb.id }}" style="margin:0">{{ _("Mails der letzten") }}</label>
+            <input id="days-{{ mb.id }}" name="days" type="number" min="1" max="3650" value="30" style="width:100px">
+            <span>{{ _("Tage") }}</span>
+            <button class="btn btn-primary" type="submit">{{ _("Starten") }}</button>
+            <p class="hint" style="width:100%">{{ _("Prüft bestehende Mails einmalig (höchstens 5000 je Ordner). Im Dry-Run wird nur protokolliert.") }}</p>
+          </form>
+        </details>
+      </div>
+    </article>
+    {% else %}
+    <div class="card card-pad">{{ empty(_("Noch keine Postfächer – rechts eins hinzufügen.")) }}</div>
+    {% endfor %}
+  </div>
+
+  <section class="card card-pad" aria-labelledby="h-add" style="align-self:start">
+    <h2 id="h-add" style="margin-top:0;font-size:19px">{{ _("Postfach hinzufügen") }}</h2>
+    {{ errors(error) }}
+    {% if report %}
+      <div class="alert alert-{{ 'ok' if report.ok else 'err' }}" role="status">{{ report.message }}
+        {% for w in report.warnings %}<br>⚠ {{ w }}{% endfor %}</div>
+    {% endif %}
+    <form method="post" action="/mailboxes">{{ csrf() }}
+      <fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">{{ _("Anbieter") }}</legend>
+        <div class="provider-pick" hx-get="/mailboxes/form-fields" hx-target="#provider-fields" hx-swap="outerHTML" hx-trigger="change" hx-include="this">
+          {% for key, label in [("gmail", "Gmail"), ("outlook", "Outlook.com"), ("icloud", "iCloud"), ("generic", _("Anderer IMAP"))] %}
+          <label><input type="radio" name="provider" value="{{ key }}" {% if provider == key %}checked{% endif %}>
+            <span class="opt">{{ provider_icon(key) }} {{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <noscript><p class="hint">{{ _("Ohne JavaScript: Anbieter wählen und") }} <button class="btn btn-sm" formmethod="get" formaction="/mailboxes" type="submit">{{ _("Felder anzeigen") }}</button></p></noscript>
+      {% set mb = None %}
+      {% include "_mailbox_fields.html" %}
+      <fieldset style="border:0;padding:0;margin:8px 0 0"><legend style="font-weight:700;margin-bottom:4px">{{ _("Optionen") }}</legend>
+        {{ checkbox("learn_sent", _("Gesendet-Ordner als Whitelist lernen"), form.get('learn_sent', True)) }}
+        {{ checkbox("control_folders", _("Steuerordner mailguard/… anlegen"), form.get('control_folders', True)) }}
+        {{ checkbox("dry_run", _("Erst im Dry-Run starten"), form.get('dry_run', True)) }}
+        {{ checkbox("use_idle", _("Neue Mails sofort per IDLE erkennen"), form.get('use_idle', False)) }}
+      </fieldset>
+      {{ field("retention_days", _("Löschfrist (max. %(d)s Tage)", d=settings.spam_retention_days), form.retention_days or settings.spam_retention_days, type="number",
+         attrs='min="1" max="' ~ settings.spam_retention_days ~ '" style="max-width:160px"') }}
+      <div class="gap">
+        <button class="btn" type="submit" name="action" value="test">{{ _("Verbindung testen") }}</button>
+        <button class="btn btn-primary" type="submit" name="action" value="save">{{ _("Speichern") }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

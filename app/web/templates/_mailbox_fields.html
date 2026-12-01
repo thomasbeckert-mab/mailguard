@@ -1,0 +1,54 @@
+{% from "_macros.html" import field %}
+{% set p = profile(provider) %}
+{% set f = form or {} %}
+<div id="provider-fields">
+  {% if not mb %}{{ field("email", _("E-Mail-Adresse"), f.email, type="email", required=True,
+       placeholder={"gmail": "name@gmail.com", "outlook": "name@outlook.de", "icloud": "name@icloud.com"}.get(provider, "name@beispiel.de")) }}{% endif %}
+
+  {% if provider == "gmail" %}
+    {% set use_oauth = (f.auth_type or (mb.auth_type if mb else '')) == 'oauth2' %}
+    {% if settings.google_oauth_enabled and settings.base_url %}
+    <fieldset class="field" style="border:0;padding:0;margin:0 0 12px"><legend class="sr-only">{{ _("Anmeldeart") }}</legend>
+      <label class="check"><input type="radio" name="auth_type" value="app_password" {% if not use_oauth %}checked{% endif %}> <span>{{ _("App-Passwort") }}</span></label>
+      <label class="check"><input type="radio" name="auth_type" value="oauth2" {% if use_oauth %}checked{% endif %}> <span>{{ _("Mit Google anmelden (OAuth2)") }}</span></label>
+    </fieldset>
+    {% else %}<input type="hidden" name="auth_type" value="app_password">{% endif %}
+    {{ field("password", _("App-Passwort"), '', type="password", placeholder="xxxx xxxx xxxx xxxx", mono=True,
+       hint=_("Erstellen unter myaccount.google.com › Sicherheit › App-Passwörter (Bestätigung in zwei Schritten nötig).") ~ (" " ~ _("Leer lassen, um das gespeicherte zu behalten.") if mb else ""),
+       attrs='autocomplete="new-password"') }}
+    <p class="hint">{{ _("Gmail löscht Spam nach 30 Tagen auch selbst.") }}</p>
+
+  {% elif provider == "outlook" %}
+    <input type="hidden" name="auth_type" value="oauth2">
+    {% if settings.ms_oauth_enabled %}
+    <p class="hint">{{ _("Outlook.com erlaubt nur die Anmeldung über Microsoft (OAuth2). Nach dem Speichern bekommst du einen Gerätecode, den du auf microsoft.com/devicelogin eingibst.") }}</p>
+    {% else %}
+    <div class="alert alert-warn">{{ _("Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in Microsoft Entra ID, siehe README).") }}</div>
+    {% endif %}
+
+  {% elif provider == "icloud" %}
+    <input type="hidden" name="auth_type" value="app_password">
+    {{ field("password", _("App-spezifisches Passwort"), '', type="password", placeholder="xxxx-xxxx-xxxx-xxxx", mono=True,
+       hint=_("Erstellen unter account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Benutzername ist die vollständige iCloud-Adresse.") ~ (" " ~ _("Leer lassen, um das gespeicherte zu behalten.") if mb else ""),
+       attrs='autocomplete="new-password"') }}
+
+  {% else %}
+    <input type="hidden" name="auth_type" value="password">
+    <div class="form-row">
+      {{ field("host", _("Server"), f.host or (mb.host if mb else ''), required=True, placeholder="mail.beispiel.de", mono=True) }}
+      {{ field("port", _("Port"), f.port or (mb.port if mb else 993), type="number", required=True) }}
+    </div>
+    <div class="field">
+      <label for="f-security">{{ _("Verschlüsselung") }}</label>
+      {% set sec = f.security or (mb.security if mb else 'ssl') %}
+      <select id="f-security" name="security">
+        <option value="ssl" {% if sec == 'ssl' %}selected{% endif %}>SSL/TLS ({{ _("Port") }} 993)</option>
+        <option value="starttls" {% if sec == 'starttls' %}selected{% endif %}>STARTTLS ({{ _("Port") }} 143)</option>
+        <option value="none" {% if sec == 'none' %}selected{% endif %}>{{ _("Keine (nur im eigenen Netz)") }}</option>
+      </select>
+    </div>
+    {{ field("username", _("Benutzername"), f.username or (mb.username if mb else ''), hint=_("Leer lassen = E-Mail-Adresse"), mono=True) }}
+    {{ field("password", _("Passwort"), '', type="password", attrs='autocomplete="new-password"',
+       hint=_("Leer lassen, um das gespeicherte zu behalten.") if mb else None) }}
+  {% endif %}
+</div>

@@ -3,52 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ t('app.name') }}{% endblock %} · mailguard</title>
-  <link rel="stylesheet" href="/static/mailguard.css">
+  <title>{% block title %}mailguard{% endblock %} · mailguard</title>
+  <link rel="stylesheet" href="/static/mailguard.css?v={{ VERSION }}-{{ css_rev }}">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <script src="/static/htmx.min.js" defer></script>
   <meta name="csrf-token" content="{{ csrf_token }}">
 </head>
 <body hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+<a class="skip" href="#main">{{ _("Zum Inhalt springen") }}</a>
 {% set nav = active_nav|default('') %}
 <div class="layout">
-  <nav class="sidebar" aria-label="Hauptnavigation">
+  <nav class="sidebar" aria-label="{{ _('Hauptnavigation') }}">
     <a class="brand" href="/">
       <span class="brand-logo">{{ icon('logo') }}</span>
       <span><span class="brand-name">mailguard</span><br><span class="brand-sub">v{{ VERSION }} · Unraid</span></span>
     </a>
-    <div class="nav-section">{{ t('nav.my') }}</div>
-    {% macro link(key, href, ico, badge=None) -%}
-    <a class="nav-link" href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ icon(ico) }}<span>{{ t('nav.' ~ key) }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} offen">{{ badge }}</span>{% endif %}</a>
+    <div class="nav-section">{{ _("Mein Bereich") }}</div>
+    {% macro link(key, href, ico, label, badge=None) -%}
+    <a class="nav-link" href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ icon(ico) }}<span>{{ label }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} {{ _('offen') }}">{{ badge }}</span>{% endif %}</a>
     {%- endmacro %}
-    {{ link('dashboard', '/', 'dashboard') }}
-    {{ link('mailboxes', '/mailboxes', 'inbox') }}
-    {{ link('lists', '/lists', 'shield') }}
-    {{ link('tester', '/tester', 'flask') }}
-    {{ link('subscriptions', '/subscriptions', 'globe') }}
-    {{ link('suggestions', '/suggestions', 'bulb', open_suggestions|default(0)) }}
-    {{ link('log', '/log', 'list') }}
+    {{ link('dashboard', '/', 'dashboard', _("Dashboard")) }}
+    {{ link('mailboxes', '/mailboxes', 'inbox', _("Postfächer")) }}
+    {{ link('lists', '/lists', 'shield', _("Listen & Regeln")) }}
+    {{ link('tester', '/tester', 'flask', _("Regeltester")) }}
+    {{ link('subscriptions', '/subscriptions', 'globe', _("Abos & DNSBL")) }}
+    {{ link('suggestions', '/suggestions', 'bulb', _("Vorschläge"), open_suggestions or None) }}
+    {{ link('log', '/log', 'list', _("Protokoll")) }}
     {% if user and user.is_admin %}
-    <div class="nav-section">{{ t('nav.admin') }}</div>
-    {{ link('users', '/admin/users', 'users') }}
-    {{ link('global_lists', '/admin/lists', 'lines') }}
-    {{ link('system', '/admin/system', 'sliders') }}
+    <div class="nav-section">{{ _("Administration") }}</div>
+    {{ link('users', '/admin/users', 'users', _("Benutzer")) }}
+    {{ link('global_lists', '/admin/lists', 'lines', _("Globale Listen")) }}
+    {{ link('system', '/admin/system', 'sliders', _("System")) }}
     {% endif %}
     {% if user %}
     <div class="nav-user">
       <span class="avatar" aria-hidden="true">{{ user.username[:2]|upper }}</span>
-      <a class="nav-user-text" href="/profile" style="color:inherit;text-decoration:none">
+      <a class="nav-user-text" href="/profile">
         <div class="nav-user-name">{{ user.username }}</div>
-        <div class="nav-user-role">{{ t('role.' ~ user.role) }}</div>
+        <div class="nav-user-role">{{ _("Administrator") if user.is_admin else _("Benutzer") }}</div>
       </a>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button class="icon-btn" type="submit" title="{{ t('nav.logout') }}"><span class="sr-only">{{ t('nav.logout') }}</span>{{ icon('logout') }}</button>
+        <button class="icon-btn" type="submit" title="{{ _('Abmelden') }}"><span class="sr-only">{{ _("Abmelden") }}</span>{{ icon('logout') }}</button>
       </form>
     </div>
     {% endif %}
   </nav>
   <main class="main" id="main">
+    {% if flash %}<div class="alert alert-{{ 'err' if flash.kind == 'err' else ('warn' if flash.kind == 'warn' else 'ok') }}" role="status">{{ flash.text }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </div>

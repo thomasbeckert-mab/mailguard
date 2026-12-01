@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set active_nav = 'system' %}
+{% block title %}{{ _("System") }}{% endblock %}
+{% macro size(n) -%}{% if n is none %}–{% elif n > 1073741824 %}{{ '%.1f'|format(n / 1073741824) }} GB{% elif n > 1048576 %}{{ '%.1f'|format(n / 1048576) }} MB{% else %}{{ (n // 1024) }} KB{% endif %}{%- endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("System") }}</h1><p>mailguard {{ info.version }} · Python {{ info.python }} · {{ info.platform }}</p></div></div>
+<div class="grid grid-4">
+  <div class="card kpi"><div class="kpi-label">{{ _("Datenbank") }}</div><div class="kpi-value" style="font-size:26px">{{ size(info.db_size) }}</div><div class="kpi-note">+ {{ size(info.wal_size) }} WAL</div></div>
+  <div class="card kpi"><div class="kpi-label">{{ _("Freier Speicher") }}</div><div class="kpi-value" style="font-size:26px">{{ size(info.disk_free) }}</div><div class="kpi-note mono">{{ info.config_dir }}</div></div>
+  {% for k, v in info.counts.items() %}<div class="card kpi"><div class="kpi-label">{{ k }}</div><div class="kpi-value" style="font-size:26px">{{ v|number }}</div></div>{% endfor %}
+</div>
+<div class="grid mt" style="grid-template-columns: repeat(auto-fit, minmax(360px, 1fr))">
+  <section class="card" aria-labelledby="h-jobs">
+    <div class="card-head"><h2 id="h-jobs">{{ _("Jobs") }}</h2></div>
+    {% if info.jobs %}
+    <table class="tbl"><thead><tr><th>{{ _("Job") }}</th><th>{{ _("Nächster Lauf") }}</th></tr></thead><tbody>
+      {% for j in info.jobs %}<tr><td>{{ j.name }}</td><td class="nowrap">{{ j.next_run|datetime if j.next_run else '–' }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="empty">{{ _("Der Scheduler läuft nicht (MAILGUARD_DISABLE_SCHEDULER).") }}</p>{% endif %}
+  </section>
+  <section class="card" aria-labelledby="h-env">
+    <div class="card-head"><h2 id="h-env">{{ _("Variablen") }}</h2></div>
+    <table class="tbl" style="font-size:14px"><tbody>
+      {% for k, v in info.env.items() %}<tr><td class="mono">{{ k }}</td><td class="mono">{{ v }}</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="hint" style="padding:0 22px 14px">{{ _("Geheime Werte werden nie angezeigt, nur ob sie gesetzt sind.") }}</p>
+  </section>
+</div>
+{% endblock %}

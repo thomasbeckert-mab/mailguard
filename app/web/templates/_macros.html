@@ -1,0 +1,49 @@
+{% macro pill(text, kind='muted') -%}<span class="pill pill-{{ kind }}">{{ text }}</span>{%- endmacro %}
+
+{% macro status_pill(mb, settings) -%}
+{%- if mb.status == 'reauth' -%}{{ pill(_("Neu anmelden"), 'err') }}
+{%- elif mb.status == 'error' -%}{{ pill(_("Fehler"), 'err') }}
+{%- elif settings.dry_run or mb.dry_run -%}{{ pill(_("Dry-Run"), 'warn') }}
+{%- elif mb.status == 'new' -%}{{ pill(_("Neu"), 'info') }}
+{%- elif not mb.enabled -%}{{ pill(_("Aus"), 'muted') }}
+{%- else -%}{{ pill(_("OK"), 'ok') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro provider_icon(p) -%}<span class="prov prov-{{ p }}" aria-hidden="true">{{ p|provider_initial }}</span>{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro %}
+
+{% macro post_button(action, label, cls='btn', confirm=None, extra=None, title=None) -%}
+<form method="post" action="{{ action }}" class="inline"{% if confirm %} onsubmit="return confirm('{{ confirm|e }}')"{% endif %}>
+  {{ csrf() }}{% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
+  <button type="submit" class="{{ cls }}"{% if title %} title="{{ title }}"{% endif %}>{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{% macro toggle(url, on, label, extra=None) -%}
+<form method="post" action="{{ url }}" class="inline" hx-post="{{ url }}" hx-target="this" hx-swap="outerHTML">
+  {{ csrf() }}<input type="hidden" name="enabled" value="{{ '0' if on else '1' }}">
+  {% if extra %}{% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
+  <button type="submit" class="switch" role="switch" aria-checked="{{ 'true' if on else 'false' }}" aria-label="{{ label }}">
+    <span class="knob"></span></button>
+</form>
+{%- endmacro %}
+
+{% macro field(name, label, value='', type='text', hint=None, required=False, placeholder='', mono=False, attrs='') -%}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
+         {% if required %}required{% endif %} {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if mono %}class="mono"{% endif %} {% if hint %}aria-describedby="h-{{ name }}"{% endif %} {{ attrs|safe }}>
+  {% if hint %}<p class="hint" id="h-{{ name }}">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro checkbox(name, label, checked=False, hint=None) -%}
+<label class="check"><input type="checkbox" name="{{ name }}" value="1" {% if checked %}checked{% endif %}>
+  <span>{{ label }}{% if hint %}<span class="hint block">{{ hint }}</span>{% endif %}</span></label>
+{%- endmacro %}
+
+{% macro empty(text) -%}<p class="empty">{{ text }}</p>{%- endmacro %}
+
+{% macro errors(error) -%}{% if error %}<div class="alert alert-err" role="alert">{{ error }}</div>{% endif %}{%- endmacro %}

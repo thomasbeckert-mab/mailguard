@@ -1,0 +1,202 @@
+"""Listen & Regeln: Whitelist, Blacklist, Heuristiken, Import und Export."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Request, UploadFile
+from fastapi.responses import Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.db.models import HeuristicConfig, Mailbox, MovedMail, Rule, Subscription, User
+from app.db.scoping import visible
+from app.lists.validation import RULE_TYPE_LABELS
+from app.rules.base import HEURISTICS, load_plugins
+from app.services.errors import ValidationError
+from app.services.listio import export_lists, import_file
+from app.services.rules import RuleFilter, RuleService
+from app.web.deps import current_user, get_db, settings_dep
+from app.web.helpers import back, form_dict, int_or_none, write_guard
+from app.web.templating import is_htmx, redirect, render
+
+router = APIRouter(prefix="/lists")
+load_plugins()
+
+SOURCES = [("", "Alle"), ("manual", "Manuell"), ("sent", "Gesendet"), ("control", "Steuerordner"),
+           ("suggestion", "Vorschlag"), ("import", "Import"), ("global", "Global"), ("subscriptions", "Abos")]
+
+
+def heuristic_cards(db: Session, user: User) -> list[dict]:
+    configs = {c.key: c for c in db.scalars(select(HeuristicConfig))}
+    off = RuleService(db).overrides(user, "heuristic")
+    hits = dict(db.execute(select(MovedMail.rule_ref, func.count(MovedMail.id)).where(
+        MovedMail.owner_id == user.id, MovedMail.rule_ref.like("heuristic:%")).group_by(MovedMail.rule_ref)).all())
+    cards = []
+    for key, cls in HEURISTICS.items():
+        cfg = configs.get(key)
+        cards.append({"key": key, "title": cls.title, "description": cls.description, "example": cls.example,
+                      "global_on": cfg.enabled if cfg else cls.default_enabled, "mine_on": key not in off,
+                      "hits": hits.get(f"heuristic:{key}", 0)})
+    return cards
+
+
+def page_context(db: Session, user: User, tab: str, source: str, q: str, kind: str | None = None) -> dict:
+    svc = RuleService(db)
+    counts = svc.counts(user)
+    ctx: dict = {"tab": tab, "source": source, "q": q, "counts": counts, "sources": SOURCES,
+                 "types": RULE_TYPE_LABELS, "rows": [], "subs": [], "total": 0,
+                 "mailboxes": list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))),
+                 "overrides": svc.overrides(user, "rule"), "sub_off": svc.overrides(user, "subscription")}
+    subs = [s for s in db.scalars(visible(Subscription, user).where(Subscription.enabled.is_(True)))]
+    ctx["sub_counts"] = {k: sum(1 for s in subs if s.kind == k) for k in ("white", "black")}
+    if tab == "heuristics":
+        ctx["heuristics"] = heuristic_cards(db, user)
+        return ctx
+    if source != "subscriptions":
+        rows, total = svc.list_rules(user, RuleFilter(kind=tab, source=source or None, search=q or None))
+        ctx["rows"], ctx["total"] = rows, total
+    if source in ("", "subscriptions") and not q:
+        ctx["subs"] = [s for s in subs if s.kind == tab]
+    return ctx
+
+
+@router.get("")
+def lists(request: Request, tab: str = "black", source: str = "", q: str = "", user: User = Depends(current_user),
+          db: Session = Depends(get_db)):
+    tab = tab if tab in ("white", "black", "heuristics") else "black"
+    return render(request, "lists.html", active_nav="lists", **page_context(db, user, tab, source, q), error=None,
+                  form={})
+
+
+@router.post("/rules", dependencies=write_guard)
+async def add_rule(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    kind = data.get("kind", "black")
+    mb = int_or_none(data.get("mailbox_id"))
+    try:
+        rule = RuleService(db).add_rule(user, kind, data.get("type") or None, data.get("value", ""),
+                                        comment=data.get("comment"), mailbox_ids=[mb] if mb else None)
+    except ValidationError as exc:
+        ctx = page_context(db, user, kind if kind in ("white", "black") else "black", "", "")
+        return render(request, "lists.html", status_code=400, active_nav="lists", **ctx, error=exc.message, form=data)
+    return redirect(f"/lists?tab={kind}", f"„{rule.value}“ zur {'Whitelist' if kind == 'white' else 'Blacklist'} hinzugefügt.")
+
+
+@router.post("/rules/{rule_id}/toggle", dependencies=write_guard)
+async def toggle_rule(rule_id: int, request: Request, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    svc = RuleService(db)
+    rule = svc.get_rule(user, rule_id)
+    on = data.get("enabled") == "1"
+    if rule.owner_id is None:  # globaler Eintrag: nur "für mich" an/aus
+        svc.set_override(user, "rule", rule.id, not on)
+    else:
+        svc.set_enabled(user, rule.id, on)
+    if is_htmx(request):
+        return render(request, "_toggle.html", url=f"/lists/rules/{rule.id}/toggle", on=on,
+                      label=f"{rule.value} aktiv")
+    return redirect(back(request, "/lists"))
+
+
+@router.post("/rules/{rule_id}/delete", dependencies=write_guard)
+async def delete_rule(rule_id: int, request: Request, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    svc = RuleService(db)
+    value = svc.get_rule(user, rule_id).value
+    svc.delete_rule(user, rule_id)
+    return redirect(back(request, "/lists"), f"„{value}“ entfernt.")
+
+
+@router.get("/rules/{rule_id}/edit")
+def edit_rule_form(rule_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rule = RuleService(db).get_rule(user, rule_id)
+    if rule.owner_id is None and not user.is_admin:
+        return redirect("/lists", "Globale Einträge pflegt der Admin – du kannst sie nur für dich abschalten.", "warn")
+    return render(request, "rule_edit.html", active_nav="lists", rule=rule, types=RULE_TYPE_LABELS, error=None,
+                  mailboxes=list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))))
+
+
+@router.post("/rules/{rule_id}/edit", dependencies=write_guard)
+async def edit_rule(rule_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    svc = RuleService(db)
+    rule = svc.get_rule(user, rule_id)
+    mb = int_or_none(data.get("mailbox_id"))
+    try:
+        is_header = (data.get("type") or rule.type) == "header"
+        svc.update_rule(user, rule_id, value=data.get("value"), type_=data.get("type"), comment=data.get("comment", ""),
+                        mailbox_ids=[mb] if mb else ([] if rule.owner_id else None),
+                        match_mode=data.get("match_mode") or None,
+                        header_name="" if is_header else None)  # "Name: Wert" steht im Feld
+    except ValidationError as exc:
+        db.rollback()
+        rule = svc.get_rule(user, rule_id)
+        return render(request, "rule_edit.html", status_code=400, active_nav="lists", rule=rule,
+                      types=RULE_TYPE_LABELS, error=exc.message,
+                      mailboxes=list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))))
+    tab = rule.kind
+    return redirect(f"/lists?tab={tab}" if rule.owner_id else "/admin/lists", "Eintrag gespeichert.")
+
+
+@router.post("/override", dependencies=write_guard)
+async def override(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    disabled = data.get("disabled") == "1"
+    try:
+        RuleService(db).set_override(user, data.get("target_type", ""), data.get("target_key", ""), disabled)
+    except ValidationError as exc:
+        return redirect(back(request, "/lists"), exc.message, "err")
+    if is_htmx(request) and data.get("target_type") == "heuristic":
+        return render(request, "_toggle.html", url="/lists/override", on=not disabled,
+                      label=data.get("label", ""), extra={"target_type": "heuristic",
+                                                          "target_key": data.get("target_key")}, override=True)
+    return redirect(back(request, "/lists"), "Für dich " + ("abgeschaltet." if disabled else "wieder eingeschaltet."))
+
+
+@router.post("/quick-white", dependencies=write_guard)
+async def quick_white(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return await _quick(request, user, db, "white")
+
+
+@router.post("/quick-black", dependencies=write_guard)
+async def quick_black(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return await _quick(request, user, db, "black")
+
+
+async def _quick(request: Request, user: User, db: Session, kind: str):
+    data = await form_dict(request)
+    value = (data.get("value") or "").strip()
+    type_ = data.get("type") or None
+    try:
+        RuleService(db).add_rule(user, kind, type_, value)
+    except ValidationError as exc:
+        return redirect(back(request, "/"), f"{value}: {exc.message}", "warn")
+    return redirect(back(request, "/"), f"„{value}“ steht jetzt auf der {'Whitelist' if kind == 'white' else 'Blacklist'}.")
+
+
+@router.post("/import", dependencies=write_guard)
+async def do_import(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    form = await request.form()
+    upload: UploadFile | None = form.get("file")  # type: ignore[assignment]
+    kind = str(form.get("kind") or "black")
+    if upload is None or not getattr(upload, "filename", ""):
+        return redirect(f"/lists?tab={kind}", "Bitte eine Datei auswählen.", "warn")
+    data = await upload.read(50 * 1024 * 1024 + 1)
+    try:
+        res = import_file(db, user, data, filename=upload.filename, fmt=str(form.get("format") or "") or None,
+                          kind=kind, rule_type=str(form.get("rule_type") or "") or None,
+                          global_=bool(form.get("global")) and user.is_admin)
+    except ValidationError as exc:
+        return redirect(back(request, f"/lists?tab={kind}"), exc.message, "err")
+    text = res.message + (" Beispiele: " + "; ".join(res.errors[:3]) if res.errors else "")
+    return redirect(back(request, f"/lists?tab={kind}"), text, "ok" if not res.invalid else "warn")
+
+
+@router.get("/export")
+def do_export(fmt: str = "csv", kind: str = "", scope: str = "mine", user: User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    try:
+        content, mime, name = export_lists(db, user, fmt, kind or None, global_=(scope == "global"))
+    except ValidationError as exc:
+        return redirect("/lists", exc.message, "err")
+    return Response(content, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})

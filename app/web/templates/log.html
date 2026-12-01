@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% set active_nav = 'log' %}
+{% block title %}{{ _("Protokoll") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Protokoll") }}</h1><p>{{ total }} {{ _("Einträge") }} · {{ _("Aufbewahrung %(d)s Tage", d=settings.log_retention_days) }}</p></div>
+</div>
+<form method="get" action="/log" class="card card-pad mb" role="search">
+  <div class="form-row">
+    <div class="field"><label for="l-mb">{{ _("Postfach") }}</label><select id="l-mb" name="mailbox"><option value="">{{ _("Alle") }}</option>
+      {% for mid, email in facets.mailboxes %}<option value="{{ mid }}" {% if query.mailbox == mid|string %}selected{% endif %}>{{ email }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="l-action">{{ _("Aktion") }}</label><select id="l-action" name="action"><option value="">{{ _("Alle") }}</option>
+      {% for a in facets.actions %}<option value="{{ a }}" {% if query.action == a %}selected{% endif %}>{{ a|action }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="l-source">{{ _("Quelle") }}</label><select id="l-source" name="source"><option value="">{{ _("Alle") }}</option>
+      {% for s in facets.sources %}<option value="{{ s }}" {% if query.source == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="l-from">{{ _("Von") }}</label><input id="l-from" type="date" name="date_from" value="{{ query.date_from }}"></div>
+    <div class="field"><label for="l-to">{{ _("Bis") }}</label><input id="l-to" type="date" name="date_to" value="{{ query.date_to }}"></div>
+    <div class="field"><label for="l-q">{{ _("Suche") }}</label><input id="l-q" name="q" value="{{ query.q }}" placeholder="{{ _('Absender, Betreff, Regel') }}"></div>
+  </div>
+  <div class="gap mt"><button class="btn btn-primary" type="submit">{{ _("Filtern") }}</button><a class="btn" href="/log">{{ _("Zurücksetzen") }}</a></div>
+</form>
+<section class="card">
+  {% include "_log_table.html" %}
+  {% set pages = ((total + per_page - 1) // per_page) %}
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="{{ _('Seiten') }}">
+    {% set qs = query|urlencode %}
+    {% if f.page > 1 %}<a class="btn btn-sm" href="/log?{{ qs }}&amp;page={{ f.page - 1 }}">← {{ _("Neuer") }}</a>{% endif %}
+    <span class="muted" style="align-self:center">{{ _("Seite %(p)s von %(n)s", p=f.page, n=pages) }}</span>
+    {% if f.page < pages %}<a class="btn btn-sm" href="/log?{{ qs }}&amp;page={{ f.page + 1 }}">{{ _("Älter") }} →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

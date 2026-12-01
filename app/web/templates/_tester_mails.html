@@ -1,0 +1,13 @@
+{% from "_macros.html" import csrf %}
+{% if mails is none %}<div class="alert alert-err">{{ _("Postfach nicht erreichbar – Status auf der Seite Postfächer prüfen.") }}</div>
+{% elif not mails %}<p class="muted">{{ _("Keine Mails im Posteingang.") }}</p>
+{% else %}
+<table class="tbl" style="font-size:14px">
+  <thead><tr><th>{{ _("Absender / Betreff") }}</th><th><span class="sr-only">{{ _("Prüfen") }}</span></th></tr></thead>
+  <tbody>{% for m in mails %}
+  <tr><td><div class="mono">{{ m['from'] }}</div><div class="sub">{{ m.subject }} · {{ m.date|datetime if m.date else '' }}</div></td>
+    <td><form method="post" action="/tester/mail" class="inline">{{ csrf() }}<input type="hidden" name="mailbox_id" value="{{ mb.id }}"><input type="hidden" name="uid" value="{{ m.uid }}"><input type="hidden" name="live" value="1">
+      <button class="btn btn-sm" type="submit">{{ _("Prüfen") }}</button></form></td></tr>
+  {% endfor %}</tbody></table>
+<p class="hint">{{ _("Die Mail wird nur gelesen (BODY.PEEK) – sie bleibt ungelesen und wird nicht verschoben.") }}</p>
+{% endif %}

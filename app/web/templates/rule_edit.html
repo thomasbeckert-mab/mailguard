@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, errors, post_button %}
+{% set active_nav = 'lists' %}
+{% block title %}{{ _("Eintrag bearbeiten") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Eintrag bearbeiten") }}</h1><p>{{ _("Whitelist") if rule.kind == 'white' else _("Blacklist") }}{% if rule.owner_id is none %} · {{ _("global") }}{% endif %} · {{ _("Quelle") }}: {{ rule.source|source }}</p></div>
+  <div class="actions"><a class="btn" href="/lists?tab={{ rule.kind }}">{{ _("Zurück") }}</a></div>
+</div>
+<section class="card card-pad" style="max-width:720px">
+  {{ errors(error) }}
+  <form method="post" action="/lists/rules/{{ rule.id }}/edit">{{ csrf() }}
+    <div class="field"><label for="e-type">{{ _("Regeltyp") }}</label>
+      <select id="e-type" name="type">{% for k, label in types.items() %}<option value="{{ k }}" {% if rule.type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="e-value">{{ _("Wert") }}</label>
+      <input id="e-value" name="value" class="mono" required value="{% if rule.type == 'header' %}{{ rule.header_name }}: {% endif %}{{ rule.value }}"></div>
+    {% if rule.type in ('subject', 'header') %}
+    <div class="field"><label for="e-mode">{{ _("Vergleich") }}</label>
+      <select id="e-mode" name="match_mode">
+        <option value="contains" {% if rule.match_mode in (none, 'contains') %}selected{% endif %}>{{ _("enthält") }}</option>
+        <option value="regex" {% if rule.match_mode == 'regex' %}selected{% endif %}>{{ _("Regex") }}</option>
+        {% if rule.type == 'header' %}<option value="wildcard" {% if rule.match_mode == 'wildcard' %}selected{% endif %}>{{ _("Wildcard") }}</option>{% endif %}
+      </select></div>
+    {% endif %}
+    {% if rule.owner_id is not none %}
+    <div class="field"><label for="e-mb">{{ _("Gilt für") }}</label>
+      <select id="e-mb" name="mailbox_id"><option value="">{{ _("Alle meine Postfächer") }}</option>
+        {% for mb in mailboxes %}<option value="{{ mb.id }}" {% if rule.mailbox_ids and mb.id in rule.mailbox_ids %}selected{% endif %}>{{ mb.email }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="field"><label for="e-comment">{{ _("Kommentar") }}</label><input id="e-comment" name="comment" value="{{ rule.comment or '' }}"></div>
+    <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>
+  </form>
+</section>
+<section class="card card-pad mt" style="max-width:720px">
+  {{ post_button("/lists/rules/" ~ rule.id ~ "/delete", _("Eintrag löschen"), "btn btn-danger", confirm=_("Eintrag wirklich löschen?")) }}
+</section>
+{% endblock %}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ t('register.title') if register else t('login.title') }} · mailguard</title>
-  <link rel="stylesheet" href="/static/mailguard.css">
+  <title>{{ _('Konto anlegen') if register else _('Anmelden') }} · mailguard</title>
+  <link rel="stylesheet" href="/static/mailguard.css?v={{ VERSION }}-{{ css_rev }}">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -14,25 +14,25 @@
       <span class="brand-logo">{{ icon('logo') }}</span>
       <span><span class="brand-name">mailguard</span><br><span class="brand-sub">v{{ VERSION }}</span></span>
     </div>
-    <h1 style="font-size:22px;margin:0 0 16px">{{ t('register.title') if register else t('login.title') }}</h1>
+    <h1 style="font-size:22px;margin:0 0 16px">{{ _('Konto anlegen') if register else _('Anmelden') }}</h1>
     {% if error %}<div class="alert alert-err" role="alert">{{ error }}</div>{% endif %}
     <form method="post" action="{{ '/register' if register else '/login' }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <div class="field">
-        <label for="username">{{ t('login.username') }}</label>
+        <label for="username">{{ _('Benutzername') }}</label>
         <input id="username" name="username" type="text" autocomplete="username" required value="{{ username|default('') }}" autofocus>
       </div>
       <div class="field">
-        <label for="password">{{ t('login.password') }}</label>
+        <label for="password">{{ _('Passwort') }}</label>
         <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" required>
       </div>
-      <button class="btn btn-primary" type="submit" style="width:100%">{{ t('register.submit') if register else t('login.submit') }}</button>
+      <button class="btn btn-primary" type="submit" style="width:100%">{{ _('Konto anlegen') if register else _('Anmelden') }}</button>
     </form>
     {% if oidc_enabled and not register %}
-    <p style="margin:14px 0 0"><a class="btn" style="width:100%" href="/auth/oidc/login">{{ t('login.oidc') }}</a></p>
+    <p style="margin:14px 0 0"><a class="btn" style="width:100%" href="/auth/oidc/login">{{ _('Mit SSO anmelden') }}</a></p>
     {% endif %}
     {% if allow_registration and not register %}
-    <p class="hint" style="text-align:center;margin:16px 0 0"><a href="/register">{{ t('login.register') }}</a></p>
+    <p class="hint" style="text-align:center;margin:16px 0 0"><a href="/register">{{ _('Konto anlegen') }}</a></p>
     {% endif %}
   </div>
 </main>

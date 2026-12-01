@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card card-pad" style="max-width:560px">
+  <h1 style="margin-top:0">{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn-primary" href="/">{{ _("Zum Dashboard") }}</a>
+</div>
+{% endblock %}

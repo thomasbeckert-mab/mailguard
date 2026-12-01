@@ -16,16 +16,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# htmx fest versioniert mitliefern (keine CDN-Abhängigkeit zur Laufzeit)
-ARG HTMX_VERSION=2.0.4
-RUN mkdir -p /app/app/web/static \
- && curl -fsSL "https://unpkg.com/htmx.org@${HTMX_VERSION}/dist/htmx.min.js" -o /app/htmx.min.js
-
 COPY alembic.ini .
 COPY app ./app
 COPY docker/entrypoint.sh /entrypoint.sh
-RUN mv /app/htmx.min.js /app/app/web/static/htmx.min.js \
- && chmod 0755 /entrypoint.sh \
+RUN chmod 0755 /entrypoint.sh \
  && python -m compileall -q app
 
 VOLUME ["/config"]

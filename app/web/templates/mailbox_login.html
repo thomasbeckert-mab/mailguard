@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, errors, provider_icon %}
+{% set active_nav = 'mailboxes' %}
+{% block title %}{{ _("Anmelden") }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ _("Anmelden") }}</h1><p class="who">{{ provider_icon(mb.provider) }} <span class="mono">{{ mb.email }}</span> · {{ mb.provider|provider }} · OAuth2</p></div>
+  <div class="actions"><a class="btn" href="/mailboxes">{{ _("Zurück") }}</a></div>
+</div>
+<section class="card card-pad" style="max-width:680px">
+  {{ errors(error) }}
+  {% if device %}
+    <p>{{ _("1. Öffne") }} <a href="{{ device.verification_uri }}" target="_blank" rel="noopener">{{ device.verification_uri }}</a></p>
+    <p>{{ _("2. Gib diesen Code ein und melde dich mit") }} <strong>{{ mb.email }}</strong> {{ _("an:") }}</p>
+    <div class="devicecode" aria-label="{{ _('Gerätecode') }}">{{ device.user_code }}</div>
+    <p class="hint">{{ _("Der Code ist noch etwa %(m)s Minuten gültig.", m=(device.seconds_left // 60)) }}</p>
+    <form method="post" action="/mailboxes/{{ mb.id }}/login/poll" id="poll"
+          hx-post="/mailboxes/{{ mb.id }}/login/poll" hx-trigger="every {{ device.interval }}s" hx-target="#device-status" hx-swap="innerHTML">
+      {{ csrf() }}
+      <div id="device-status" role="status" aria-live="polite"><p class="muted">{{ _("Warte auf die Bestätigung bei Microsoft …") }}</p></div>
+      <button class="btn" type="submit">{{ _("Status prüfen") }}</button>
+    </form>
+  {% else %}
+    {% if mb.provider == 'gmail' %}
+      <p>{{ _("Du wirst zu Google weitergeleitet. Erlaube dort den Zugriff auf deine Mails (IMAP).") }}</p>
+      <p class="hint">{{ _("Hinweis: Die Google-App muss „In Produktion“ sein – im Testmodus laufen die Anmeldungen nach 7 Tagen ab.") }}</p>
+    {% else %}
+      <p>{{ _("Outlook.com erlaubt nur die Anmeldung über Microsoft. Du bekommst gleich einen Gerätecode, den du auf einer Microsoft-Seite eingibst – das funktioniert ohne öffentliche Adresse von mailguard.") }}</p>
+    {% endif %}
+    <form method="post" action="/mailboxes/{{ mb.id }}/login">{{ csrf() }}
+      <button class="btn btn-primary" type="submit">{{ _("Mit Google anmelden") if mb.provider == 'gmail' else _("Gerätecode anfordern") }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

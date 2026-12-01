@@ -1,0 +1,19 @@
+{% from "_macros.html" import csrf %}
+<div class="sugg">
+  <div class="sugg-head">
+    <span class="tag tag-{{ s.kind }}">{{ _("WHITELIST") if s.kind == 'white' else _("BLACKLIST") }}</span>
+    <span class="mono">{{ ('@' ~ s.value) if s.value_type == 'domain' else s.value }}</span>
+  </div>
+  <p class="muted" style="margin:0 0 10px">{{ s.detail or '' }}</p>
+  <div class="gap">
+    <form method="post" action="/suggestions/{{ s.id }}/accept" class="inline">{{ csrf() }}
+      {% if s.reason == 'rescued' and s.rule_ref and not s.rule_ref.startswith('control:') %}
+      <label class="check" style="padding:0;min-height:auto;margin-bottom:8px"><input type="checkbox" name="disable_rule" value="1"> <span>{{ _("Regel „%(r)s“ für mich abschalten", r=s.rule_label) }}</span></label>
+      {% endif %}
+      <button class="btn btn-primary btn-sm" type="submit">{{ _("Übernehmen") }}</button>
+    </form>
+    <form method="post" action="/suggestions/{{ s.id }}/dismiss" class="inline">{{ csrf() }}
+      <button class="btn btn-sm" type="submit">{{ _("Verwerfen") }}</button>
+    </form>
+  </div>
+</div>

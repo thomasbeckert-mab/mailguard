@@ -1,0 +1,22 @@
+{% from "_macros.html" import pill, csrf, empty %}
+{% set rows = entries if entries is defined else d.recent %}
+{% if rows %}
+<div class="table-wrap"><table class="tbl">
+  <thead><tr><th>{{ _("Zeit") }}</th><th>{{ _("Postfach") }}</th><th>{{ _("Absender / Betreff") }}</th><th>{{ _("Regel") }}</th><th>{{ _("Aktion") }}</th><th><span class="sr-only">{{ _("Schnellaktion") }}</span></th></tr></thead>
+  <tbody>
+  {% for e in rows %}
+    <tr>
+      <td class="mono nowrap">{{ e.created_at|time if entries is not defined else e.created_at|datetime }}</td>
+      <td class="nowrap">{{ mailbox_names.get(e.mailbox_id, _("Alle")) if mailbox_names is defined else (e.mailbox_id and _("Postfach") ~ ' ' ~ e.mailbox_id or _("Alle")) }}</td>
+      <td style="min-width:220px"><div class="mono">{{ e.sender or e.message or '' }}</div><div class="sub">{{ e.subject or '' }}</div></td>
+      <td>{{ e.rule_label or '–' }}{% if e.source %}<div><span class="pill pill-muted" style="font-size:12px">{{ e.source }}</span></div>{% endif %}</td>
+      <td>{{ pill(e.action|action, e.action|action_pill) }}</td>
+      <td>{% if e.sender and e.action in ('move_spam', 'dry_run') %}
+        <form method="post" action="/lists/quick-white" class="inline">{{ csrf() }}
+          <input type="hidden" name="value" value="{{ e.sender }}">
+          <button class="btn btn-sm" type="submit" title="{{ _('%(s)s auf die Whitelist', s=e.sender) }}">+ {{ _("Whitelist") }}</button>
+        </form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table></div>
+{% else %}{{ empty(_("Noch keine Aktionen.")) }}{% endif %}
