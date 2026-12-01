@@ -1,6 +1,10 @@
 # mailguard – ein Container, Basis python:3.12-slim, Prozess läuft nicht als root
 FROM python:3.12-slim AS base
 
+LABEL org.opencontainers.image.title="mailguard" \
+      org.opencontainers.image.description="Whitelists und Blacklists für IMAP-Postfächer (Docker/Unraid)" \
+      org.opencontainers.image.source="https://github.com/thomasbeckert-mab/mailguard"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \

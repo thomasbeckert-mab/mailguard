@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>mailguard</Name>
+  <Repository>ghcr.io/thomasbeckert-mab/mailguard:latest</Repository>
+  <Registry>https://github.com/thomasbeckert-mab/mailguard/pkgs/container/mailguard</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/thomasbeckert-mab/mailguard/issues</Support>
+  <Project>https://github.com/thomasbeckert-mab/mailguard</Project>
+  <Overview>mailguard pflegt Whitelists und Blacklists für Spam und wendet sie auf IMAP-Postfächer an (Gmail, Outlook.com, iCloud, beliebige IMAP-Server). Passende Mails werden in den Spam-Ordner verschoben und dort nach einer Frist entfernt. Mit Heuristiken (DMARC/SPF, gefälschte Anzeigenamen, ähnliche Domains), optionalen DNSBLs, abonnierbaren Listen, Lernfunktionen und mehreren Benutzern. Mails werden nie als gelesen markiert.</Overview>
+  <Category>Security: Tools: Network:Messenger</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.png</Icon>
+  <ExtraParams>--stop-timeout 30</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Vor dem ersten Start MAILGUARD_SECRET_KEY (z. B. 48 zufällige Zeichen) und ADMIN_PASSWORD setzen. Den Schlüssel danach nie mehr ändern – sonst sind gespeicherte Zugangsdaten unlesbar.</Requires>
+
+  <Config Name="WebUI-Port" Target="8080" Default="8080" Mode="tcp" Description="Port der Weboberfläche. Ist 8080 belegt, hier einen anderen Host-Port wählen." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Daten (/config)" Target="/config" Default="/mnt/user/appdata/mailguard" Mode="rw" Description="Datenbank mit Benutzern, Postfächern, Listen und Protokoll. Für Backups diesen Ordner sichern." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/mailguard</Config>
+
+  <Config Name="MAILGUARD_SECRET_KEY" Target="MAILGUARD_SECRET_KEY" Default="" Mode="" Description="Pflicht. Schlüssel für die Verschlüsselung von Zugangsdaten und Tokens. Einmal zufällig erzeugen (z. B. 48 Zeichen) und nie wieder ändern." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="ADMIN_USER" Target="ADMIN_USER" Default="admin" Mode="" Description="Erster Admin – wird beim ersten Start angelegt, wenn es noch keine Benutzer gibt." Type="Variable" Display="always" Required="true" Mask="false">admin</Config>
+  <Config Name="ADMIN_PASSWORD" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Passwort des ersten Admins (mind. 10 Zeichen). Nach dem ersten Start im Profil änderbar; spätere Änderungen hier haben keine Wirkung." Type="Variable" Display="always" Required="true" Mask="true"/>
+
+  <Config Name="SPAM_RETENTION_DAYS" Target="SPAM_RETENTION_DAYS" Default="30" Mode="" Description="Nach wie vielen Tagen Mails im Spam-Ordner entfernt werden. Benutzer dürfen die Frist je Postfach nur verkürzen." Type="Variable" Display="always" Required="false" Mask="false">30</Config>
+  <Config Name="SPAM_DELETE_SCOPE" Target="SPAM_DELETE_SCOPE" Default="mailguard|all" Mode="" Description="mailguard = nur selbst verschobene Mails entfernen, all = alles im Spam-Ordner (fremd einsortierte Mails nach Empfangsdatum)." Type="Variable" Display="always" Required="false" Mask="false">mailguard</Config>
+  <Config Name="TRASH_BEFORE_DELETE" Target="TRASH_BEFORE_DELETE" Default="true|false" Mode="" Description="Abgelaufene Mails erst in den Papierkorb verschieben (der Anbieter leert ihn selbst) statt sofort zu löschen." Type="Variable" Display="always" Required="false" Mask="false">true</Config>
+  <Config Name="DELETE_SAFETY_LIMIT" Target="DELETE_SAFETY_LIMIT" Default="500" Mode="" Description="Der Aufräumlauf bricht ab und warnt, wenn mehr Mails betroffen wären." Type="Variable" Display="always" Required="false" Mask="false">500</Config>
+  <Config Name="POLL_INTERVAL_MINUTES" Target="POLL_INTERVAL_MINUTES" Default="5" Mode="" Description="Prüfintervall in Minuten." Type="Variable" Display="always" Required="false" Mask="false">5</Config>
+  <Config Name="DRY_RUN" Target="DRY_RUN" Default="false|true" Mode="" Description="Global nur simulieren – es wird nichts verschoben oder gelöscht, nur protokolliert." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="LOG_RETENTION_DAYS" Target="LOG_RETENTION_DAYS" Default="90" Mode="" Description="Aufbewahrung des Protokolls in Tagen." Type="Variable" Display="advanced" Required="false" Mask="false">90</Config>
+
+  <Config Name="ALLOW_REGISTRATION" Target="ALLOW_REGISTRATION" Default="false|true" Mode="" Description="Selbstregistrierung neuer Benutzer erlauben." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="ALLOW_USER_SUBSCRIPTIONS" Target="ALLOW_USER_SUBSCRIPTIONS" Default="true|false" Mode="" Description="Benutzer dürfen eigene externe Listen und DNSBLs abonnieren." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+
+  <Config Name="BASE_URL" Target="BASE_URL" Default="" Mode="" Description="Öffentliche URL, z. B. https://mailguard.example.org – nötig für Google-OAuth und OIDC. Mit https:// werden Cookies als Secure markiert." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GOOGLE_CLIENT_ID" Target="GOOGLE_CLIENT_ID" Default="" Mode="" Description="Optional: Gmail per OAuth2 statt App-Passwort (Google-Cloud-Projekt, App „In Produktion“)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="GOOGLE_CLIENT_SECRET" Target="GOOGLE_CLIENT_SECRET" Default="" Mode="" Description="Optional: zugehöriges Client-Secret für Gmail-OAuth2." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="MS_CLIENT_ID" Target="MS_CLIENT_ID" Default="" Mode="" Description="Für Outlook.com/Hotmail nötig: Anwendungs-ID aus Microsoft Entra ID (öffentlicher Client, Gerätecode-Flow)." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="MS_TENANT" Target="MS_TENANT" Default="consumers" Mode="" Description="Microsoft-Mandant; für private Outlook.com-Konten consumers." Type="Variable" Display="advanced" Required="false" Mask="false">consumers</Config>
+
+  <Config Name="OIDC_ISSUER" Target="OIDC_ISSUER" Default="" Mode="" Description="Optional: Anmeldung per OIDC (Authentik, Authelia), z. B. https://auth.example.org/application/o/mailguard/" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC_CLIENT_ID" Target="OIDC_CLIENT_ID" Default="" Mode="" Description="Optional: OIDC-Client-ID." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="OIDC_CLIENT_SECRET" Target="OIDC_CLIENT_SECRET" Default="" Mode="" Description="Optional: OIDC-Client-Secret." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="AUTH_PROXY_HEADER" Target="AUTH_PROXY_HEADER" Default="" Mode="" Description="Optional: Header-Anmeldung hinter einem Reverse-Proxy (z. B. Remote-User). Nur setzen, wenn mailguard ausschließlich über den Proxy erreichbar ist!" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+
+  <Config Name="DNSBL_RESOLVER" Target="DNSBL_RESOLVER" Default="" Mode="" Description="Eigener DNS-Resolver für DNSBL-Abfragen, z. B. 192.168.1.10:5335 (Unbound). Spamhaus, URIBL und DNSWL.org beantworten Anfragen über öffentliche Resolver nicht." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="SPAMHAUS_DQS_KEY" Target="SPAMHAUS_DQS_KEY" Default="" Mode="" Description="Optional: kostenloser Spamhaus-DQS-Schlüssel (nötig für Spamhaus ZRD)." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID, unter der mailguard läuft (Unraid: 99 = nobody)." Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID (Unraid: 100 = users)." Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Berlin" Mode="" Description="Zeitzone für Anzeige und den täglichen Aufräumlauf (03:00)." Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Berlin</Config>
+  <Config Name="LOG_LEVEL" Target="LOG_LEVEL" Default="INFO|DEBUG|WARNING|ERROR" Mode="" Description="Ausführlichkeit der Logs (Passwörter und Tokens werden nie geloggt)." Type="Variable" Display="advanced" Required="false" Mask="false">INFO</Config>
+</Container>
