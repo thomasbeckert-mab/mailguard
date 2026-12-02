@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.base import session_factory
 from app.db.models import User
+from app.services import audit
 from app.services.users import UserService
 
 SESSION_COOKIE = "mg_session"
@@ -91,6 +92,7 @@ def current_user(request: Request, user: User | None = Depends(optional_user), d
                  settings: Settings = Depends(settings_dep)) -> User:
     if user is None:
         raise LoginRequired()
+    audit.set_actor(db, user)  # Admin-Protokoll: wer handelt in dieser Anfrage
     if not request.url.path.startswith(TOTP_SETUP_PATHS) and UserService(db, settings).totp_setup_needed(user):
         raise TotpSetupRequired()
     return user

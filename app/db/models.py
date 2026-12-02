@@ -429,6 +429,23 @@ class LogEntry(Base):
     action_id: Mapped[int | None] = mapped_column(ForeignKey("actions.id", ondelete="SET NULL"))
 
 
+class AuditEntry(Base):
+    """Admin-Protokoll: wer hat was an Benutzern und globalen Einstellungen geändert (ohne geheime Werte)."""
+
+    __tablename__ = "audit_log"
+    __table_args__ = (Index("ix_audit_created", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    actor_name: Mapped[str] = mapped_column(String(150), nullable=False)  # bleibt, auch wenn der Admin gelöscht wird
+    operation: Mapped[str] = mapped_column(String(10), nullable=False)  # create|update|delete
+    object_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    object_id: Mapped[str | None] = mapped_column(String(100))
+    object_label: Mapped[str | None] = mapped_column(String(500))
+    changes: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # Feld -> [alt, neu]; Geheimes nur als "geändert"
+
+
 class SystemSetting(Base):
     __tablename__ = "system_settings"
 

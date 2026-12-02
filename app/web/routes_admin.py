@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import User
 from app.lists.validation import RULE_TYPE_LABELS
+from app.services import audit
 from app.services.admin import AdminService
 from app.services.errors import ValidationError
 from app.services.rules import RuleFilter, RuleService
 from app.services.users import UserService
 from app.web.deps import admin_user, get_db, settings_dep
-from app.web.helpers import form_dict, write_guard
+from app.web.helpers import form_dict, int_or_none, write_guard
 from app.web.templating import redirect, render
 
 router = APIRouter(prefix="/admin")
@@ -200,6 +201,18 @@ async def heuristic(key: str, request: Request, admin: User = Depends(admin_user
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400)
     return redirect("/admin/lists#heuristics", "Heuristik gespeichert.")
+
+
+# ------------------------------------------------------------------ Admin-Protokoll
+
+
+@router.get("/audit")
+def audit_log(request: Request, type: str = "", actor: str = "", page: int = 1, admin: User = Depends(admin_user),
+              db: Session = Depends(get_db)):
+    entries, total = audit.query(db, type or None, int_or_none(actor), page)
+    return render(request, "admin_audit.html", active_nav="audit", entries=entries, total=total, page=max(1, page),
+                  per_page=audit.PER_PAGE, types=audit.TYPE_LABELS, actors=audit.actors(db),
+                  query={"type": type, "actor": actor})
 
 
 # ------------------------------------------------------------------ System

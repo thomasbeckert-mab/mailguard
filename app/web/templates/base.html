@@ -35,6 +35,7 @@
     <div class="nav-section">{{ _("Administration") }}</div>
     {{ link('users', '/admin/users', 'users', _("Benutzer")) }}
     {{ link('global_lists', '/admin/lists', 'lines', _("Globale Listen")) }}
+    {{ link('audit', '/admin/audit', 'audit', _("Admin-Protokoll")) }}
     {{ link('system', '/admin/system', 'sliders', _("System")) }}
     {% endif %}
     {% if user %}

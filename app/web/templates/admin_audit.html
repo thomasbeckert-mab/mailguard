@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, empty with context %}
+{% set active_nav = 'audit' %}
+{% block title %}{{ _("Admin-Protokoll") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Admin-Protokoll") }}</h1>
+  <p>{{ total }} {{ _("Einträge") }} · {{ _("Änderungen an Benutzern, globalen Listen, Marken, Heuristiken, Abos, DNSBLs und Einstellungen. Passwörter und Schlüssel werden nie gespeichert.") }}</p></div></div>
+
+<form method="get" action="/admin/audit" class="card card-pad mb" role="search">
+  <div class="form-row">
+    <div class="field"><label for="a-type">{{ _("Bereich") }}</label><select id="a-type" name="type"><option value="">{{ _("Alle") }}</option>
+      {% for k, label in types.items() %}<option value="{{ k }}" {% if query.type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="a-actor">{{ _("Admin") }}</label><select id="a-actor" name="actor"><option value="">{{ _("Alle") }}</option>
+      {% for aid, name in actors %}<option value="{{ aid }}" {% if query.actor == aid|string %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="gap"><button class="btn btn-primary" type="submit">{{ _("Filtern") }}</button><a class="btn" href="/admin/audit">{{ _("Zurücksetzen") }}</a></div>
+</form>
+
+<section class="card">
+{% if entries %}
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>{{ _("Zeit") }}</th><th>{{ _("Admin") }}</th><th>{{ _("Aktion") }}</th><th>{{ _("Bereich") }}</th><th>{{ _("Objekt") }}</th><th>{{ _("Änderungen") }}</th></tr></thead>
+    <tbody>{% for e in entries %}
+      <tr>
+        <td class="mono nowrap">{{ e.created_at|datetime }}</td>
+        <td class="nowrap">{{ e.actor_name }}</td>
+        <td>{{ pill(_("Angelegt"), 'ok') if e.operation == 'create' else (pill(_("Gelöscht"), 'err') if e.operation == 'delete' else pill(_("Geändert"), 'info')) }}</td>
+        <td class="nowrap">{{ types.get(e.object_type, e.object_type) }}</td>
+        <td style="min-width:180px">{{ e.object_label or '–' }}</td>
+        <td style="min-width:240px">{% if e.changes %}<dl class="kv audit-changes">
+          {% for field, v in e.changes.items() %}<dt class="mono">{{ field }}</dt><dd>{% if e.operation == 'update' and v is sequence and v is not string %}<span class="muted">{{ v[0]|tojson }}</span> → {{ v[1]|tojson }}{% else %}{{ v if v is string else v|tojson }}{% endif %}</dd>{% endfor %}
+        </dl>{% else %}<span class="muted">–</span>{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody></table></div>
+  {% set pages = ((total + per_page - 1) // per_page) %}
+  {% if pages > 1 %}{% set qs = "type=" ~ (query.type|urlencode) ~ "&actor=" ~ (query.actor|urlencode) %}
+  <div class="gap card-pad">
+    {% if page > 1 %}<a class="btn btn-sm" href="/admin/audit?{{ qs }}&amp;page={{ page - 1 }}">← {{ _("Neuer") }}</a>{% endif %}
+    <span class="muted" style="align-self:center">{{ _("Seite %(p)s von %(n)s", p=page, n=pages) }}</span>
+    {% if page < pages %}<a class="btn btn-sm" href="/admin/audit?{{ qs }}&amp;page={{ page + 1 }}">{{ _("Älter") }} →</a>{% endif %}
+  </div>{% endif %}
+{% else %}<div class="card-pad">{{ empty(_("Noch keine Admin-Änderungen protokolliert.")) }}</div>{% endif %}
+</section>
+{% endblock %}
