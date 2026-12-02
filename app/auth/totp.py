@@ -65,7 +65,7 @@ def qr_svg(uri: str) -> str:
     import segno
 
     buf = io.BytesIO()
-    segno.make(uri, error="m").save(buf, kind="svg", scale=5, border=2, dark="#0b1020", light="#ffffff",
+    segno.make(uri, error="m").save(buf, kind="svg", scale=5, border=4, dark="#0b1020", light="#ffffff", omitsize=True,
                                     xmldecl=False, svgns=True, nl=False)
     return buf.getvalue().decode()
 

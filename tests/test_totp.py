@@ -148,3 +148,13 @@ def test_disable_totp(web, data, db):
     db.expire_all()
     u = db.scalar(select(User).where(User.username == "alice"))
     assert not u.totp_enabled and u.totp_recovery is None
+
+
+def test_qr_svg_scales_instead_of_clipping():
+    """Regression: feste width/height ohne viewBox – per CSS auf 220 px gesetzt, wurde der Code abgeschnitten."""
+    import re
+
+    svg = totp.qr_svg("otpauth://totp/mailguard:alice?secret=JBSWY3DPEHPK3PXP&issuer=mailguard")
+    head = svg[:svg.index(">")]
+    assert re.search(r'viewBox="0 0 (\d+) \1"', head)
+    assert "width=" not in head and "height=" not in head
