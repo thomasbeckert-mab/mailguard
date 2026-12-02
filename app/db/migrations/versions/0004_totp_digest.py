@@ -14,11 +14,13 @@ depends_on = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table("users") as b:
-        b.add_column(sa.Column("totp_last_step", sa.Integer(), nullable=True))
-        b.add_column(sa.Column("totp_recovery", sa.JSON(), nullable=True))
-        b.add_column(sa.Column("digest_enabled", sa.Boolean(), nullable=False, server_default=sa.false()))
-        b.add_column(sa.Column("digest_sent_at", sa.DateTime(), nullable=True))
+    # Bewusst einfaches ADD COLUMN statt batch_alter_table: ein Neuaufbau der Tabelle users würde in
+    # SQLite beim Löschen der alten Tabelle per ON DELETE CASCADE alle Postfächer, Listen und den
+    # Verlauf mitlöschen (env.py schaltet foreign_keys zusätzlich ab).
+    op.add_column("users", sa.Column("totp_last_step", sa.Integer(), nullable=True))
+    op.add_column("users", sa.Column("totp_recovery", sa.JSON(), nullable=True))
+    op.add_column("users", sa.Column("digest_enabled", sa.Boolean(), nullable=False, server_default=sa.false()))
+    op.add_column("users", sa.Column("digest_sent_at", sa.DateTime(), nullable=True))
 
 
 def downgrade() -> None:
