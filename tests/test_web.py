@@ -136,6 +136,16 @@ def test_dashboard_content(web, data):
     assert 'class="nav-badge"' in html  # Zähler offener Vorschläge
 
 
+def test_favicon_without_login(web):
+    c, _ = web
+    c.cookies.clear()
+    r = c.get("/favicon.ico")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/x-icon" and r.content[:4] == b"\x00\x00\x01\x00"
+    assert c.get("/static/apple-touch-icon.png").status_code == 200
+    html = c.get("/login").text
+    assert 'href="/favicon.ico"' in html and 'rel="apple-touch-icon"' in html
+
+
 def test_dashboard_mailbox_counts_add_up(db, data):
     """Die Spalte "Heute" je Postfach ergibt in Summe die Kachel – Dry-Run-Treffer zählen nicht mit."""
     from app.services import stats
