@@ -522,6 +522,33 @@ async def test_idle_reconnects_after_server_drop_without_error_status(env, db, m
     await runner.shutdown()
 
 
+async def test_idle_task_after_silent_drop_runs_on_new_connection(env, db, monkeypatch):
+    """Router-Zwangstrennung: alle IDLE-Verbindungen sind still tot. Der nächste Abruf darf nicht auf der toten
+    Verbindung laufen (früher: "Steuerordner: Verbindung vom Server getrennt: LIST => socket error: EOF"),
+    sondern nach sofortigem Neuverbinden – ohne Fehlereintrag im Protokoll."""
+    import app.jobs.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod, "IDLE_RETRY", 30)  # darf nicht abgewartet werden
+    mb, srv = env.mailbox(use_idle=True)
+    runner = env.runner()
+    await runner.sync_watchers()
+    for _ in range(100):
+        if runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    assert len(srv.logins) == 1
+    srv.drop_connections()
+    srv.add("INBOX", mail("nachher@spam.test"))
+    res = await asyncio.wait_for(runner.run_mailbox(mb.id), timeout=5)
+    assert res is not None and len(srv.logins) == 2
+    assert len(srv.folders["Spam"].messages) == 1  # beim Neuverbinden oder vom Auftrag selbst verschoben
+    db.expire_all()
+    assert db.scalar(select(func.count(LogEntry.id)).where(LogEntry.level == "error")) == 0
+    m = fresh(db, Mailbox, mb.id)
+    assert m.status == "ok" and m.error_count == 0
+    await runner.shutdown()
+
+
 async def test_idle_unsupported_falls_back(env, db):
     mb, srv = env.mailbox(use_idle=True)
     srv.capabilities = ("IMAP4REV1", "MOVE", "UIDPLUS")

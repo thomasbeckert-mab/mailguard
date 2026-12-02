@@ -96,6 +96,12 @@ class IdleWatcher:
             self._wake.clear()
 
     async def _drain(self, db: Session, mb: Mailbox, imap: AsyncImap) -> None:
+        if self._queue.empty():
+            return
+        # Nach langem IDLE kann die Verbindung still abgerissen sein (Zwangstrennung, IP-Wechsel) – das
+        # Beenden von IDLE merkt davon nichts. Erst prüfen: Fehler -> neu verbinden, Aufgaben bleiben
+        # in der Warteschlange und laufen auf der neuen Verbindung (statt als Fehler im Protokoll).
+        await imap.noop()
         while not self._queue.empty():
             task, fut = self._queue.get_nowait()
             try:
@@ -140,15 +146,23 @@ class IdleWatcher:
         if new_ids:
             self.runner._spawn_retro_rules(db, mb.owner_id, new_ids, None)
 
+    def _reject_queued(self, exc: Exception) -> None:
+        while not self._queue.empty():
+            _, fut = self._queue.get_nowait()
+            if not fut.done():
+                fut.set_exception(exc)
+
     async def _loop(self) -> None:
         r = self.runner
+        reconnect_now = False  # bestehende Verbindung abgerissen: einmal sofort neu verbinden, ohne Pause
         while not self.stopped:
             db = r.session_factory()
+            ignore_backoff, reconnect_now = reconnect_now, False
             try:
                 mb = db.get(Mailbox, self.mailbox_id)
                 if mb is None or not mb.enabled or not mb.use_idle:
                     break
-                async with r.connector.open(db, mb) as imap:
+                async with r.connector.open(db, mb, ignore_backoff=ignore_backoff) as imap:
                     if "IDLE" not in await imap.capabilities():
                         self.unsupported = True
                         log.info("Postfach %s: Server kann kein IDLE – Intervallabruf", mb.id)
@@ -178,12 +192,17 @@ class IdleWatcher:
                             await r.processor(db).run(imap, mb, folders=["INBOX"])
                         db.commit()
                 db.commit()
-            except MailboxUnavailable:
+            except MailboxUnavailable as exc:
+                # Wartende Aufgaben nicht festhalten – sonst kehrt _sleep sofort zurück und die Schleife dreht leer
+                self._reject_queued(exc)
                 await self._sleep(r.settings.poll_interval_minutes * 60)
             except (ImapError, OAuthError) as exc:
                 db.commit()  # Status/Backoff speichern
                 log.info("Postfach %s: IDLE unterbrochen (%s)", self.mailbox_id, getattr(exc, "message", exc))
-                await self._sleep(IDLE_RETRY)
+                if self.active and getattr(exc, "kind", None) == "network" and not ignore_backoff:
+                    reconnect_now = True  # lief schon – Verbindung weg, gleich (einmal) neu verbinden
+                else:
+                    await self._sleep(IDLE_RETRY)
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001
@@ -222,7 +241,13 @@ class MailboxRunner:
     async def execute(self, mailbox_id: int, task: Task, *, ignore_backoff: bool = False) -> Any:
         watcher = self.watchers.get(mailbox_id)
         if watcher is not None and not watcher.stopped and not watcher.unsupported:
-            return await watcher.submit(task)
+            try:
+                return await watcher.submit(task)
+            except MailboxUnavailable as exc:
+                log.debug("Postfach %s übersprungen: %s", mailbox_id, exc.message)
+                return None
+            except (ImapError, OAuthError):
+                return None  # Status/Protokoll hat der Wächter schon erledigt – wie ohne Wächter
         db = self.session_factory()
         try:
             mb = db.get(Mailbox, mailbox_id)

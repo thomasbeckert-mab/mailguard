@@ -10,7 +10,7 @@ import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from imapclient.exceptions import IMAPClientError, LoginError
+from imapclient.exceptions import IMAPClientAbortError, IMAPClientError, LoginError
 
 
 @dataclass
@@ -65,6 +65,7 @@ class FakeServer:
         self.commands: list[str] = []
         self.fail_with: Exception | None = None
         self.idle_responses: list = []
+        self.cut_generation = 0  # drop_connections(): bestehende Verbindungen sind danach tot
         self._uv = itertools.count(100)
 
     def add(self, folder: str, raw: bytes, flags=(), date: datetime | None = None) -> int:
@@ -73,6 +74,10 @@ class FakeServer:
         f.next_uid += 1
         f.messages[uid] = FakeMessage(raw, set(flags), date or datetime.now(timezone.utc))
         return uid
+
+    def drop_connections(self) -> None:
+        """Alle offenen Verbindungen sterben still (z. B. Zwangstrennung/IP-Wechsel des Routers)."""
+        self.cut_generation += 1
 
     def reset_uidvalidity(self, folder: str) -> None:
         f = self.folders[folder]
@@ -90,6 +95,7 @@ class FakeClient:
         self.user: str | None = None
         self.folder: FakeFolder | None = None
         self.readonly = False
+        self.generation = server.cut_generation
         with server.lock:
             server.active += 1
             server.max_active = max(server.max_active, server.active)
@@ -124,7 +130,17 @@ class FakeClient:
                 self.s.active -= 1
             self.s = None  # type: ignore[assignment]
 
+    def _check_alive(self):
+        if self.generation < self.s.cut_generation:
+            raise IMAPClientAbortError("socket error: EOF")
+
+    def noop(self):
+        self._check_alive()
+        self.s.commands.append("NOOP")
+        return (b"OK", [])
+
     def _need_auth(self):
+        self._check_alive()
         if not self.user:
             raise IMAPClientError("not authenticated")
 

@@ -205,6 +205,11 @@ class ImapConnection:
             self._caps = {_s(c).upper() for c in self._call(self.client.capabilities)}
         return self._caps
 
+    def noop(self) -> None:
+        """Lebt die Verbindung noch? Eine still abgerissene Verbindung (Router-Neustart, IP-Wechsel)
+        fällt sonst erst beim nächsten echten Befehl auf."""
+        self._call(self.client.noop)
+
     def server_info(self) -> ServerInfo:
         return ServerInfo(capabilities=set(self.capabilities), folders=self.list_folders())
 
