@@ -386,6 +386,10 @@ class RuleEngine:
             if not s.trusted_headers:
                 return "kein Authentication-Results-Header des eigenen Anbieters"
             return f"{s.as_text()} laut {s.authserv_id}"
+        if heur.key == "rspamd":
+            if ctx.rspamd is None:
+                return "nicht abgefragt (RSPAMD_URL nicht gesetzt oder Mail nicht geladen)"
+            return ctx.rspamd.text
         return "unauffällig"
 
     def _dnsbl_step(self, d: DnsblDef, layer: int, ctx: EvalContext, add_step) -> None:

@@ -37,7 +37,7 @@ from app.rules.message import ParsedMessage, parse_headers
 from app.rules.newsletter import NewsletterInfo
 from app.rules.newsletter import auth_ok as newsletter_auth_ok
 from app.rules.newsletter import detect as detect_newsletter
-from app.services import actions, newsletters
+from app.services import actions, newsletters, rspamd
 from app.services.dnsbl import DnsblService
 from app.services.evaluation import evaluate_message
 from app.services.mailtext import decode_text
@@ -290,10 +290,15 @@ class MailboxProcessor:
                 raw = await imap.fetch_text(h.uid)
                 return decode_text(h.header, raw)
 
+            async def raw_loader() -> bytes | None:
+                if h.size is not None and h.size > rspamd.MAX_BYTES:
+                    return None  # zu groß – gar nicht erst laden
+                return await imap.fetch_raw(h.uid, rspamd.MAX_BYTES)
+
             async with sem:
                 ev, check = await evaluate_message(self.db, self.settings, user, msg, mailbox,
                                                    body_loader=body_loader, dnsbl_service=self.dnsbl,
-                                                   record_stats=False)
+                                                   record_stats=False, raw_loader=raw_loader)
             if check is not None and stats is not None:
                 merge_stats(stats, check.stats)
             return _Candidate(h, msg, ev)

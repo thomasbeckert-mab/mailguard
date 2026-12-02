@@ -104,6 +104,7 @@ class EvalContext:
     sender_ip_source: str | None = None
     now: datetime | None = None
     heuristic_options: dict[str, dict[str, Any]] = field(default_factory=dict)
+    rspamd: Any = None  # app.services.rspamd.RspamdResult; None = nicht abgefragt
     _cache: dict[str, Any] = field(default_factory=dict)
 
     def cached(self, key: str, fn):
@@ -219,6 +220,7 @@ def load_plugins() -> None:
         lookalike,
         regex,
         reply_to,
+        rspamd,
         subject,
         wildcard,
     )

@@ -422,6 +422,8 @@ finishes running work cleanly (SIGTERM, up to 30 seconds).
 | `MQTT_DISCOVERY_PREFIX` | `homeassistant` | Home Assistant discovery prefix |
 | `METRICS_ENABLED` | `false` | serve Prometheus metrics at `/metrics` |
 | `METRICS_TOKEN` | – | require `Authorization: Bearer <token>` for `/metrics` (also turns it on) |
+| `RSPAMD_URL` | – | optional rspamd, e.g. `http://rspamd:11333`; its verdict adds points |
+| `RSPAMD_PASSWORD` | – | password header for rspamd, if set there |
 | `ALLOW_REGISTRATION` | `false` | allow self-registration |
 | `ALLOW_USER_SUBSCRIPTIONS` | `true` | users may create their own subscriptions and DNSBLs |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail via OAuth2 |

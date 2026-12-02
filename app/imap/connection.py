@@ -291,6 +291,14 @@ class ImapConnection:
         out.sort(key=lambda f: f.uid)
         return out
 
+    def fetch_raw(self, uid: int, max_bytes: int) -> bytes:
+        """Die ganze Mail (Header + Inhalt) per PEEK, höchstens max_bytes – z. B. für rspamd."""
+        data = self._call(self.client.fetch, [uid], [f"BODY.PEEK[]<0.{max_bytes + 1}>"])
+        for k, v in (data.get(uid) or {}).items():
+            if _s(k).upper().startswith("BODY[]"):
+                return v if isinstance(v, bytes) else str(v).encode()
+        return b""
+
     def fetch_part_head(self, uid: int, part: str, max_bytes: int = 400) -> bytes:
         """Die ersten Bytes eines Teils (noch kodiert) per PEEK – z. B. um ein verschlüsseltes ZIP zu erkennen."""
         if not all(p.isdigit() for p in part.split(".")):

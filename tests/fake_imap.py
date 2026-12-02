@@ -225,6 +225,9 @@ class FakeClient:
                     from app.imap.bodystructure import to_bodydata
 
                     d[b"BODYSTRUCTURE"] = to_bodydata(m.raw)
+                elif up.startswith("BODY.PEEK[]"):
+                    n = int(up.split("<0.")[1].rstrip(">")) if "<0." in up else None
+                    d[b"BODY[]<0>"] = m.raw[:n] if n else m.raw
                 elif up.startswith("BODY.PEEK[") and up[10:11].isdigit():
                     from app.imap.bodystructure import part_payload
 

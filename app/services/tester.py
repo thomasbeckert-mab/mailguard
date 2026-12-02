@@ -56,8 +56,14 @@ async def run_test(db: Session, settings: Settings, user: User, raw: str, choice
     message = parse_headers(data if b"\n\n" in data else data + b"\n\n")
     if b"\n\n" in data.strip():  # ganze Mail eingefügt: Anhänge wie aus der BODYSTRUCTURE ermitteln
         message.attachments = bodystructure.attachments(bodystructure.from_message(data))
+    full = b"\n\n" in data.strip()
+
+    async def raw_loader() -> bytes | None:  # rspamd nur mit ganzer Mail und nur bei Live-Abfrage
+        return data.replace(b"\n", b"\r\n")
+
     ev, check = await evaluate_message(db, settings, user, message, mailbox, query_dnsbl=live_dnsbl,
-                                       skip_dnsbl_if_whitelisted=False, dnsbl_service=dnsbl_service)
+                                       skip_dnsbl_if_whitelisted=False, dnsbl_service=dnsbl_service,
+                                       raw_loader=raw_loader if (full and live_dnsbl) else None)
     if mailbox is not None and mailbox.id is None and mailbox in db:
         db.expunge(mailbox)
     return TestOutcome(ev, check, mailbox, label)
