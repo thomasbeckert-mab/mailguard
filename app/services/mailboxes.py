@@ -167,9 +167,18 @@ class MailboxService:
             mb.score_threshold = self._threshold(data.get("score_threshold"))
         if "checked_folders" in data or mailbox is None:
             mb.checked_folders = self._folders(data.get("checked_folders"))
-        for key in ("spam_folder", "trash_folder", "sent_folder"):
+        for key in ("spam_folder", "trash_folder", "sent_folder", "newsletter_folder"):
             if key in data:
                 mb.__setattr__(key, (data.get(key) or "").strip() or None)
+        if mb.newsletter_folder:
+            nf = mb.newsletter_folder
+            if nf.upper() == "INBOX" or nf in (mb.checked_folders or ["INBOX"]):
+                raise ValidationError("Der Newsletter-Ordner darf kein zu prüfender Ordner sein.", "newsletter_folder")
+            if nf in (mb.spam_folder, mb.trash_folder, mb.sent_folder):
+                raise ValidationError("Bitte einen eigenen Ordner für Newsletter wählen, z. B. „Newsletter“.",
+                                      "newsletter_folder")
+            if len(nf) > 255:
+                raise ValidationError("Ordnername zu lang.", "newsletter_folder")
         for key in OPTION_FIELDS:
             if key in data:
                 setattr(mb, key, bool(data[key]))

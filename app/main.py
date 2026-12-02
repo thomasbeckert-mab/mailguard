@@ -34,6 +34,7 @@ from app.web import (
     routes_lists,
     routes_mailboxes,
     routes_misc,
+    routes_newsletters,
     routes_oauth,
     routes_subscriptions,
     routes_tester,
@@ -197,7 +198,7 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
         return {"status": "ok", "version": VERSION}
 
     for module in (routes_auth, routes_dashboard, routes_mailboxes, routes_oauth, routes_lists, routes_tester,
-                   routes_subscriptions, routes_misc, routes_admin):
+                   routes_subscriptions, routes_newsletters, routes_misc, routes_admin):
         app.include_router(module.router, include_in_schema=False)  # HTML-Seiten gehören nicht in die API-Doku
     app.include_router(routes_api.router)
 

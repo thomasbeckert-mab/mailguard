@@ -31,6 +31,7 @@
         <td><dl class="kv folders">
           <dt>{{ _("Spam") }}</dt><dd class="mono">{{ mb.spam_folder or _("– nicht erkannt –") }}</dd>
           <dt>{{ _("Geprüft") }}</dt><dd class="mono">{{ (mb.checked_folders or ['INBOX'])|join(', ') }}</dd>
+          {% if mb.newsletter_folder %}<dt>{{ _("Newsletter") }}</dt><dd class="mono">{{ mb.newsletter_folder }}</dd>{% endif %}
         </dl></td>
         <td class="nowrap">{{ retention[mb.id] }} {{ _("Tage") }}<div class="sub">{{ _("verkürzt") if mb.retention_days else _("System") }}</div></td>
         <td class="nowrap">{{ mb.last_run_at|relative }}</td>

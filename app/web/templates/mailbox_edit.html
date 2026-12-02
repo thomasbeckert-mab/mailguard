@@ -21,6 +21,8 @@
       {{ field("trash_folder", _("Papierkorb"), f.trash_folder or mb.trash_folder, mono=True) }}
       {{ field("sent_folder", _("Gesendet"), f.sent_folder or mb.sent_folder, mono=True) }}
     </div>
+    {{ field("newsletter_folder", _("Newsletter-Ordner"), f.newsletter_folder if f.newsletter_folder is defined else (mb.newsletter_folder or ''), mono=True, placeholder="Newsletter",
+       hint=_("Erkannte Newsletter (List-Unsubscribe, List-Id) dorthin verschieben; der Ordner wird bei Bedarf angelegt. Leer = Newsletter bleiben, wo sie sind. Absender auf der Whitelist bleiben immer im Posteingang.")) }}
     {% set cf = f.checked_folders if f.checked_folders else (mb.checked_folders or ['INBOX']) %}
     {{ field("checked_folders", _("Zu prüfende Ordner"), cf|join(', '), mono=True,
        hint=_("Mehrere durch Komma trennen. Standard: INBOX. Ordner werden beim Verbindungstest automatisch erkannt (SPECIAL-USE).")) }}

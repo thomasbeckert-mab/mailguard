@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, empty, post_button with context %}
+{% set active_nav = 'newsletters' %}
+{% block title %}{{ _("Newsletter") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Newsletter") }}</h1>
+  <p>{{ items|length }} {{ _("erkannt") }}{% if counts.get('unsubscribed') %} · {{ counts.unsubscribed }} {{ _("abgemeldet") }}{% endif %} · {{ _("anhand von List-Unsubscribe, List-Id und Precedence: bulk. Spam hat immer Vorrang.") }}</p></div></div>
+
+{% if not any_folder %}
+<div class="alert alert-warn" role="status">{{ _("Newsletter bleiben im Moment im Posteingang. Unter Postfächer → Bearbeiten kannst du einen Newsletter-Ordner festlegen, dann verschiebt mailguard sie dorthin.") }}</div>
+{% endif %}
+
+<section class="card">
+{% if items %}
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>{{ _("Newsletter") }}</th><th>{{ _("Mails") }}</th><th>{{ _("Zuletzt") }}</th><th>{{ _("Absender geprüft") }}</th><th>{{ _("Status") }}</th>{% if any_folder %}<th>{{ _("Ziel") }}</th>{% endif %}<th>{{ _("Aktionen") }}</th></tr></thead>
+    <tbody>{% for n in items %}
+      <tr>
+        <td style="min-width:220px"><div style="font-weight:700">{{ n.name or n.sender or n.list_id }}</div>
+          <div class="sub mono">{{ n.sender or '' }}{% if n.list_id %} · {{ n.list_id }}{% endif %}</div>
+          {% if n.last_subject %}<div class="sub">{{ n.last_subject }}</div>{% endif %}</td>
+        <td class="nowrap">{{ n.mails|number }}</td>
+        <td class="nowrap">{{ n.last_seen_at|relative }}</td>
+        <td>{{ pill(_("geprüft"), 'ok') if n.auth_ok else pill(_("nicht geprüft"), 'warn') }}</td>
+        <td>{% if n.status == 'unsubscribed' %}{{ pill(_("abgemeldet"), 'ok') }}<div class="sub">{{ n.unsubscribed_at|relative }}</div>
+            {% elif n.status == 'failed' %}{{ pill(_("Abmelden fehlgeschlagen"), 'err') }}<div class="sub">{{ n.unsubscribe_error }}</div>
+            {% else %}{{ pill(_("aktiv"), 'info') }}{% endif %}</td>
+        {% if any_folder %}<td class="nowrap">{% if n.keep_inbox %}{{ pill(_("Posteingang"), 'muted') }}{% else %}{{ pill(_("Newsletter-Ordner"), 'info') }}{% endif %}</td>{% endif %}
+        <td><div class="gap" style="flex-wrap:nowrap">
+          {% if not blockers[n.id] %}<a class="btn btn-sm btn-danger" href="/newsletters/{{ n.id }}/unsubscribe">{{ _("Abmelden") }}</a>
+          {% elif n.status != 'unsubscribed' and n.unsubscribe_mailto %}<a class="btn btn-sm" href="{{ n.unsubscribe_mailto }}" title="{{ _('Öffnet dein Mailprogramm mit der Abmelde-Mail') }}">{{ _("Per Mail abmelden") }}</a>{% endif %}
+          {% if any_folder %}{{ post_button("/newsletters/" ~ n.id ~ "/keep", _("In Ordner") if n.keep_inbox else _("Im Posteingang lassen"), cls="btn btn-sm", extra={"keep": "" if n.keep_inbox else "1"}) }}{% endif %}
+          {{ post_button("/newsletters/" ~ n.id ~ "/delete", "×", cls="btn btn-sm", title=_("Aus der Übersicht entfernen")) }}
+        </div>{% if blockers[n.id] and n.status == 'active' and not n.unsubscribe_mailto %}<div class="sub">{{ blockers[n.id] }}</div>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="card-pad">{{ empty(_("Noch keine Newsletter erkannt. Sie erscheinen hier, sobald neue Mails mit List-Unsubscribe oder List-Id ankommen.")) }}</div>{% endif %}
+</section>
+{% endblock %}

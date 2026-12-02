@@ -31,7 +31,7 @@ from app.services.rules import RuleService
 log = logging.getLogger(__name__)
 
 UNDO_DAYS = 7
-UNDOABLE = ("move_spam", "trash")
+UNDOABLE = ("move_spam", "trash", "move_newsletter")
 
 
 @dataclass
@@ -109,7 +109,7 @@ async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailA
     act.undone_at = now
     rows = list(db.scalars(select(MovedMail).where(MovedMail.mailbox_id == mailbox.id,
                                                    MovedMail.message_id == act.message_id)))
-    for mm in rows:
+    for mm in rows if act.action in ("move_spam", "trash") else []:  # Newsletter haben keinen MovedMail-Eintrag
         if act.action == "move_spam":
             mm.rescued_at = mm.rescued_at or now  # nicht erneut verschieben, nicht löschen
         else:
@@ -123,7 +123,8 @@ async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailA
             note = " Absender auf die Whitelist gesetzt."
         except ValidationError:
             note = " Absender stand schon auf der Whitelist."
-    label = "Löschung" if act.action == "trash" else "Verschieben in den Spam"
+    label = {"trash": "Löschung", "move_newsletter": "Verschieben in den Newsletter-Ordner"}.get(
+        act.action, "Verschieben in den Spam")
     actions.log(db, mailbox.owner_id, "undone", mailbox=mailbox, source=via, sender=act.sender,
                 subject=act.subject, rule_label=act.rule_label, action_id=act.id,
                 message=f"{label} rückgängig gemacht – zurück in {target}.{note}")

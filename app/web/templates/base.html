@@ -30,6 +30,7 @@
     {{ link('tester', '/tester', 'flask', _("Regeltester")) }}
     {{ link('subscriptions', '/subscriptions', 'globe', _("Abos & DNSBL")) }}
     {{ link('suggestions', '/suggestions', 'bulb', _("Vorschläge"), open_suggestions or None) }}
+    {{ link('newsletters', '/newsletters', 'news', _("Newsletter")) }}
     {{ link('log', '/log', 'list', _("Protokoll")) }}
     {% if user and user.is_admin %}
     <div class="nav-section">{{ _("Administration") }}</div>

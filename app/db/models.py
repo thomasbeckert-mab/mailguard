@@ -159,6 +159,7 @@ class Mailbox(TimestampMixin, Base):
     spam_folder: Mapped[str | None] = mapped_column(String(255))
     trash_folder: Mapped[str | None] = mapped_column(String(255))
     sent_folder: Mapped[str | None] = mapped_column(String(255))
+    newsletter_folder: Mapped[str | None] = mapped_column(String(255))  # None = Newsletter bleiben, wo sie sind
     checked_folders: Mapped[list[str]] = mapped_column(JSON, default=lambda: ["INBOX"], nullable=False)
     retention_days: Mapped[int | None] = mapped_column(Integer)  # nur kürzer als System erlaubt
 
@@ -406,6 +407,33 @@ class MovedMail(Base):
     rescued_at: Mapped[datetime | None] = mapped_column(DateTime)  # vom Benutzer zurückgeholt
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime)
     action_id: Mapped[int | None] = mapped_column(ForeignKey("actions.id", ondelete="SET NULL"))
+
+
+class Newsletter(Base):
+    """Ein erkannter Newsletter (je Benutzer und Liste bzw. Absender) – für Übersicht und Abmelden."""
+
+    __tablename__ = "newsletters"
+    __table_args__ = (UniqueConstraint("owner_id", "list_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    mailbox_id: Mapped[int | None] = mapped_column(ForeignKey("mailboxes.id", ondelete="SET NULL"))  # zuletzt gesehen
+    list_key: Mapped[str] = mapped_column(String(500), nullable=False)  # List-Id, sonst Absenderadresse
+    list_id: Mapped[str | None] = mapped_column(String(500))
+    name: Mapped[str | None] = mapped_column(String(300))
+    sender: Mapped[str | None] = mapped_column(String(320))
+    unsubscribe_url: Mapped[str | None] = mapped_column(String(2000))  # https aus List-Unsubscribe
+    unsubscribe_mailto: Mapped[str | None] = mapped_column(String(1000))
+    one_click: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # List-Unsubscribe-Post (RFC 8058)
+    auth_ok: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # SPF oder DKIM bestanden, DMARC nicht fail
+    keep_inbox: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)  # nicht in den Newsletter-Ordner
+    mails: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_subject: Mapped[str | None] = mapped_column(String(998))
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="active", nullable=False)  # active|unsubscribed|failed
+    unsubscribed_at: Mapped[datetime | None] = mapped_column(DateTime)
+    unsubscribe_error: Mapped[str | None] = mapped_column(String(500))
 
 
 class Suggestion(Base):

@@ -29,7 +29,7 @@ personal blacklist › global blacklist and subscriptions › heuristics and DNS
 2. [First start and users](#first-start-and-users)
 3. [Setting up mailboxes](#setting-up-mailboxes)
 4. [Control folders](#control-folders)
-5. [Lists, subscriptions and DNSBL](#lists-subscriptions-and-dnsbl)
+5. [Lists, subscriptions and DNSBL](#lists-subscriptions-and-dnsbl) and [Newsletters](#newsletters)
 6. [Unbound as your own resolver](#unbound-as-your-own-resolver)
 7. [Notifications](#notifications)
 8. [REST API](#rest-api) and [Home Assistant (MQTT)](#home-assistant-mqtt)
@@ -255,6 +255,23 @@ SORBS is not included – the list was shut down in June 2024. Error codes retur
 `127.255.255.254` at Spamhaus) never count as hits; after five errors in a row mailguard pauses the list.
 The sender IP is taken from the first `Received` header of your own provider; if it cannot be determined
 reliably, the IP check is skipped for that mail instead of guessing.
+
+
+### Newsletters
+
+mailguard recognizes newsletters by `List-Unsubscribe`, `List-Id` and `Precedence: bulk` and lists them
+under **Newsletter**. Spam always takes priority. If you set a **Newsletter-Ordner** (newsletter folder) for
+a mailbox (Postfächer → Bearbeiten, i.e. Mailboxes → Edit), newsletters are moved there and the folder is
+created if needed. Senders on your whitelist always stay in the inbox. If you move a newsletter back to the
+inbox, or undo the move in the log, that list stays in the inbox from then on. You can also switch this per
+newsletter on the overview page.
+
+**Unsubscribe with one click** uses the standard from RFC 8058. mailguard sends a single `POST` to the
+newsletter's https address. This works only when the newsletter offers it, when your mail server confirmed
+the sender (DMARC, or SPF/DKIM without DMARC) and after you confirm. As a safeguard against addresses in
+foreign mails, mailguard accepts only https targets that resolve to public IP addresses and follows no
+redirects. Optionally the sender is put on the blacklist at the same time. Newsletters that only offer
+unsubscribing by mail get a "Per Mail abmelden" link (unsubscribe by mail) that opens your mail program.
 
 ---
 

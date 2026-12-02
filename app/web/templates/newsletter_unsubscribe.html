@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set active_nav = 'newsletters' %}
+{% block title %}{{ _("Newsletter abmelden") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Newsletter abmelden") }}</h1><p>{{ n.name or n.sender or n.list_id }}</p></div>
+  <div class="actions"><a class="btn" href="/newsletters">{{ _("Zurück") }}</a></div></div>
+<section class="card card-pad" style="max-width:720px">
+  <dl class="kv">
+    <dt>{{ _("Absender") }}</dt><dd class="mono">{{ n.sender or '–' }}</dd>
+    {% if n.list_id %}<dt>{{ _("Liste") }}</dt><dd class="mono">{{ n.list_id }}</dd>{% endif %}
+    <dt>{{ _("Abmeldung an") }}</dt><dd class="mono" style="word-break:break-all">{{ n.unsubscribe_url or '–' }}</dd>
+    <dt>{{ _("Mails bisher") }}</dt><dd>{{ n.mails|number }}</dd>
+  </dl>
+  {% if blocker %}
+    <div class="alert alert-warn" role="status">{{ blocker }}</div>
+  {% else %}
+    <p class="muted">{{ _("mailguard schickt die standardisierte Abmeldung (RFC 8058) direkt an den Anbieter – ohne deine Adresse zu bestätigen oder eine Webseite zu öffnen. Erlaubt nur bei geprüften Absendern und nur an öffentliche https-Adressen.") }}</p>
+    <form method="post" action="/newsletters/{{ n.id }}/unsubscribe">{{ csrf() }}
+      <label class="check"><input type="checkbox" name="blacklist" value="1"> <span>{{ _("Weitere Mails dieses Absenders in den Spam verschieben (Blacklist)") }}</span></label>
+      <div class="gap" style="margin-top:14px"><button class="btn btn-danger" type="submit">{{ _("Jetzt abmelden") }}</button><a class="btn" href="/newsletters">{{ _("Abbrechen") }}</a></div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

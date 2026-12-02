@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.base import utcnow
-from app.db.models import FolderState, Mailbox, MovedMail, User
+from app.db.models import FolderState, MailAction, Mailbox, MovedMail, User
 from app.dnsbl.checker import ListStats, merge_stats
 from app.events.bus import MAIL_MOVED, MAIL_RESCUED, bus
 from app.imap.connection import FetchedHeader, ImapError
@@ -33,7 +33,10 @@ from app.learning.rescue import observe_spam_folder, suggest_rescue
 from app.learning.sent import learn_from_sent
 from app.rules.engine import Evaluation
 from app.rules.message import ParsedMessage, parse_headers
-from app.services import actions
+from app.rules.newsletter import NewsletterInfo
+from app.rules.newsletter import auth_ok as newsletter_auth_ok
+from app.rules.newsletter import detect as detect_newsletter
+from app.services import actions, newsletters
 from app.services.dnsbl import DnsblService
 from app.services.evaluation import evaluate_message
 from app.services.mailtext import decode_text
@@ -52,6 +55,7 @@ class FolderResult:
     spam: int = 0
     moved: int = 0
     rescued: int = 0
+    newsletters: int = 0
     baseline: bool = False
     error: str | None = None
 
@@ -94,7 +98,7 @@ class MailboxProcessor:
         return self.settings.dry_run or bool(mailbox.dry_run)
 
     def folders_to_check(self, mailbox: Mailbox) -> list[str]:
-        skip = {f for f in (mailbox.spam_folder, mailbox.trash_folder) if f}
+        skip = {f for f in (mailbox.spam_folder, mailbox.trash_folder, mailbox.newsletter_folder) if f}
         return [f for f in (mailbox.checked_folders or ["INBOX"]) if f not in skip]
 
     # ------------------------------------------------------------------ Einstieg
@@ -206,6 +210,17 @@ class MailboxProcessor:
             await imap.add_keyword(spam_uids)
             await imap.move(spam_uids, mailbox.spam_folder)
             fr.moved = len(spam)
+
+        # Newsletter (nur Mails, die kein Spam sind): erfassen und ggf. in den Newsletter-Ordner
+        news: list[tuple[_Candidate, NewsletterInfo]] = []
+        if only_rule_ids is None:
+            detected = [(c, detect_newsletter(c.message)) for c in candidates if not c.evaluation.is_spam]
+            news = [(c, nl) for c, nl in detected if nl is not None]
+        to_folder, returned = self._newsletter_moves(mailbox, news)
+        if to_folder and not dry:
+            await imap.ensure_folder(mailbox.newsletter_folder)
+            await imap.move([c.fetched.uid for c, _ in to_folder], mailbox.newsletter_folder)
+            fr.newsletters = len(to_folder)
         # Ab hier wird geschrieben – danach keine IMAP-Wartezeit mehr bis zum Commit im Aufrufer.
         # (SQLite kennt nur einen Schreiber: eine offene Schreibtransaktion während IMAP/DNS würde
         # andere Postfächer und die Weboberfläche bis zum Timeout blockieren.)
@@ -213,12 +228,40 @@ class MailboxProcessor:
             self.dnsbl.record_stats(stats)
         for c in spam:
             self._record(mailbox, c, folder, dry)
+        moving = {id(c) for c, _ in to_folder}
+        for c, nl in news:  # nicht „info“: so heißt oben das SELECT-Ergebnis
+            newsletters.record(self.db, mailbox, nl, c.message, newsletter_auth_ok(c.evaluation.auth),
+                               returned=nl.list_key in returned)
+            if id(c) in moving:
+                self._record_newsletter(mailbox, c, nl, folder, dry)
+        for key in sorted(returned):
+            actions.log(self.db, mailbox.owner_id, "newsletter", mailbox=mailbox, source="Newsletter",
+                        rule_label=key, message="Mail aus dem Newsletter-Ordner zurückgeholt – diese Liste "
+                                                "bleibt künftig im Posteingang.")
 
         # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
         # Startpunkt: der nächste normale Lauf setzt ihn)
         # Nicht bei einem Lauf nur für einzelne Einträge: die übrigen Mails wurden dabei nicht voll geprüft.
         if only_rule_ids is None and state is not None and state.uidvalidity == info.uidvalidity:
             state.last_uid = max(state.last_uid or 0, max(uids))
+
+    def _newsletter_moves(self, mailbox: Mailbox, news: list[tuple[_Candidate, NewsletterInfo]]
+                          ) -> tuple[list[tuple[_Candidate, NewsletterInfo]], set[str]]:
+        """Welche Newsletter in den Ordner sollen – und welche Listen der Benutzer zurückgeholt hat."""
+        if not news or not mailbox.newsletter_folder:
+            return [], set()
+        keep = newsletters.keep_inbox_keys(self.db, mailbox.owner_id, [i.list_key for _, i in news])
+        ids = [c.message.message_id for c, _ in news if c.message.message_id]
+        seen = set(self.db.scalars(select(MailAction.message_id).where(
+            MailAction.mailbox_id == mailbox.id, MailAction.action == "move_newsletter",
+            MailAction.dry_run.is_(False), MailAction.message_id.in_(ids)))) if ids else set()
+        to_folder, returned = [], set()
+        for c, info in news:
+            if c.message.message_id and c.message.message_id in seen:
+                returned.add(info.list_key)  # schon einmal verschoben, wieder hier: der Benutzer will sie sehen
+            elif not c.evaluation.whitelisted and info.list_key not in keep:
+                to_folder.append((c, info))
+        return to_folder, returned
 
     # ------------------------------------------------------------------ Bewertung
 
@@ -280,6 +323,19 @@ class MailboxProcessor:
                         sender=msg.from_addr, rule_ref=first.rule_ref, rule_label=first.rule_label, folder=folder)
 
     # ------------------------------------------------------------------ Festhalten
+
+    def _record_newsletter(self, mailbox: Mailbox, c: _Candidate, info: NewsletterInfo, folder: str,
+                           dry: bool) -> None:
+        msg = c.message
+        act = actions.record_action(self.db, mailbox, "move_newsletter", uid=c.fetched.uid,
+                                    message_id=msg.message_id, src=folder, dst=mailbox.newsletter_folder,
+                                    sender=msg.from_addr, subject=msg.subject, source="Newsletter", dry_run=dry,
+                                    details={"list": info.list_key})
+        actions.log(self.db, mailbox.owner_id, "newsletter", mailbox=mailbox, source="Newsletter",
+                    sender=msg.from_addr, subject=msg.subject, rule_label=info.list_id or info.sender,
+                    dry_run=dry, action_id=act.id,
+                    message=("Würde " if dry else "") + f"in {mailbox.newsletter_folder} verschoben"
+                            + (" (Dry-Run)" if dry else ""))
 
     def _record(self, mailbox: Mailbox, c: _Candidate, folder: str, dry: bool) -> None:
         ev, msg = c.evaluation, c.message
