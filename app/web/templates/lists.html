@@ -63,6 +63,10 @@
         {% for mb in mailboxes %}<option value="{{ mb.id }}">{{ mb.email }}</option>{% endfor %}</select></div>
     <div class="field"><label for="r-comment">{{ _("Kommentar") }}</label><input id="r-comment" name="comment" placeholder="{{ _('optional') }}" value="{{ form.get('comment', '') }}"></div>
     <button class="btn btn-primary" type="submit">{{ _("Hinzufügen") }}</button>
+    {% if tab == 'black' %}
+    <label class="check" style="flex-basis:100%"><input type="checkbox" name="retro" value="1" {% if not form or form.get('retro') %}checked{% endif %}>
+      <span>{{ _("Auch vorhandene Mails der letzten %(days)s Tage prüfen", days=retro_days) }}<span class="hint block">{{ _("Verschiebt im Posteingang nur Mails, auf die genau dieser Eintrag zutrifft. Die Whitelist hat weiter Vorrang.") }}</span></span></label>
+    {% endif %}
   </form>
   <p class="hint" style="margin:10px 0 0">{{ _("Header-Regeln als „Name: Wert“, z. B. „X-Mailer: MassMail*“. Betreff-Regeln prüfen „enthält“.") }}</p>
 </section>

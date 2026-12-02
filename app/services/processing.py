@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -60,6 +62,7 @@ class RunResult:
     dry_run: bool
     folders: list[FolderResult] = field(default_factory=list)
     error: str | None = None
+    new_black_rule_ids: list[int] = field(default_factory=list)  # aus Steuerordnern gelernt
 
     @property
     def checked(self) -> int:
@@ -97,7 +100,9 @@ class MailboxProcessor:
     # ------------------------------------------------------------------ Einstieg
 
     async def run(self, imap: AsyncImap, mailbox: Mailbox, *, retro_days: int | None = None,
-                  folders: list[str] | None = None) -> RunResult:
+                  folders: list[str] | None = None, only_rule_ids: Collection[int] | None = None) -> RunResult:
+        """``only_rule_ids``: nur Mails verschieben, bei denen einer dieser Einträge greift (rückwirkend nach
+        dem Anlegen eines Blacklist-Eintrags) – andere Regeln und Heuristiken lösen dann nichts aus."""
         user = self.db.get(User, mailbox.owner_id)
         dry = self.is_dry_run(mailbox)
         result = RunResult(mailbox.id, dry)
@@ -107,11 +112,13 @@ class MailboxProcessor:
         previous_run = mailbox.last_run_at
         learning = folders is None and retro_days is None
         if learning and not dry:  # Steuerordner verschieben Mails – im Dry-Run nicht
-            await self._learn("Steuerordner", mailbox, process_control_folders(self.db, imap, mailbox, user))
+            ctrl = await self._learn("Steuerordner", mailbox, process_control_folders(self.db, imap, mailbox, user))
+            if ctrl is not None:
+                result.new_black_rule_ids = list(ctrl.new_black_rule_ids)
         for folder in folders or self.folders_to_check(mailbox):
             fr = FolderResult(folder)
             try:
-                await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days)
+                await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days, only_rule_ids)
             except ImapError as exc:
                 fr.error = exc.message
                 actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source="System", level="error",
@@ -130,11 +137,12 @@ class MailboxProcessor:
                  result.moved, " (Dry-Run)" if dry else "")
         return result
 
-    async def _learn(self, what: str, mailbox: Mailbox, coro) -> None:
+    async def _learn(self, what: str, mailbox: Mailbox, coro) -> Any:
         """Lernschritt ausführen; Fehler werden protokolliert und stoppen den Lauf nicht."""
         try:
-            await coro
+            res = await coro
             self.db.commit()
+            return res
         except ImapError as exc:
             self.db.rollback()
             actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source=what, level="error",
@@ -150,7 +158,7 @@ class MailboxProcessor:
                                                         FolderState.folder == folder))
 
     async def _process_folder(self, imap: AsyncImap, mailbox: Mailbox, user: User, folder: str, fr: FolderResult,
-                              dry: bool, retro_days: int | None) -> None:
+                              dry: bool, retro_days: int | None, only_rule_ids: Collection[int] | None = None) -> None:
         info = await imap.select(folder)
         state = self._state(mailbox, folder)
         if retro_days is None and (state is None or state.uidvalidity != info.uidvalidity):
@@ -178,6 +186,9 @@ class MailboxProcessor:
         stats: dict[int, ListStats] = {}
         candidates = await self._evaluate_all(imap, mailbox, user, headers, folder, fr, stats)
         spam = [c for c in candidates if c.evaluation.is_spam]
+        if only_rule_ids is not None:
+            wanted = set(only_rule_ids)
+            spam = [c for c in spam if any(h.rule_id in wanted for h in c.evaluation.black_hits)]
         fr.spam = len(spam)
 
         if spam and not dry:
@@ -197,7 +208,8 @@ class MailboxProcessor:
 
         # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
         # Startpunkt: der nächste normale Lauf setzt ihn)
-        if state is not None and state.uidvalidity == info.uidvalidity:
+        # Nicht bei einem Lauf nur für einzelne Einträge: die übrigen Mails wurden dabei nicht voll geprüft.
+        if only_rule_ids is None and state is not None and state.uidvalidity == info.uidvalidity:
             state.last_uid = max(state.last_uid or 0, max(uids))
 
     # ------------------------------------------------------------------ Bewertung

@@ -1,6 +1,8 @@
 """Lernfunktionen: Gesendet-Whitelist, Steuerordner, Zurückholen, selbst in den Spam verschoben, Vorschläge."""
 from __future__ import annotations
 
+import asyncio
+
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -102,6 +104,7 @@ async def test_control_blacklist_folder(env, db):
     await runner.run_mailbox(mb.id)
     srv.add("mailguard/Blacklist", mail("newsletter@promo-mailer.top", "Exklusiv für Sie"))
     await runner.run_mailbox(mb.id)
+    await asyncio.gather(*list(runner._background))  # rückwirkende Prüfung des neuen Eintrags
     assert not srv.folders["mailguard/Blacklist"].messages
     (moved,) = srv.folders["Spam"].messages.values()
     assert KEYWORD in moved.flags and "\\Seen" not in moved.flags
@@ -114,6 +117,23 @@ async def test_control_blacklist_folder(env, db):
     # Der Absender wird künftig erkannt
     srv.add("INBOX", mail("newsletter@promo-mailer.top", "Noch ein Angebot"))
     assert (await runner.run_mailbox(mb.id)).moved == 1
+
+
+async def test_control_blacklist_applies_retroactively_to_inbox(env, db):
+    """Ein Eintrag aus dem Blacklist-Ordner wirkt auch auf Mails, die schon vorher im Posteingang lagen
+    (vor dem Startpunkt – die prüft der normale Lauf nicht mehr)."""
+    mb, srv = env.mailbox()
+    old_uid = srv.add("INBOX", mail("newsletter@promo-mailer.top", "Alte Werbung"))
+    other = srv.add("INBOX", mail("freund@example.org", "Hallo"))
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)  # Startpunkt hinter beiden Mails
+    srv.add("mailguard/Blacklist", mail("newsletter@promo-mailer.top", "Exklusiv für Sie"))
+    await runner.run_mailbox(mb.id)
+    assert old_uid in srv.folders["INBOX"].messages  # der normale Lauf allein erfasst sie nicht
+    await asyncio.gather(*list(runner._background))
+    inbox = srv.folders["INBOX"].messages
+    assert old_uid not in inbox and other in inbox
+    assert len(srv.folders["Spam"].messages) == 2  # die Mail aus dem Steuerordner und die alte Werbung
 
 
 async def test_control_domain_mode(env, db):

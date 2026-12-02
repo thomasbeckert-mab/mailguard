@@ -38,6 +38,7 @@ class ControlResult:
     blacklisted: int = 0
     whitelisted: int = 0
     skipped: int = 0
+    new_black_rule_ids: list[int] = field(default_factory=list)  # für die rückwirkende Prüfung
 
 
 async def _delimiter(imap: AsyncImap) -> str:
@@ -88,9 +89,11 @@ async def _handle(db: Session, imap: AsyncImap, mailbox: Mailbox, user: User, fo
             continue
         added = False
         try:
-            rules.add_rule(user, kind, "domain" if mode == "domain" else "address", value, source="control",
-                           comment=f"aus {folder}", publish=False)
+            rule = rules.add_rule(user, kind, "domain" if mode == "domain" else "address", value, source="control",
+                                  comment=f"aus {folder}", publish=False)
             added = True
+            if kind == LIST_BLACK:
+                res.new_black_rule_ids.append(rule.id)
         except ValidationError:
             pass  # schon vorhanden
         _forget_opposite(db, user, kind, value, mode)

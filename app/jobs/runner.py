@@ -32,6 +32,7 @@ MAX_PARALLEL_MAILBOXES = 4
 IDLE_CYCLE = 300  # Sekunden je IDLE-Runde (RFC 2177: spätestens alle 29 Min. erneuern)
 IDLE_RECONNECT = 25 * 60  # danach neu verbinden (frische Tokens, Server-Timeouts)
 IDLE_RETRY = 60
+RETRO_RULE_DAYS = 30  # neue Blacklist-Einträge rückwirkend auf so viele Tage anwenden
 
 
 class IdleWatcher:
@@ -215,9 +216,12 @@ class MailboxRunner:
 
     # ------------------------------------------------------------------ Aufgaben
 
-    def _process_task(self, retro_days: int | None = None) -> Task:
+    def _process_task(self, retro_days: int | None = None, only_rule_ids: list[int] | None = None) -> Task:
         async def task(db: Session, mb: Mailbox, imap: AsyncImap) -> RunResult:
-            return await self.processor(db).run(imap, mb, retro_days=retro_days)
+            res = await self.processor(db).run(imap, mb, retro_days=retro_days, only_rule_ids=only_rule_ids)
+            if res.new_black_rule_ids:  # aus dem Blacklist-Steuerordner gelernt -> rückwirkend anwenden
+                self._spawn_retro_rules(db, mb.owner_id, res.new_black_rule_ids, None)
+            return res
         return task
 
     async def _cleanup_task(self, db: Session, mb: Mailbox, imap: AsyncImap) -> CleanupResult:
@@ -231,8 +235,9 @@ class MailboxRunner:
     async def cleanup_all(self) -> dict[int, Any]:
         return await self._each(self.active_mailbox_ids(), self._cleanup_task)
 
-    async def run_mailbox(self, mailbox_id: int, *, retro_days: int | None = None) -> RunResult | None:
-        return await self.execute(mailbox_id, self._process_task(retro_days), ignore_backoff=True)
+    async def run_mailbox(self, mailbox_id: int, *, retro_days: int | None = None,
+                          only_rule_ids: list[int] | None = None) -> RunResult | None:
+        return await self.execute(mailbox_id, self._process_task(retro_days, only_rule_ids), ignore_backoff=True)
 
     async def cleanup_mailbox(self, mailbox_id: int) -> CleanupResult | None:
         return await self.execute(mailbox_id, self._cleanup_task, ignore_backoff=True)
@@ -266,6 +271,24 @@ class MailboxRunner:
         ids = self._owned_ids(user, mailbox_id)
         for mid in ids:
             self._spawn(self.run_mailbox(mid, retro_days=max(1, min(int(days), 3650))))
+        return ids
+
+    def retro_rule_now(self, user: User, rule_id: int, mailbox_ids: list[int] | None,
+                       days: int = RETRO_RULE_DAYS) -> list[int]:
+        """Neu angelegten Blacklist-Eintrag rückwirkend anwenden: nur Mails, bei denen genau er greift."""
+        db = self.session_factory()
+        try:
+            return self._spawn_retro_rules(db, user.id, [rule_id], mailbox_ids, days)
+        finally:
+            db.close()
+
+    def _spawn_retro_rules(self, db: Session, owner_id: int, rule_ids: list[int], mailbox_ids: list[int] | None,
+                           days: int = RETRO_RULE_DAYS) -> list[int]:
+        ids = list(db.scalars(select(Mailbox.id).where(Mailbox.owner_id == owner_id, Mailbox.enabled.is_(True))))
+        if mailbox_ids:
+            ids = [i for i in ids if i in set(mailbox_ids)]
+        for mid in ids:  # eigene Hintergrund-Aufgabe: wartet auf die Verbindung des Postfachs
+            self._spawn(self.run_mailbox(mid, retro_days=max(1, min(int(days), 3650)), only_rule_ids=list(rule_ids)))
         return ids
 
     # ------------------------------------------------------------------ IDLE

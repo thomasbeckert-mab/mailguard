@@ -32,6 +32,10 @@ class FakeRunner:
     def __init__(self):
         self.calls = []
 
+    def retro_rule_now(self, user, rule_id, mailbox_ids, days=30):
+        self.calls.append(("retro_rule", user.id, rule_id, mailbox_ids))
+        return [rule_id]
+
     def run_now(self, user, mailbox_id=None):
         from app.db.base import session_factory
         from app.db.scoping import get_owned
@@ -252,6 +256,22 @@ def test_globally_disabled_heuristic_shows_how_to_enable(web, data):
     as_user(c, "alice", "alice-passwort")
     html = c.get("/lists?tab=heuristics").text
     assert "nur ein Administrator kann sie einschalten" in html and "/admin/lists" not in html
+
+
+def test_add_black_rule_can_check_existing_mails(web, data, db):
+    c, app = web
+    t = as_user(c, "alice", "alice-passwort")
+    assert 'name="retro" value="1" checked' in c.get("/lists?tab=black").text
+    assert 'name="retro"' not in c.get("/lists?tab=white").text
+    r = c.post("/lists/rules", data={"csrf_token": t, "kind": "black", "type": "domain", "value": "neu-shop.test",
+                                     "retro": "1"})
+    assert r.status_code == 200 and "im Hintergrund geprüft" in r.text
+    rule = db.scalar(select(Rule).where(Rule.value == "neu-shop.test"))
+    assert app.state.runner.calls[-1] == ("retro_rule", data["alice"].id, rule.id, None)
+    n = len(app.state.runner.calls)
+    c.post("/lists/rules", data={"csrf_token": t, "kind": "black", "type": "domain", "value": "ohne-retro.test"})
+    c.post("/lists/rules", data={"csrf_token": t, "kind": "white", "type": "domain", "value": "gut.test", "retro": "1"})
+    assert len(app.state.runner.calls) == n
 
 
 # ------------------------------------------------------------------ Mandantentrennung über URLs

@@ -311,6 +311,47 @@ async def test_no_write_lock_held_during_imap_waits(env, db, monkeypatch):
     assert db.get(Dnsbl, d.id).queries > 0  # Zähler werden trotzdem geschrieben (gesammelt nach dem IMAP-Teil)
 
 
+async def test_new_black_rule_applies_retroactively_only_to_its_mails(env, db):
+    """Rückwirkend für einen neuen Eintrag: nur dessen Mails verschieben, Whitelist hat Vorrang,
+    der Startpunkt bleibt – die übrigen Mails prüft danach der normale Lauf vollständig."""
+    mb, srv = env.mailbox()
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)  # Startpunkt
+    start = db.scalar(select(FolderState.last_uid).where(FolderState.mailbox_id == mb.id))
+    target = srv.add("INBOX", mail("angebot@neu-shop.test", "Rabatt"))
+    other_rule = srv.add("INBOX", mail("x@spam.test", "Andere Regel"))  # greift über eine andere Regel
+    protected = srv.add("INBOX", mail("chef@neu-shop.test", "Wichtig"))
+    harmless = srv.add("INBOX", mail("freund@example.org", "Hallo"))
+    rs = RuleService(db)
+    rule = rs.add_rule(env.alice, "black", "domain", "neu-shop.test")
+    rs.add_rule(env.alice, "white", "address", "chef@neu-shop.test")
+    db.commit()
+
+    assert runner.retro_rule_now(env.alice, rule.id, None) == [mb.id]
+    await asyncio.gather(*list(runner._background))
+    inbox = srv.folders["INBOX"].messages
+    assert target not in inbox
+    assert other_rule in inbox and protected in inbox and harmless in inbox
+    db.expire_all()
+    assert db.scalar(select(FolderState.last_uid).where(FolderState.mailbox_id == mb.id)) == start
+    assert db.scalar(select(MovedMail.rule_label)) == "Domain neu-shop.test"
+
+    res = await runner.run_mailbox(mb.id)  # normaler Lauf: die übrigen Mails voll prüfen
+    assert res.checked == 3 and res.moved == 1 and other_rule not in srv.folders["INBOX"].messages
+
+
+async def test_retro_rule_respects_mailbox_scope_and_ownership(env, db):
+    mb1, _ = env.mailbox("imap.one.test")
+    mb2, _ = env.mailbox("imap.two.test")
+    foreign, _ = env.mailbox("imap.bob.test", owner=env.bob)
+    runner = env.runner()
+    runner.run_mailbox = lambda *a, **kw: asyncio.sleep(0)  # nur die Auswahl prüfen
+    assert sorted(runner.retro_rule_now(env.alice, 1, None)) == sorted([mb1.id, mb2.id])
+    assert runner.retro_rule_now(env.alice, 1, [mb2.id]) == [mb2.id]
+    assert runner.retro_rule_now(env.alice, 1, [foreign.id]) == []
+    await asyncio.gather(*list(runner._background))
+
+
 # ------------------------------------------------------------------ Runner
 
 

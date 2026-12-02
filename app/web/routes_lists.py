@@ -16,6 +16,7 @@ from app.services.listio import export_lists, import_file
 from app.services.rules import RuleFilter, RuleService
 from app.web.deps import current_user, get_db, settings_dep
 from app.web.helpers import back, form_dict, int_or_none, write_guard
+from app.jobs.runner import RETRO_RULE_DAYS
 from app.web.templating import is_htmx, redirect, render
 
 router = APIRouter(prefix="/lists")
@@ -42,7 +43,7 @@ def heuristic_cards(db: Session, user: User) -> list[dict]:
 def page_context(db: Session, user: User, tab: str, source: str, q: str, kind: str | None = None) -> dict:
     svc = RuleService(db)
     counts = svc.counts(user)
-    ctx: dict = {"tab": tab, "source": source, "q": q, "counts": counts, "sources": SOURCES,
+    ctx: dict = {"tab": tab, "source": source, "q": q, "counts": counts, "sources": SOURCES, "retro_days": RETRO_RULE_DAYS,
                  "types": RULE_TYPE_LABELS, "rows": [], "subs": [], "total": 0,
                  "mailboxes": list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))),
                  "overrides": svc.overrides(user, "rule"), "sub_off": svc.overrides(user, "subscription")}
@@ -78,7 +79,12 @@ async def add_rule(request: Request, user: User = Depends(current_user), db: Ses
     except ValidationError as exc:
         ctx = page_context(db, user, kind if kind in ("white", "black") else "black", "", "")
         return render(request, "lists.html", status_code=400, active_nav="lists", **ctx, error=exc.message, form=data)
-    return redirect(f"/lists?tab={kind}", f"„{rule.value}“ zur {'Whitelist' if kind == 'white' else 'Blacklist'} hinzugefügt.")
+    text = f"„{rule.value}“ zur {'Whitelist' if kind == 'white' else 'Blacklist'} hinzugefügt."
+    if kind == "black" and data.get("retro") == "1":
+        db.commit()  # der Hintergrundlauf muss den neuen Eintrag sehen
+        if request.app.state.runner.retro_rule_now(user, rule.id, rule.mailbox_ids or None):
+            text += f" Vorhandene Mails der letzten {RETRO_RULE_DAYS} Tage werden im Hintergrund geprüft – Ergebnis im Protokoll."
+    return redirect(f"/lists?tab={kind}", text)
 
 
 @router.post("/rules/{rule_id}/toggle", dependencies=write_guard)
