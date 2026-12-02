@@ -6,7 +6,7 @@
 <div class="page-head">
   <div><h1>{{ _("Regeltester") }}</h1><p>{{ _("Zeigt, welche Regeln greifen würden und warum. Im Postfach passiert dabei nichts.") }}</p></div>
 </div>
-<div class="grid" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)">
+<div class="grid grid-2">
   <section class="card card-pad" style="align-self:start">
     <nav class="tabs" aria-label="{{ _('Quelle') }}" style="margin-top:-6px">
       <a class="tab" href="/tester?mode=paste" {% if mode == 'paste' %}aria-current="page"{% endif %}>{{ _("Header einfügen") }}</a>

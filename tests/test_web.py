@@ -557,3 +557,16 @@ def test_accessibility_basics(web, data):
         missing = [i for i in inputs if i not in ids and not i.startswith(("t-mb",))]
         assert not missing, f"{path}: Felder ohne Label: {missing}"
         assert 'lang="de"' in html and 'class="skip"' in html
+
+
+def test_mobile_navigation_and_table_labels(web, data):
+    """Handy: Menü-Knopf statt aufgeklappter Navigation, Tabellen werden per Skript beschriftet (Karten)."""
+    c, _ = web
+    as_user(c, "alice", "alice-passwort")
+    html = c.get("/log").text
+    assert 'class="nav-toggle"' in html and 'aria-controls="nav-links"' in html and 'id="nav-links"' in html
+    assert "mgLabelTables" in html
+    css = c.get("/static/mailguard.css").text
+    assert "@media (max-width: 700px)" in css and "content: attr(data-label)" in css
+    # Handy-Regeln stehen am Ende, damit sie die allgemeinen überschreiben
+    assert css.rindex("@media (max-width: 700px)") > css.index(".popover[open] > .popover-body { position: absolute")

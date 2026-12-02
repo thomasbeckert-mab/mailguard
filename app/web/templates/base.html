@@ -20,6 +20,10 @@
       <span class="brand-logo">{{ icon('logo') }}</span>
       <span><span class="brand-name">mailguard</span><br><span class="brand-sub">v{{ VERSION }} · Unraid</span></span>
     </a>
+    <button class="nav-toggle" type="button" aria-controls="nav-links" aria-expanded="false">
+      <span class="nav-toggle-open">{{ icon('menu') }}</span><span class="nav-toggle-close">{{ icon('close') }}</span>
+      <span class="sr-only">{{ _("Menü") }}</span></button>
+    <div class="nav-links" id="nav-links">
     <div class="nav-section">{{ _("Mein Bereich") }}</div>
     {% macro link(key, href, ico, label, badge=None) -%}
     <a class="nav-link" href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ icon(ico) }}<span>{{ label }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} {{ _('offen') }}">{{ badge }}</span>{% endif %}</a>
@@ -52,6 +56,7 @@
       </form>
     </div>
     {% endif %}
+    </div>
   </nav>
   <main class="main" id="main">
     {% if flash %}<div class="alert alert-{{ 'err' if flash.kind == 'err' else ('warn' if flash.kind == 'warn' else 'ok') }}" role="status">{{ flash.text }}</div>{% endif %}
@@ -59,6 +64,29 @@
   </main>
 </div>
 <script>
+// Handy: Menü auf- und zuklappen
+(function () {
+  var nav = document.querySelector(".sidebar"), btn = document.querySelector(".nav-toggle");
+  if (!nav || !btn) return;
+  btn.addEventListener("click", function () {
+    var open = nav.classList.toggle("open");
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+// Handy: Tabellen werden zu Karten – jede Zelle bekommt den Spaltennamen als Beschriftung
+function mgLabelTables(root) {
+  (root || document).querySelectorAll("table.tbl").forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+    if (!heads.length) return;
+    t.querySelectorAll("tbody tr").forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (!td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i] || "");
+      });
+    });
+  });
+}
+mgLabelTables();
+document.addEventListener("htmx:afterSwap", function (e) { mgLabelTables(e.target); });
 // Schlägt eine htmx-Aktion fehl, tauscht htmx nichts aus – ohne Hinweis sähe es aus, als passiere nichts.
 document.addEventListener("htmx:responseError", function (e) { mgError(e.detail.xhr.status); });
 document.addEventListener("htmx:sendError", function () { mgError(0); });

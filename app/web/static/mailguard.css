@@ -52,7 +52,7 @@ html, body { margin: 0; }
 body { font-family: var(--sans); background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; }
 a { color: var(--accent); }
 code, .mono { font-family: var(--mono); font-size: .92em; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Layout ---------- */
@@ -80,16 +80,28 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .page-head p { margin: 4px 0 0; color: var(--muted); }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
+.nav-links { display: contents; }
+.nav-toggle { display: none; }
+
+/* Schmale Fenster und Handy: Kopfleiste mit Menü-Knopf, Navigation klappt darunter auf */
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
-  .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; gap: 4px; }
-  .brand { padding: 0 8px 0 0; }
-  .nav-section { display: none; }
-  .nav-link { padding: 0 10px; }
-  .nav-user { margin: 0 0 0 auto; border: 0; padding: 0; }
-  .nav-user-text { display: none; }
-  .main { padding: 20px 16px 40px; }
+  .sidebar { position: sticky; top: 0; z-index: 30; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
+             padding: 8px 12px; gap: 0; overflow: visible; }
+  .brand { padding: 0; flex: 1; }
+  .brand-logo { width: 34px; height: 34px; }
+  .nav-toggle { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; border-radius: 10px;
+                background: none; color: var(--nav-text); cursor: pointer; }
+  .nav-toggle svg { width: 24px; height: 24px; }
+  .nav-toggle .nav-toggle-close, .sidebar.open .nav-toggle .nav-toggle-open { display: none; }
+  .sidebar.open .nav-toggle .nav-toggle-close { display: inline; }
+  .nav-links { display: none; flex-basis: 100%; flex-direction: column; gap: 2px; padding: 8px 0 4px;
+               max-height: calc(100vh - 60px); overflow-y: auto; }
+  .sidebar.open .nav-links { display: flex; }
+  .nav-user { margin-top: 8px; padding: 12px 8px 4px; }
+  .main { padding: 18px 16px 40px; }
 }
+
 
 /* ---------- Komponenten ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
@@ -100,6 +112,8 @@ code, .mono { font-family: var(--mono); font-size: .92em; }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .grid-2-1 { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
 @media (max-width: 1100px) { .grid-2-1 { grid-template-columns: 1fr; } }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
 .btn:hover { border-color: var(--muted); }
@@ -150,11 +164,12 @@ h2.section { font-size: 20px; margin: 28px 0 14px; }
 .kpi { padding: 18px 22px; }
 .kpi-label { color: var(--muted); font-weight: 500; }
 .kpi-value { font-size: 34px; font-weight: 800; margin: 4px 0; letter-spacing: -.02em; }
-.kpi-note { color: var(--muted); font-size: 14px; }
+.kpi-note { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.grid > * { min-width: 0; }
 .kpi-note.err { color: var(--err); }
 
 /* Tabellen */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* relative: unsichtbare Screenreader-Texte bleiben im Rahmen */
 table.tbl { width: 100%; border-collapse: collapse; }
 .tbl th { text-align: left; font-size: 14px; font-weight: 600; color: var(--muted); padding: 12px 22px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .tbl td { padding: 12px 22px; border-bottom: 1px solid var(--border); vertical-align: middle; }
@@ -208,7 +223,9 @@ select {
 .provider-pick input:focus-visible + span.opt { outline: 3px solid var(--accent); }
 
 /* Postfach-Karten */
-.cards { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.cards { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.cards > * { min-width: 0; }
+.heur-card .score { white-space: normal; }
 .mb-card { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .mb-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; font-size: 15px; margin: 0; }
@@ -230,7 +247,7 @@ select {
 .popover { position: relative; }
 .popover > summary { list-style: none; }
 .popover > summary::-webkit-details-marker { display: none; }
-.popover[open] > form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 340px; padding: 14px;
+.popover[open] > .popover-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 340px; padding: 14px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .add-mailbox { max-width: 760px; }
 /* breit genug: nicht scrollen, damit das Popover der letzten Zeile nicht abgeschnitten wird */
@@ -295,3 +312,78 @@ input.mono { font-family: var(--mono); }
 
 .kv.audit-changes { grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
 .kv.audit-changes dd { word-break: break-word; }
+
+/* ---------- Handy (am Ende, damit diese Regeln die allgemeinen überschreiben) ---------- */
+@media (max-width: 700px) {
+  body { font-size: 15px; }
+  .main { padding: 14px 12px 36px; }
+  .page-head { margin-bottom: 16px; gap: 12px; }
+  .page-head h1 { font-size: 23px; }
+  .page-head .actions { width: 100%; }
+  .page-head .actions > .btn, .page-head .actions > form { flex: 1 1 auto; }
+  .page-head .actions > form .btn { width: 100%; }
+  /* iOS zoomt in Felder mit weniger als 16 px Schrift */
+  input, select, textarea { font-size: 16px !important; }
+  .card-pad { padding: 16px; }
+  .card-head { padding: 14px 16px; flex-wrap: wrap; gap: 6px; }
+  .empty { padding: 16px; }
+  .alert { padding: 10px 14px; }
+  .grid { gap: 12px; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi { padding: 14px; }
+  .kpi-value { font-size: 26px; }
+  .kpi-note { font-size: 13px; }
+  .cards { grid-template-columns: 1fr; gap: 12px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tab { padding: 0 12px; white-space: nowrap; flex: none; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .chip { flex: none; white-space: nowrap; }
+  .form-row, .form-row.quick { grid-template-columns: 1fr; }
+  .form-row.quick .field-wide { grid-column: auto; }
+  details.box > summary { padding: 12px 16px; }
+  details.box > div { padding: 0 16px 16px; }
+  .truncate { max-width: 100%; }
+  .steps li { grid-template-columns: 28px 1fr; padding: 12px 16px; }
+  .steps li > :nth-child(3) { grid-column: 2; }
+  .dnsbl-stats { grid-template-columns: repeat(2, 1fr); }
+  .result { padding: 14px 16px; }
+  .totp-qr svg { width: 200px; height: 200px; }
+  .recovery-codes { grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 15px; }
+
+  /* Tabellen als Karten: eine Zeile = eine Karte, Spaltenname als Beschriftung (data-label per Skript) */
+  .table-wrap { overflow: visible; }
+  table.tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+  .tbl thead { display: none; }
+  .tbl tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .tbl tbody tr:last-child { border-bottom: 0; }
+  /* Beschriftung links (float), Inhalt rechtsbündig daneben – mehrere Zeilen im Inhalt stapeln sich sauber */
+  .tbl td { border: 0; padding: 4px 0; min-width: 0 !important; max-width: none !important; text-align: right;
+            white-space: normal; overflow-wrap: anywhere; }
+  .tbl td::before { content: attr(data-label); float: left; max-width: 40%; margin-right: 12px; text-align: left;
+                    color: var(--muted); font-size: 13px; font-weight: 600; padding-top: 2px; overflow-wrap: normal; }
+  .tbl td::after { content: ""; display: table; clear: both; }
+  .tbl td:not([data-label])::before, .tbl td[data-label=""]::before { content: none; }
+  .tbl td:not([data-label]), .tbl td[data-label=""] { text-align: left; }
+  .tbl td .pill { white-space: normal; }
+  .tbl td .who { justify-content: flex-start; text-align: left; }
+  /* erste Spalte ist der Titel der Karte */
+  .tbl td:first-child { display: block; text-align: left; padding: 0 0 6px; font-size: 15px; }
+  .tbl td:first-child::before { content: none; }
+  .tbl td.num { font-weight: 700; }
+  .tbl td.nowrap { white-space: normal; }
+  .tbl .sub { font-size: 13px; }
+  .tbl .gap, .tbl .row-actions, .tbl .tags { justify-content: flex-end; }
+  .tbl td > form.inline, .tbl td > form { display: inline-block; }
+  .mb-table th, .mb-table td { padding-left: 0; padding-right: 0; }
+  .mb-table .tags { min-width: 0; max-width: none; justify-content: flex-end; }
+  .mb-table tr.problem td:first-child { box-shadow: none; }
+  .mb-table tr.problem { box-shadow: inset 3px 0 0 var(--err); }
+  .kv.folders { min-width: 0; text-align: left; }
+  .row-actions { min-width: 0; }
+  /* Menü „Rückwirkend“ als Blatt am unteren Rand statt abgeschnittenem Popover */
+  .popover[open] > .popover-body { position: fixed; left: 10px; right: 10px; bottom: 10px; top: auto; width: auto; z-index: 40;
+                                   max-height: 80vh; overflow-y: auto; text-align: left; }
+  .tbl .popover-body .gap { justify-content: flex-start; }
+  input[type=file] { width: 100% !important; min-width: 0; }
+  .gap > form { max-width: 100%; min-width: 0; }
+}

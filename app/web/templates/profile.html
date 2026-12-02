@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-head"><div><h1>{{ _("Profil") }}</h1><p>{{ user.username }} · {{ _("Administrator") if user.is_admin else _("Benutzer") }}</p></div></div>
 {{ errors(error) }}
-<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr))">
+<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr))">
   <section class="card card-pad" aria-labelledby="h-pw">
     <h2 id="h-pw" style="margin-top:0;font-size:18px">{{ _("Passwort ändern") }}</h2>
     {% if user.password_hash %}
@@ -83,7 +83,7 @@
     <a class="btn" href="/profile/export">{{ _("Einstellungen exportieren") }}</a>
     <form method="post" action="/profile/import" enctype="multipart/form-data" class="gap" style="align-items:center;margin:0">{{ csrf() }}
       <label for="io-file" class="sr-only">{{ _("Exportdatei") }}</label>
-      <input id="io-file" type="file" name="file" accept="application/json,.json" required style="width:auto">
+      <input id="io-file" type="file" name="file" accept="application/json,.json" required style="width:auto;max-width:100%">
       <button class="btn btn-primary" type="submit">{{ _("Importieren") }}</button>
     </form>
   </div>
