@@ -75,4 +75,41 @@
     </form>
   </section>
 </div>
+
+<section class="card card-pad" style="margin-top:20px" aria-labelledby="h-api">
+  <h2 id="h-api" style="margin-top:0;font-size:18px">{{ _("API-Tokens") }}</h2>
+  <p class="muted">{{ _("Für Skripte und Hausautomation: Header „Authorization: Bearer …“. Ein Token hat deine Rechte – „Lesen“ reicht für Kennzahlen und Protokoll.") }}
+    <a href="/docs" target="_blank" rel="noopener">{{ _("API-Dokumentation") }}</a></p>
+  {% if new_token %}
+  <div class="alert alert-ok" role="status">
+    <p style="margin:0 0 8px"><strong>{{ _("Token „%(n)s“ angelegt.", n=new_token.token.name) }}</strong> {{ _("Jetzt kopieren – es wird nicht noch einmal angezeigt.") }}</p>
+    <code class="mono totp-secret" id="new-token">{{ new_token.plaintext }}</code>
+  </div>
+  {% endif %}
+  {% if tokens %}
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Token") }}</th><th>{{ _("Berechtigung") }}</th><th>{{ _("Angelegt") }}</th><th>{{ _("Zuletzt benutzt") }}</th><th>{{ _("Gültig bis") }}</th><th></th></tr></thead>
+    <tbody>{% for t in tokens %}
+      <tr>
+        <td>{{ t.name }}</td>
+        <td class="mono nowrap">{{ t.prefix }}…</td>
+        <td>{% if t.scope == 'write' %}<span class="pill pill-warn">{{ _("Lesen & Ändern") }}</span>{% else %}<span class="pill pill-info">{{ _("Lesen") }}</span>{% endif %}</td>
+        <td class="mono nowrap">{{ t.created_at|datetime }}</td>
+        <td class="mono nowrap">{{ t.last_used_at|datetime if t.last_used_at else '–' }}</td>
+        <td class="mono nowrap">{% if not t.expires_at %}{{ _("unbefristet") }}{% elif t.expires_at <= now %}<span class="pill pill-err">{{ _("abgelaufen") }}</span>{% else %}{{ t.expires_at|datetime }}{% endif %}</td>
+        <td><form method="post" action="/profile/tokens/{{ t.id }}/delete" onsubmit="return confirm('{{ _("Token wirklich widerrufen? Programme, die es nutzen, verlieren den Zugriff.") }}')">{{ csrf() }}
+          <button class="btn btn-sm btn-danger" type="submit">{{ _("Widerrufen") }}</button></form></td>
+      </tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+  <form method="post" action="/profile/tokens" style="margin-top:16px">{{ csrf() }}
+    <div class="form-row quick">
+      {{ field("name", _("Name"), '', required=True, placeholder="Home Assistant", attrs='maxlength="100"') }}
+      <div class="field"><label for="t-scope">{{ _("Berechtigung") }}</label><select id="t-scope" name="scope">
+        <option value="read">{{ _("Lesen") }}</option><option value="write">{{ _("Lesen & Ändern") }}</option></select></div>
+      <div class="field"><label for="t-days">{{ _("Gültigkeit") }}</label><select id="t-days" name="days">
+        <option value="">{{ _("unbefristet") }}</option><option value="30">{{ _("30 Tage") }}</option><option value="90">{{ _("90 Tage") }}</option><option value="365">{{ _("1 Jahr") }}</option></select></div>
+      <div class="field"><button class="btn btn-primary" type="submit">{{ _("Token anlegen") }}</button></div>
+    </div>
+  </form>
+</section>
 {% endblock %}

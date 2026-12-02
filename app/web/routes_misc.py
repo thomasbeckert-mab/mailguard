@@ -12,6 +12,7 @@ from app.config import Settings, get_settings
 from app.db.base import utcnow
 from app.db.models import MailAction, SystemSetting, User
 from app.services import digest, logs, undo
+from app.services.api_tokens import ApiTokenService
 from app.services.errors import ValidationError
 from app.services.notify import ADMIN_EVENTS, USER_EVENTS, Notifier, validate_apprise_url
 from app.services.suggestions import SuggestionService
@@ -158,7 +159,7 @@ async def digest_settings(request: Request, user: User = Depends(current_user), 
 # ------------------------------------------------------------------ Profil
 
 
-def _profile(request, user, error=None, status=200, apprise_url=""):
+def _profile(request, user, error=None, status=200, apprise_url="", new_token=None):
     db = Session.object_session(user)
     row = db.get(SystemSetting, REQUIRE_TOTP_KEY) if db is not None else None
     events = dict(USER_EVENTS)
@@ -168,7 +169,9 @@ def _profile(request, user, error=None, status=200, apprise_url=""):
                   has_apprise=bool(user.apprise_url_enc), selected=user.notify_events, apprise_url=apprise_url,
                   recovery_left=len(user.totp_recovery or []),
                   totp_required=bool(row and row.value) and bool(user.password_hash),
-                  digest_hour=get_settings().digest_hour, base_url=get_settings().base_url)
+                  digest_hour=get_settings().digest_hour, base_url=get_settings().base_url,
+                  tokens=ApiTokenService(db).list(user) if db is not None else [], new_token=new_token,
+                  now=utcnow())
 
 
 # ------------------------------------------------------------------ Zwei-Faktor
@@ -257,6 +260,25 @@ async def change_password(request: Request, user: User = Depends(current_user), 
     except ValidationError as exc:
         return _profile(request, user, exc.message, 400)
     return redirect("/profile", "Passwort geändert.")
+
+
+@router.post("/profile/tokens", dependencies=write_guard)
+async def create_token(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    days = int_or_none(data.get("days"))
+    try:
+        new = ApiTokenService(db).create(user, data.get("name", ""), data.get("scope", "read"), days)
+    except ValidationError as exc:
+        return _profile(request, user, exc.message, 400)
+    # Klartext nur in dieser Antwort – gespeichert ist nur der Hash
+    return _profile(request, user, new_token=new)
+
+
+@router.post("/profile/tokens/{tid}/delete", dependencies=write_guard)
+async def revoke_token(tid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ok = ApiTokenService(db).revoke(user, tid)
+    return redirect("/profile#h-api", "API-Token widerrufen." if ok else "Dieses Token gibt es nicht mehr.",
+                    "ok" if ok else "warn")
 
 
 @router.post("/profile/notifications", dependencies=write_guard)

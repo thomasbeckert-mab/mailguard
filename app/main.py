@@ -26,6 +26,7 @@ from app.services.seed import seed_defaults
 from app.services.users import UserService
 from app.web import (
     routes_admin,
+    routes_api,
     routes_auth,
     routes_dashboard,
     routes_lists,
@@ -40,6 +41,12 @@ from app.web.helpers import back
 from app.web.templating import redirect, render
 
 log = logging.getLogger("mailguard")
+
+API_DESCRIPTION = (
+    "REST-API von mailguard. Anmeldung mit einem API-Token aus **Profil → API-Tokens** im Header "
+    "`Authorization: Bearer mg_…`. Jede Anfrage hat die Rechte des Token-Besitzers; Tokens mit der "
+    "Berechtigung „read“ dürfen nur lesen. Zeiten sind UTC."
+)
 
 
 def startup(settings: Settings) -> None:
@@ -78,7 +85,8 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
         else:
             await app_.state.runner.shutdown()
 
-    app = FastAPI(title="mailguard", version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="mailguard API", version=VERSION, lifespan=lifespan, docs_url="/docs", redoc_url=None,
+                  openapi_url="/api/openapi.json", description=API_DESCRIPTION)
     static_dir = Path(__file__).parent / "web" / "static"
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
@@ -115,13 +123,17 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
+        if request.url.path.startswith("/api/"):  # API: die genaue Meldung, keine Fehlerseite
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
         titles = {403: "Keine Berechtigung", 404: "Nicht gefunden", 405: "Nicht erlaubt"}
         if exc.status_code in titles:
             return _error_page(request, exc.status_code, titles[exc.status_code], str(exc.detail or ""))
-        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
     @app.exception_handler(ValidationError)
     async def _validation(request: Request, exc: ValidationError):
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": exc.message, "field": exc.field}, status_code=422)
         return redirect(back(request, "/"), exc.message, "err")
 
     @app.middleware("http")
@@ -148,7 +160,7 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
             )
         return response
 
-    @app.get("/health")
+    @app.get("/health", include_in_schema=False)
     def health():
         try:
             with session_scope() as db:
@@ -159,7 +171,8 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
 
     for module in (routes_auth, routes_dashboard, routes_mailboxes, routes_oauth, routes_lists, routes_tester,
                    routes_subscriptions, routes_misc, routes_admin):
-        app.include_router(module.router)
+        app.include_router(module.router, include_in_schema=False)  # HTML-Seiten gehören nicht in die API-Doku
+    app.include_router(routes_api.router)
 
     return app
 

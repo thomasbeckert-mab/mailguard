@@ -16,7 +16,7 @@ from app.auth.crypto import get_secret_box
 from app.auth.passwords import hash_password, needs_rehash, validate_password, verify_password
 from app.config import Settings
 from app.db.base import utcnow
-from app.db.models import ROLE_ADMIN, ROLE_USER, LogEntry, Mailbox, SystemSetting, User, UserSession
+from app.db.models import ROLE_ADMIN, ROLE_USER, ApiToken, LogEntry, Mailbox, SystemSetting, User, UserSession
 from app.events.bus import USER_LOGIN_FAILED, bus
 from app.services.errors import AuthError, Forbidden, NotFound, ValidationError
 
@@ -157,6 +157,8 @@ class UserService:
         user.failed_logins = 0
         user.locked_until = None
         self.revoke_sessions(user.id)
+        # Passwort vom Admin zurückgesetzt = Zugang womöglich kompromittiert: auch API-Tokens ungültig
+        self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         return user
 
     def change_password(self, user: User, current: str, new: str) -> None:

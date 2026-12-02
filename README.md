@@ -32,11 +32,12 @@ personal blacklist › global blacklist and subscriptions › heuristics and DNS
 5. [Lists, subscriptions and DNSBL](#lists-subscriptions-and-dnsbl)
 6. [Unbound as your own resolver](#unbound-as-your-own-resolver)
 7. [Notifications](#notifications)
-8. [Backup](#backup)
-9. [Updates](#updates)
-10. [All settings](#all-settings)
-11. [Security](#security)
-12. [Development and tests](#development-and-tests)
+8. [REST API](#rest-api)
+9. [Backup](#backup)
+10. [Updates](#updates)
+11. [All settings](#all-settings)
+12. [Security](#security)
+13. [Development and tests](#development-and-tests)
 
 ---
 
@@ -306,6 +307,24 @@ limit. Admins additionally get errors of global subscriptions and paused global 
 
 ---
 
+## REST API
+
+For scripts and home automation. Create a token under **Profil → API-Tokens** (Profile → API tokens): give it
+a name, choose "Lesen" (read) or "Lesen & Ändern" (read and write) and optionally an expiry. The token
+(`mg_…`) is shown only once; mailguard stores only its hash.
+
+```bash
+curl -H "Authorization: Bearer mg_…" https://mailguard.example.org/api/v1/stats
+```
+
+A token has exactly the rights of its user. Read tokens cover `/me`, `/stats`, `/mailboxes`, `/rules`,
+`/suggestions` and `/log`. Write tokens can also add, change and delete list entries, accept or dismiss
+suggestions, start a check (`/run`) and undo actions. The API accepts only the bearer token, not the browser
+session. Tokens stop working when they expire, when they are revoked, when the user is deactivated or when an
+admin resets the user's password. The interactive documentation is at `/docs`.
+
+---
+
 ## Backup
 
 Everything important is in **`/mnt/user/appdata/mailguard`** (SQLite database `mailguard.db` with `-wal`/`-shm`).
@@ -366,7 +385,7 @@ each subscription's interval), log cleanup at 04:30 – all in the time zone `TZ
 
 - mailguard does not run as root inside the container but as `PUID:PGID` (Unraid: `nobody:users`).
 - Credentials, tokens, DNSBL keys and Apprise URLs are stored encrypted with Fernet; user passwords are hashed
-  with Argon2id. Passwords and tokens never appear in the logs.
+  with Argon2id, API tokens with SHA-256. Passwords and tokens never appear in the logs.
 - For access from the internet, put mailguard **behind a reverse proxy with HTTPS** (e.g. Nginx Proxy Manager)
   and set `BASE_URL` to the `https://` address.
 - Only set `AUTH_PROXY_HEADER` if mailguard is reachable exclusively through the proxy – otherwise anyone could
