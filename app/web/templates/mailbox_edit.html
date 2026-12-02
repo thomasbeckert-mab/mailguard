@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, field, checkbox, errors, post_button, provider_icon %}
+{% from "_macros.html" import csrf, field, checkbox, errors, post_button, provider_icon with context %}
 {% set active_nav = 'mailboxes' %}
 {% block title %}{{ _("Postfach bearbeiten") }}{% endblock %}
 {% block content %}

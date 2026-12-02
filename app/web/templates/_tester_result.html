@@ -1,4 +1,4 @@
-{% from "_macros.html" import pill, csrf, errors %}
+{% from "_macros.html" import pill, csrf, errors with context %}
 {% if error %}{{ errors(error) }}{% endif %}
 {% if outcome %}{% set ev = outcome.evaluation %}
 <div class="result result-{{ 'spam' if ev.decision == 'spam' else ('ham' if ev.decision == 'ham' else 'none') }}" role="status">

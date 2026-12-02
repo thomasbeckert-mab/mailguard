@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, errors, checkbox %}
+{% from "_macros.html" import csrf, errors, checkbox with context %}
 {% set active_nav = 'tester' %}
 {% block title %}{{ _("Regeltester") }}{% endblock %}
 {% block content %}

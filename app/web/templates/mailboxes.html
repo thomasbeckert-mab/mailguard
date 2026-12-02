@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, field, checkbox, errors, empty %}
+{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, field, checkbox, errors, empty with context %}
 {% set active_nav = 'mailboxes' %}
 {% block title %}{{ _("Postfächer") }}{% endblock %}
 {% block content %}

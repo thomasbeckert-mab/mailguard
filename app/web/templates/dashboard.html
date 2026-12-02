@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, empty %}
+{% from "_macros.html" import pill, status_pill, provider_icon, csrf, post_button, empty with context %}
 {% from "_icons.html" import icon %}
 {% set active_nav = 'dashboard' %}
 {% block title %}{{ _("Dashboard") }}{% endblock %}

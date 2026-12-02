@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill, csrf, post_button, toggle, field, errors, empty, checkbox %}
+{% from "_macros.html" import pill, csrf, post_button, toggle, field, errors, empty, checkbox with context %}
 {% set active_nav = 'global_lists' %}
 {% block title %}{{ _("Globale Listen") }}{% endblock %}
 {% block content %}

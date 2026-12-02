@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, errors, post_button %}
+{% from "_macros.html" import csrf, errors, post_button with context %}
 {% set active_nav = 'lists' %}
 {% block title %}{{ _("Eintrag bearbeiten") }}{% endblock %}
 {% block content %}

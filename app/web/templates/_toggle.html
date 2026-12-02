@@ -1,4 +1,4 @@
-{% from "_macros.html" import toggle %}{% if override %}<form method="post" action="{{ url }}" class="inline" hx-post="{{ url }}" hx-target="this" hx-swap="outerHTML">
+{% from "_macros.html" import toggle with context %}{% if override %}<form method="post" action="{{ url }}" class="inline" hx-post="{{ url }}" hx-target="this" hx-swap="outerHTML">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="disabled" value="{{ '1' if on else '0' }}">
   {% for k, v in (extra or {}).items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="label" value="{{ label }}">
   <button type="submit" class="switch" role="switch" aria-checked="{{ 'true' if on else 'false' }}" aria-label="{{ label }}"><span class="knob"></span></button>

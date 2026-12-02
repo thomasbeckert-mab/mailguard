@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill, csrf, post_button, field, errors %}
+{% from "_macros.html" import pill, csrf, post_button, field, errors with context %}
 {% set active_nav = 'users' %}
 {% block title %}{{ _("Benutzer") }}{% endblock %}
 {% block content %}

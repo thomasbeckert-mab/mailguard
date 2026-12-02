@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, errors, provider_icon %}
+{% from "_macros.html" import csrf, errors, provider_icon with context %}
 {% set active_nav = 'mailboxes' %}
 {% block title %}{{ _("Anmelden") }}{% endblock %}
 {% block content %}

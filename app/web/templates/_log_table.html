@@ -1,4 +1,4 @@
-{% from "_macros.html" import pill, csrf, empty %}
+{% from "_macros.html" import pill, csrf, empty with context %}
 {% set rows = entries if entries is defined else d.recent %}
 {% if rows %}
 <div class="table-wrap"><table class="tbl">

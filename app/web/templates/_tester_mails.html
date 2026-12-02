@@ -1,4 +1,4 @@
-{% from "_macros.html" import csrf %}
+{% from "_macros.html" import csrf with context %}
 {% if mails is none %}<div class="alert alert-err">{{ _("Postfach nicht erreichbar – Status auf der Seite Postfächer prüfen.") }}</div>
 {% elif not mails %}<p class="muted">{{ _("Keine Mails im Posteingang.") }}</p>
 {% else %}

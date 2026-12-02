@@ -169,6 +169,42 @@ def test_post_without_csrf_is_rejected(web, data):
     assert r.status_code == 403
 
 
+FORM_PAGES = PAGES + ["/admin/users", "/admin/lists"]
+
+
+@pytest.mark.parametrize("path", FORM_PAGES)
+def test_every_post_form_carries_the_csrf_token(web, data, path):
+    """Regression: Makros ohne 'with context' renderten ein leeres csrf_token – normale Formulare scheiterten."""
+    c, _ = web
+    as_user(c, "admin" if path.startswith("/admin") else "alice", ADMIN_PW if path.startswith("/admin") else "alice-passwort")
+    html = c.get(path).text
+    meta = re.search(r'name="csrf-token" content="([^"]+)"', html).group(1)
+    forms = re.findall(r"<form[^>]*method=\"post\"[^>]*>(.*?)</form>", html, re.S)
+    assert forms, f"keine Formulare auf {path}"
+    for body in forms:
+        tokens = re.findall(r'name="csrf_token" value="([^"]*)"', body)
+        assert tokens == [meta], f"{path}: Formular ohne gültiges Token: {body[:120]}"
+
+
+def test_mailbox_form_submits_like_a_browser(web, data, db, monkeypatch):
+    """Formular wie ein Browser absenden – Token aus dem Formular, nicht aus dem Meta-Tag."""
+    c, _ = web
+    as_user(c, "alice", "alice-passwort")
+    html = c.get("/mailboxes").text
+    form = re.search(r'<form method="post" action="/mailboxes">(.*?)</form>', html, re.S).group(1)
+    token = re.search(r'name="csrf_token" value="([^"]*)"', form).group(1)
+
+    async def fake_test(self, actor, mailbox_id):
+        from app.services.mailboxes import ConnectionReport
+
+        return ConnectionReport(True, "Verbindung erfolgreich.")
+
+    monkeypatch.setattr(MailboxService, "test_connection", fake_test)
+    r = c.post("/mailboxes", data={"csrf_token": token, "provider": "icloud", "email": "b@icloud.com",
+                                   "password": "aaaa-bbbb-cccc-dddd", "action": "save"})
+    assert r.status_code == 200 and "Postfach b@icloud.com angelegt" in r.text
+
+
 def test_htmx_header_csrf(web, data, db):
     c, _ = web
     t = as_user(c, "alice", "alice-passwort")

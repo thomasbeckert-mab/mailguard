@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, errors, field %}
+{% from "_macros.html" import csrf, errors, field with context %}
 {% set active_nav = 'profile' %}
 {% block title %}{{ _("Profil") }}{% endblock %}
 {% block content %}

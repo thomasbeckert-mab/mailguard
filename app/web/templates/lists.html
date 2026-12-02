@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import pill, csrf, post_button, toggle, errors, empty %}
+{% from "_macros.html" import pill, csrf, post_button, toggle, errors, empty with context %}
 {% set active_nav = 'lists' %}
 {% block title %}{{ _("Listen & Regeln") }}{% endblock %}
 {% block content %}

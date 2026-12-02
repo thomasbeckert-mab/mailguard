@@ -1,4 +1,4 @@
-{% from "_macros.html" import field %}
+{% from "_macros.html" import field with context %}
 {% set p = profile(provider) %}
 {% set f = form or {} %}
 <div id="provider-fields">

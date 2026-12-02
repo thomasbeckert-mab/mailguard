@@ -1,4 +1,4 @@
-{% from "_macros.html" import csrf %}
+{% from "_macros.html" import csrf with context %}
 <div class="sugg">
   <div class="sugg-head">
     <span class="tag tag-{{ s.kind }}">{{ _("WHITELIST") if s.kind == 'white' else _("BLACKLIST") }}</span>
