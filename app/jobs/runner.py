@@ -340,10 +340,12 @@ class MailboxRunner:
         return ids
 
     def retro_now(self, user: User, mailbox_id: int, days: int = 30) -> list[int]:
-        """„Bestehende Mails einmalig rückwirkend prüfen“ (max. 5000 Mails je Ordner)."""
+        """„Bestehende Mails einmalig rückwirkend prüfen“ (max. 5000 Mails je Ordner).
+        ``days=0``: Regeln auf alle Mails der geprüften Ordner anwenden (in Blöcken, bis 100.000 je Ordner)."""
         ids = self._owned_ids(user, mailbox_id)
+        days = 0 if int(days) <= 0 else min(int(days), 3650)
         for mid in ids:
-            self._spawn(self.run_mailbox(mid, retro_days=max(1, min(int(days), 3650))))
+            self._spawn(self.run_mailbox(mid, retro_days=days))
         return ids
 
     async def undo(self, owner_id: int, action_id: int, *, whitelist: bool = False,

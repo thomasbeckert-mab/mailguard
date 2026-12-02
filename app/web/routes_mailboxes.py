@@ -120,6 +120,10 @@ async def test(mailbox_id: int, request: Request, user: User = Depends(current_u
 @router.post("/{mailbox_id}/retro", dependencies=write_guard)
 async def retro(mailbox_id: int, request: Request, user: User = Depends(current_user)):
     data = await form_dict(request)
+    if data.get("scope") == "all":
+        request.app.state.runner.retro_now(user, mailbox_id, 0)
+        return redirect("/mailboxes", "Die Regeln werden jetzt auf alle Mails der geprüften Ordner angewendet. "
+                                      "Das kann bei großen Postfächern dauern – Ergebnisse erscheinen im Protokoll.")
     days = max(1, min(int_or_none(data.get("days")) or 30, 3650))
     request.app.state.runner.retro_now(user, mailbox_id, days)
     return redirect("/mailboxes", f"Rückwirkende Prüfung der letzten {days} Tage gestartet. "

@@ -46,6 +46,7 @@ log = logging.getLogger(__name__)
 
 MAX_PER_RUN = 500  # neue Mails je Ordner und Lauf (Rest folgt im nächsten Lauf)
 MAX_RETRO = 5000
+MAX_ALL = 100_000  # „alle Mails“: in Blöcken zu MAX_PER_RUN, neueste zuerst begrenzt
 EVAL_CONCURRENCY = 8
 
 
@@ -186,7 +187,9 @@ class MailboxProcessor:
             fr.baseline = True
             return
 
-        if retro_days is not None:
+        if retro_days == 0:  # „auf alle Mails anwenden“
+            uids = (await imap.all_uids())[-MAX_ALL:]
+        elif retro_days is not None:
             since = date.today() - timedelta(days=max(1, retro_days))
             uids = (await imap.uids_since(since))[-MAX_RETRO:]
         else:
@@ -194,15 +197,30 @@ class MailboxProcessor:
         if not uids:
             return
 
+        for pos in range(0, len(uids), MAX_PER_RUN):
+            await self._process_chunk(imap, mailbox, user, folder, fr, dry, uids[pos:pos + MAX_PER_RUN],
+                                      only_rule_ids)
+            if pos + MAX_PER_RUN < len(uids):
+                self.db.commit()  # große (rückwirkende) Läufe stückweise festhalten
+
+        # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
+        # Startpunkt: der nächste normale Lauf setzt ihn)
+        # Nicht bei einem Lauf nur für einzelne Einträge: die übrigen Mails wurden dabei nicht voll geprüft.
+        if only_rule_ids is None and state is not None and state.uidvalidity == info.uidvalidity:
+            state.last_uid = max(state.last_uid or 0, max(uids))
+
+    async def _process_chunk(self, imap: AsyncImap, mailbox: Mailbox, user: User, folder: str, fr: FolderResult,
+                             dry: bool, uids: list[int], only_rule_ids: Collection[int] | None) -> None:
+        """Bis zu MAX_PER_RUN Mails: bewerten, verschieben, festhalten (Commit macht der Aufrufer)."""
         headers = await imap.fetch_headers(uids)
-        fr.checked = len(headers)
+        fr.checked += len(headers)
         stats: dict[int, ListStats] = {}
         candidates = await self._evaluate_all(imap, mailbox, user, headers, folder, fr, stats)
         spam = [c for c in candidates if c.evaluation.is_spam]
         if only_rule_ids is not None:
             wanted = set(only_rule_ids)
             spam = [c for c in spam if any(h.rule_id in wanted for h in c.evaluation.black_hits)]
-        fr.spam = len(spam)
+        fr.spam += len(spam)
 
         if spam and not dry:
             if not mailbox.spam_folder:
@@ -210,7 +228,7 @@ class MailboxProcessor:
             spam_uids = [c.fetched.uid for c in spam]
             await imap.add_keyword(spam_uids)
             await imap.move(spam_uids, mailbox.spam_folder)
-            fr.moved = len(spam)
+            fr.moved += len(spam)
 
         # Newsletter (nur Mails, die kein Spam sind): erfassen und ggf. in den Newsletter-Ordner
         news: list[tuple[_Candidate, NewsletterInfo]] = []
@@ -221,7 +239,7 @@ class MailboxProcessor:
         if to_folder and not dry:
             await imap.ensure_folder(mailbox.newsletter_folder)
             await imap.move([c.fetched.uid for c, _ in to_folder], mailbox.newsletter_folder)
-            fr.newsletters = len(to_folder)
+            fr.newsletters += len(to_folder)
         # Ab hier wird geschrieben – danach keine IMAP-Wartezeit mehr bis zum Commit im Aufrufer.
         # (SQLite kennt nur einen Schreiber: eine offene Schreibtransaktion während IMAP/DNS würde
         # andere Postfächer und die Weboberfläche bis zum Timeout blockieren.)
@@ -239,12 +257,6 @@ class MailboxProcessor:
             actions.log(self.db, mailbox.owner_id, "newsletter", mailbox=mailbox, source="Newsletter",
                         rule_label=key, message="Mail aus dem Newsletter-Ordner zurückgeholt – diese Liste "
                                                 "bleibt künftig im Posteingang.")
-
-        # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
-        # Startpunkt: der nächste normale Lauf setzt ihn)
-        # Nicht bei einem Lauf nur für einzelne Einträge: die übrigen Mails wurden dabei nicht voll geprüft.
-        if only_rule_ids is None and state is not None and state.uidvalidity == info.uidvalidity:
-            state.last_uid = max(state.last_uid or 0, max(uids))
 
     def _newsletter_moves(self, mailbox: Mailbox, news: list[tuple[_Candidate, NewsletterInfo]]
                           ) -> tuple[list[tuple[_Candidate, NewsletterInfo]], set[str]]:

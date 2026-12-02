@@ -56,6 +56,12 @@
               <button class="btn btn-primary btn-sm" type="submit">{{ _("Starten") }}</button>
               <p class="hint" style="width:100%;margin:0">{{ _("Prüft bestehende Mails einmalig (höchstens 5000 je Ordner). Im Dry-Run wird nur protokolliert.") }}</p>
             </form>
+            <form method="post" action="/mailboxes/{{ mb.id }}/retro" class="gap" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"
+                  onsubmit="return confirm('{{ _("Regeln auf ALLE Mails in %(f)s anwenden? Treffer werden in den Spam (bzw. Newsletter-Ordner) verschoben.", f=(mb.checked_folders or ['INBOX'])|join(', ')) if not (settings.dry_run or mb.dry_run) else _("Regeln im Dry-Run auf alle Mails anwenden (nur protokollieren)?") }}')">{{ csrf() }}
+              <input type="hidden" name="scope" value="all">
+              <button class="btn btn-sm{% if not (settings.dry_run or mb.dry_run) %} btn-danger{% endif %}" type="submit">{{ _("Regeln auf alle Mails anwenden") }}</button>
+              <p class="hint" style="width:100%;margin:0">{{ _("Alle Mails der geprüften Ordner, in Blöcken zu 500. Zurückgeholte Mails und die Whitelist bleiben unangetastet.") }}</p>
+            </form>
           </details>
         </div></td>
       </tr>
