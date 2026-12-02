@@ -47,10 +47,30 @@ class TestResult:
     codes: list[str] | None = None
 
 
+def _code_weight(value) -> float | None:
+    """Optionales Punkte-Gewicht eines Rückgabecodes (leer = Gewicht der Liste)."""
+    if value is None or value == "":
+        return None
+    try:
+        w = float(str(value).replace(",", "."))
+    except ValueError:
+        raise ValidationError("Punkte bitte als Zahl angeben, z. B. 2 oder 2,5.", "return_codes") from None
+    if not 0 <= w <= 100:
+        raise ValidationError("Punkte müssen zwischen 0 und 100 liegen.", "return_codes")
+    return w
+
+
 def _check_codes(return_codes: list[dict], error_codes: list[str]) -> tuple[list[dict], list[str]]:
     try:
-        rc = [{"match": validate_spec(r["match"]), "meaning": (r.get("meaning") or "").strip()[:100]}
-              for r in return_codes if r.get("match", "").strip()]
+        rc = []
+        for r in return_codes:
+            if not str(r.get("match", "")).strip():
+                continue
+            code = {"match": validate_spec(r["match"]), "meaning": (r.get("meaning") or "").strip()[:100]}
+            w = _code_weight(r.get("weight"))
+            if w is not None:
+                code["weight"] = w
+            rc.append(code)
         ec = [validate_spec(e) for e in error_codes if e.strip()]
     except (CodeSpecError, KeyError) as exc:
         raise ValidationError(str(exc), "return_codes") from None
@@ -121,7 +141,7 @@ class DnsblService:
             actor, name=t.name, type_=t.type, zone=zone, return_codes=list(t.return_codes),
             error_codes=list(t.error_codes), query_txt=t.query_txt, uri_check=t.uri_check, global_=global_,
             test_entry=t.test_entry, terms_url=t.terms_url, description=t.description, template_key=t.key,
-            blocks_public_resolvers=t.blocks_public_resolvers,
+            blocks_public_resolvers=t.blocks_public_resolvers, weight=None if t.type == "dnswl" else t.weight,
         )
 
     def set_enabled(self, actor: User, dnsbl_id: int, enabled: bool) -> Dnsbl:
@@ -147,7 +167,9 @@ class DnsblService:
         if "key" in fields:
             k = (fields["key"] or "").strip()
             d.key_enc = get_secret_box().encrypt(k) if k else None
-        for attr in ("weight", "query_txt", "uri_check"):
+        if "weight" in fields:
+            d.weight = None if d.type == "dnswl" else _code_weight(fields["weight"])
+        for attr in ("query_txt", "uri_check"):
             if attr in fields:
                 setattr(d, attr, fields[attr])
         bus.publish(RULE_CHANGED, owner_id=d.owner_id, dnsbl_id=d.id)

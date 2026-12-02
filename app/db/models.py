@@ -136,6 +136,8 @@ class Mailbox(TimestampMixin, Base):
     retention_days: Mapped[int | None] = mapped_column(Integer)  # nur kürzer als System erlaubt
 
     dry_run: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Punktesystem: ab so vielen Punkten aus Heuristiken/DNSBL gilt eine Mail als Spam
+    score_threshold: Mapped[float] = mapped_column(Float, default=5.0, server_default="5", nullable=False)
     use_idle: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 

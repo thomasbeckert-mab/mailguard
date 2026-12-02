@@ -34,9 +34,11 @@ def heuristic_cards(db: Session, user: User) -> list[dict]:
     cards = []
     for key, cls in HEURISTICS.items():
         cfg = configs.get(key)
+        inst = cls(options=cfg.options if cfg else None)  # wirksame Punkte (inkl. Einstellung des Admins)
+        points = [(cls.weight_labels.get(sig, ""), w) for sig, w in inst.weights.items()]
         cards.append({"key": key, "title": cls.title, "description": cls.description, "example": cls.example,
                       "global_on": cfg.enabled if cfg else cls.default_enabled, "mine_on": key not in off,
-                      "hits": hits.get(f"heuristic:{key}", 0)})
+                      "hits": hits.get(f"heuristic:{key}", 0), "points": points})
     return cards
 
 

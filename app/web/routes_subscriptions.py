@@ -155,10 +155,17 @@ async def dnsbl_codes_save(dnsbl_id: int, request: Request, user: User = Depends
                            db: Session = Depends(get_db), settings: Settings = Depends(settings_dep)):
     data = await form_dict(request, checkboxes=("query_txt", "uri_check"))
     svc = DnsblService(db, settings)
-    codes = [{"match": c.split("=", 1)[0].strip(), "meaning": (c.split("=", 1)[1].strip() if "=" in c else "")}
-             for c in (data.get("return_codes") or "").splitlines() if c.strip()]
+    codes = []
+    for line in (data.get("return_codes") or "").splitlines():
+        if not line.strip():
+            continue
+        line, _, weight = line.partition("|")  # optional: „Code = Bedeutung | Punkte“
+        match, _, meaning = line.partition("=")
+        codes.append({"match": match.strip(), "meaning": meaning.strip(), "weight": weight.strip() or None})
     fields = {"return_codes": codes, "error_codes": [c for c in (data.get("error_codes") or "").split() if c],
               "query_txt": data["query_txt"], "uri_check": data["uri_check"]}
+    if "weight" in data:
+        fields["weight"] = data.get("weight")
     if data.get("key"):
         fields["key"] = data["key"]
     try:

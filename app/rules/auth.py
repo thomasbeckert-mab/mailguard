@@ -18,6 +18,8 @@ class AuthHeuristic(Heuristic):
     )
     example = "dmarc=fail (p=REJECT) header.from=paypa1-secure.top"
     default_options = {"dmarc_fail": True, "spf_fail": True, "spf_softfail": False}
+    default_weights = {"dmarc_fail": 5.0, "spf_fail": 3.0, "spf_softfail": 1.0}
+    weight_labels = {"dmarc_fail": "DMARC = fail", "spf_fail": "SPF = fail", "spf_softfail": "SPF = softfail"}
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
         s = summary_for(message, ctx)
@@ -33,7 +35,9 @@ class AuthHeuristic(Heuristic):
         if not reasons:
             return []
         label = _LABELS[reasons[0]]
-        return [self.hit(label, f"{', '.join(reasons)} im Header von {s.authserv_id}", auth=s.as_text())]
+        signals = tuple(r.replace("=", "_") for r in reasons)  # stärkstes Signal zählt, nicht die Summe
+        return [self.hit(label, f"{', '.join(reasons)} im Header von {s.authserv_id}", signals=signals,
+                         auth=s.as_text())]
 
 
 @register_heuristic
@@ -44,13 +48,15 @@ class DkimHeuristic(Heuristic):
     example = "dkim=none"
     default_enabled = False
     default_options = {"missing": True, "fail": True}
+    default_weights = {"missing": 1.0, "fail": 2.0}
+    weight_labels = {"missing": "Signatur fehlt", "fail": "Signatur ungültig"}
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
         s = summary_for(message, ctx)
         if not s.trusted_headers:
             return []
         if s.dkim in (None, "none") and self.options.get("missing"):
-            return [self.hit("DKIM fehlt", f"keine DKIM-Signatur laut {s.authserv_id}")]
+            return [self.hit("DKIM fehlt", f"keine DKIM-Signatur laut {s.authserv_id}", signals=("missing",))]
         if s.dkim in ("fail", "permerror") and self.options.get("fail"):
-            return [self.hit("DKIM = fail", f"dkim={s.dkim} laut {s.authserv_id}")]
+            return [self.hit("DKIM = fail", f"dkim={s.dkim} laut {s.authserv_id}", signals=("fail",))]
         return []

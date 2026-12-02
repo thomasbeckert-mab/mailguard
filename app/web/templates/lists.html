@@ -43,6 +43,7 @@
     <p class="hint" style="margin:0">{% if user.is_admin %}<a href="/admin/lists#heuristic-{{ h.key }}">{{ _("Für alle einschalten (Verwaltung → Listen)") }}</a>{% else %}{{ _("Ist global ausgeschaltet – nur ein Administrator kann sie einschalten.") }}{% endif %}</p>
     {% endif %}
     <p class="hint" style="margin:0">{{ _("Beispiel:") }} <span class="mono">{{ h.example }}</span></p>
+    <p class="hint score" style="margin:0">{{ _("Punkte:") }} {% for label, w in h.points %}{% if label %}{{ _(label) }} {% endif %}{{ w|pts }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
     <p style="margin:0"><strong>{{ h.hits }}</strong> <span class="muted">{{ _("Treffer bei dir") }}</span></p>
   </article>
   {% endfor %}

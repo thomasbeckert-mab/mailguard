@@ -9,7 +9,7 @@
       <td class="mono nowrap">{{ e.created_at|time if entries is not defined else e.created_at|datetime }}</td>
       <td class="nowrap">{{ mailbox_names.get(e.mailbox_id, _("Alle")) if mailbox_names is defined else (e.mailbox_id and _("Postfach") ~ ' ' ~ e.mailbox_id or _("Alle")) }}</td>
       <td style="min-width:220px"><div class="mono">{{ e.sender or e.message or '' }}</div><div class="sub">{{ e.subject or '' }}</div></td>
-      <td>{{ e.rule_label or '–' }}{% if e.source %}<div><span class="pill pill-muted" style="font-size:12px">{{ e.source }}</span></div>{% endif %}</td>
+      <td>{{ e.rule_label or '–' }}{% if e.sender and e.message and e.action in ('move_spam', 'dry_run') %}<div class="sub score">{{ e.message }}</div>{% endif %}{% if e.source %}<div><span class="pill pill-muted" style="font-size:12px">{{ e.source }}</span></div>{% endif %}</td>
       <td>{{ pill(e.action|action, e.action|action_pill) }}</td>
       <td>{% if e.sender and e.action in ('move_spam', 'dry_run') %}
         <form method="post" action="/lists/quick-white" class="inline">{{ csrf() }}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 import platform
 import shutil
 
@@ -107,12 +108,18 @@ class AdminService:
         out = []
         for key, cls in HEURISTICS.items():
             cfg = configs.get(key)
+            stored = dict((cfg.options or {}) if cfg else {})
+            custom = stored.pop("weights", None) or {}
+            weights = [{"signal": sig, "label": cls.weight_labels.get(sig, "Punkte"),
+                        "value": float(custom.get(sig, default)), "default": default}
+                       for sig, default in cls.default_weights.items()]
             out.append({"key": key, "title": cls.title, "description": cls.description,
                         "enabled": cfg.enabled if cfg else cls.default_enabled,
-                        "options": {**cls.default_options, **((cfg.options or {}) if cfg else {})}})
+                        "options": {**cls.default_options, **stored}, "weights": weights})
         return out
 
-    def set_heuristic(self, actor: User, key: str, enabled: bool | None = None, options: dict | None = None) -> None:
+    def set_heuristic(self, actor: User, key: str, enabled: bool | None = None, options: dict | None = None,
+                      weights: dict[str, Any] | None = None) -> None:
         _admin(actor)
         load_plugins()
         cls = HEURISTICS.get(key)
@@ -134,6 +141,21 @@ class AdminService:
                 elif isinstance(cls.default_options[k], list):
                     merged[k] = _domains(v) if v else []
             cfg.options = merged
+        if weights is not None:
+            stored = dict(cfg.options or {})
+            current = dict(stored.get("weights") or {})
+            for sig, raw in weights.items():
+                if sig not in cls.default_weights or raw in (None, ""):
+                    continue
+                try:
+                    w = float(str(raw).replace(",", "."))
+                except ValueError:
+                    raise ValidationError("Punkte bitte als Zahl angeben, z. B. 5 oder 2,5.", "weights") from None
+                if not 0 <= w <= 100:
+                    raise ValidationError("Punkte müssen zwischen 0 und 100 liegen.", "weights")
+                current[sig] = w
+            stored["weights"] = current
+            cfg.options = stored
         self.db.flush()
         bus.publish(RULE_CHANGED, owner_id=None, heuristic=key)
 

@@ -154,15 +154,32 @@ class Heuristic:
     example: ClassVar[str] = ""
     default_enabled: ClassVar[bool] = True
     default_options: ClassVar[dict[str, Any]] = {}
+    # Punkte je Signal (Punktesystem); einstellbar über options["weights"]
+    default_weights: ClassVar[dict[str, float]] = {"default": 5.0}
+    weight_labels: ClassVar[dict[str, str]] = {}
 
     def __init__(self, weight: float | None = None, options: dict[str, Any] | None = None):
-        self.weight = weight
-        self.options = {**self.default_options, **(options or {})}
+        opts = dict(options or {})
+        custom = opts.pop("weights", None) or {}
+        self.options = {**self.default_options, **opts}
+        self.weights = {k: float(v) for k, v in self.default_weights.items()}
+        for k, v in custom.items():
+            if k in self.weights and isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 100:
+                self.weights[k] = float(v)
+        if weight is not None and len(self.weights) == 1:  # Altfeld HeuristicConfig.weight
+            self.weights[next(iter(self.weights))] = float(weight)
+        self.weight = max(self.weights.values())
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
         raise NotImplementedError
 
-    def hit(self, label: str, reason: str, **details: Any) -> Hit:
+    def weight_for(self, *signals: str) -> float:
+        """Punkte für das stärkste der genannten Signale (ohne Angabe: das einzige/erste Signal)."""
+        if not signals:
+            return next(iter(self.weights.values()))
+        return max(self.weights.get(s, 0.0) for s in signals)
+
+    def hit(self, label: str, reason: str, *, signals: tuple[str, ...] = (), **details: Any) -> Hit:
         return Hit(
             ref=f"heuristic:{self.key}",
             kind=BLACK,
@@ -170,7 +187,7 @@ class Heuristic:
             source="heuristic",
             label=label,
             reason=reason,
-            weight=self.weight,
+            weight=self.weight_for(*signals),
             source_label="Heuristik",
             details=details,
         )

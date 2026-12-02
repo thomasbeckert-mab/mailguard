@@ -116,7 +116,19 @@ def f_number(n: int | float | None) -> str:
     return f"{n:,.0f}".replace(",", " ")  # schmales Leerzeichen wie im Mockup
 
 
+def f_num(v: float | None) -> str:
+    """Punktzahl für Eingabefelder: 5 statt 5.0, 2.5 bleibt 2.5 (type=number braucht den Punkt)."""
+    return "" if v is None else f"{float(v):g}"
+
+
+def f_pts(v: float | None) -> str:
+    """Punktzahl zur Anzeige: 2,5 statt 2.5."""
+    return "–" if v is None else f"{float(v):g}".replace(".", ",")
+
+
 templates.env.filters.update(
+    num=f_num,
+    pts=f_pts,
     datetime=f_datetime, time=f_time, relative=f_relative, day=f_day, number=f_number,
     provider=lambda p: PROVIDER_LABELS.get(p, p), provider_initial=lambda p: PROVIDER_INITIAL.get(p, "@"),
     auth=lambda a: AUTH_LABELS.get(a, a), source=lambda s: SOURCE_LABELS.get(s, s),

@@ -32,6 +32,7 @@ class DnsblTemplate:
     requires_key: bool = False
     blocks_public_resolvers: bool = False
     query_txt: bool = False
+    weight: float = 5.0  # Punkte im Punktesystem (einzelne Rückgabecodes können eigene haben)
 
 
 _T = [
@@ -49,8 +50,8 @@ _T = [
             {"match": "127.0.0.6", "meaning": "XBL"},
             {"match": "127.0.0.7", "meaning": "XBL"},
             {"match": "127.0.0.9", "meaning": "DROP"},
-            {"match": "127.0.0.10", "meaning": "PBL (ISP)"},
-            {"match": "127.0.0.11", "meaning": "PBL (Spamhaus)"},
+            {"match": "127.0.0.10", "meaning": "PBL (ISP)", "weight": 2.0},
+            {"match": "127.0.0.11", "meaning": "PBL (Spamhaus)", "weight": 2.0},
         ],
         error_codes=SPAMHAUS_ERRORS,
         test_entry="127.0.0.2",
@@ -84,6 +85,7 @@ _T = [
     ),
     DnsblTemplate(
         key="spamhaus_zrd",
+        weight=2.0,
         name="Spamhaus ZRD",
         type="rhsbl",
         zone="{key}.zrd.dq.spamhaus.net",
@@ -97,6 +99,7 @@ _T = [
     ),
     DnsblTemplate(
         key="spamcop",
+        weight=3.0,
         name="SpamCop",
         type="ip",
         zone="bl.spamcop.net",
@@ -108,6 +111,7 @@ _T = [
     ),
     DnsblTemplate(
         key="mailspike",
+        weight=3.0,
         name="Mailspike",
         type="ip",
         zone="bl.mailspike.net",
@@ -123,6 +127,7 @@ _T = [
     ),
     DnsblTemplate(
         key="barracuda",
+        weight=4.0,
         name="Barracuda BRBL",
         type="ip",
         zone="b.barracudacentral.org",
@@ -133,12 +138,13 @@ _T = [
     ),
     DnsblTemplate(
         key="surbl",
+        weight=4.0,
         name="SURBL",
         type="uribl",
         zone="multi.surbl.org",
         return_codes=[
-            {"match": "bit:8", "meaning": "Phishing"},
-            {"match": "bit:16", "meaning": "Malware"},
+            {"match": "bit:8", "meaning": "Phishing", "weight": 5.0},
+            {"match": "bit:16", "meaning": "Malware", "weight": 5.0},
             {"match": "bit:64", "meaning": "Missbrauch/Spam"},
             {"match": "bit:128", "meaning": "gehackte Website"},
         ],
@@ -149,6 +155,7 @@ _T = [
     ),
     DnsblTemplate(
         key="uribl",
+        weight=4.0,
         name="URIBL",
         type="uribl",
         zone="multi.uribl.com",

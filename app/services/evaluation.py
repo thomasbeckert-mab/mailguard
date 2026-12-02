@@ -13,7 +13,7 @@ from app.db.models import Mailbox, User
 from app.dnsbl.checker import CheckResult
 from app.dnsbl.received import find_sender_ip
 from app.providers.base import get_profile
-from app.rules.engine import Evaluation, RuleEngine
+from app.rules.engine import ScoreStrategy, Evaluation, RuleEngine
 from app.rules.loader import context_for, provider_patterns, ruleset_cache
 from app.rules.message import ParsedMessage
 from app.services.dnsbl import DnsblService
@@ -35,7 +35,7 @@ async def evaluate_message(
     """Bewertet eine Mail. ``record_stats=False``: DNSBL-Zähler nicht sofort schreiben – der Aufrufer
     sammelt ``check.stats`` und schreibt sie gesammelt (keine Schreibtransaktion während IMAP-Wartezeiten)."""
     ruleset = ruleset_cache.get(db, user)
-    engine = RuleEngine(ruleset)
+    engine = RuleEngine(ruleset, ScoreStrategy(mailbox.score_threshold if mailbox is not None else None))
     patterns: tuple[str, ...] = ()
     own_nets: tuple[str, ...] = ()
     if mailbox is not None:

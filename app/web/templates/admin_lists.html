@@ -76,6 +76,13 @@
             <textarea id="x-{{ h.key }}" name="opt_extra_domains" rows="2" class="mono" placeholder="meine-bank.de">{{ val|join(', ') }}</textarea></div>
         {% endif %}
       {% endfor %}
+      <fieldset class="weights"><legend>{{ _("Punkte") }}</legend>
+        {% for w in h.weights %}
+        <label class="weight"><span>{{ _(w.label) }}</span>
+          <input type="number" name="w_{{ w.signal }}" value="{{ w.value|num }}" min="0" max="100" step="0.5" inputmode="decimal"
+                 aria-label="{{ h.title }}: {{ _(w.label) }} – {{ _('Punkte') }}"></label>
+        {% endfor %}
+      </fieldset>
       <button class="btn btn-sm btn-primary" type="submit">{{ _("Speichern") }}</button>
     </form>
   </article>
