@@ -494,6 +494,34 @@ async def test_idle_watcher_processes_on_exists(env, db):
     assert runner_mod.IDLE_CYCLE == 300
 
 
+async def test_idle_reconnects_after_server_drop_without_error_status(env, db, monkeypatch):
+    """Gmail trennt IDLE-Verbindungen gelegentlich ("socket error: EOF occurred in violation of protocol").
+    Das ist ein Netzwerkaussetzer: kein Fehlerstatus, neu verbinden, Zähler danach wieder auf 0."""
+    import app.imap.manager as manager_mod
+    import app.jobs.runner as runner_mod
+    from imapclient.exceptions import IMAPClientAbortError
+
+    monkeypatch.setattr(runner_mod, "IDLE_RETRY", 0.05)
+    monkeypatch.setattr(manager_mod, "BACKOFF_BASE", 0)
+    mb, srv = env.mailbox(use_idle=True)
+    runner = env.runner()
+    await runner.sync_watchers()
+    for _ in range(100):
+        if runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    assert len(srv.logins) == 1
+    srv.idle_responses.append(IMAPClientAbortError("socket error: EOF occurred in violation of protocol (_ssl.c:2428)"))
+    for _ in range(200):
+        if len(srv.logins) >= 2 and runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    assert len(srv.logins) >= 2
+    m = fresh(db, Mailbox, mb.id)
+    assert m.status != "error" and m.error_count == 0 and m.last_error is None
+    await runner.shutdown()
+
+
 async def test_idle_unsupported_falls_back(env, db):
     mb, srv = env.mailbox(use_idle=True)
     srv.capabilities = ("IMAP4REV1", "MOVE", "UIDPLUS")

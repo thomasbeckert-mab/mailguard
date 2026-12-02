@@ -279,7 +279,10 @@ class FakeClient:
 
     def idle_check(self, timeout=None):
         if self.s.idle_responses:
-            return [self.s.idle_responses.pop(0)]
+            r = self.s.idle_responses.pop(0)
+            if isinstance(r, BaseException):
+                raise r  # Verbindungsabbruch während IDLE simulieren
+            return [r]
         import time as _t
 
         _t.sleep(min(timeout or 0.05, 0.05))

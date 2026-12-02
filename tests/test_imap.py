@@ -8,6 +8,7 @@ from datetime import timedelta
 
 import httpx
 import pytest
+from imapclient.exceptions import IMAPClientAbortError
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -177,6 +178,7 @@ def test_ensure_folder_and_server_info():
         (TimeoutError(), "network"),
         (ConnectionRefusedError(), "network"),
         (Exception("BAD command"), "protocol"),
+        (IMAPClientAbortError("socket error: EOF occurred in violation of protocol (_ssl.c:2428)"), "network"),
     ],
 )
 def test_classify_error(exc, kind):

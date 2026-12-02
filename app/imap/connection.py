@@ -8,6 +8,7 @@ Grundsätze:
 """
 from __future__ import annotations
 
+import imaplib
 import socket
 import ssl
 from dataclasses import dataclass, field
@@ -62,6 +63,10 @@ def classify_error(exc: BaseException) -> ImapError:
         return ImapNetworkError("Zertifikat des Servers ist ungültig.")
     if isinstance(exc, (socket.timeout, TimeoutError)):
         return ImapNetworkError("Zeitüberschreitung bei der Verbindung.")
+    if isinstance(exc, imaplib.IMAP4.abort):
+        # Verbindung ist weg (z. B. Server trennt während IDLE: "socket error: EOF occurred in violation
+        # of protocol") – vorübergehend, beim nächsten Verbinden meist wieder in Ordnung
+        return ImapNetworkError(f"Verbindung vom Server getrennt: {text[:200]}")
     if isinstance(exc, socket.gaierror):
         return ImapNetworkError("Servername nicht gefunden.")
     if isinstance(exc, (ConnectionError, OSError, ssl.SSLError)):

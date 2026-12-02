@@ -18,7 +18,7 @@ from app.config import Settings
 from app.db.base import session_factory
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned
-from app.imap.connection import ImapError
+from app.imap.connection import ImapError, classify_error
 from app.imap.folders import control_folder_names
 from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable
 from app.providers.oauth import OAuthError
@@ -152,6 +152,10 @@ class IdleWatcher:
                         break
                     self.active = True
                     await r.processor(db).run(imap, mb, folders=["INBOX"])
+                    # Verbindung steht wieder: Fehlerstatus nicht erst beim Trennen (bis zu 25 Min.) zurücksetzen
+                    if mb.status == "error" or mb.error_count:
+                        r.connector.mark_ok(mb)
+                        db.commit()
                     control = await self._control_folders(db, imap, mb)
                     deadline = time.monotonic() + IDLE_RECONNECT
                     while not self.stopped and time.monotonic() < deadline:
@@ -160,7 +164,12 @@ class IdleWatcher:
                             await self._check_control(db, mb, imap, control)
                         await imap.select("INBOX")
                         cycle = CONTROL_CHECK if control else IDLE_CYCLE
-                        event = await asyncio.to_thread(self._idle_once, imap.conn, cycle)
+                        try:
+                            event = await asyncio.to_thread(self._idle_once, imap.conn, cycle)
+                        except ImapError:
+                            raise
+                        except Exception as exc:  # noqa: BLE001 – rohe imaplib-/Socket-Fehler aus IDLE einordnen
+                            raise classify_error(exc) from None
                         await self._drain(db, mb, imap)
                         if event == "exists":
                             await r.processor(db).run(imap, mb, folders=["INBOX"])
