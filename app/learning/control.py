@@ -80,6 +80,7 @@ async def _handle(db: Session, imap: AsyncImap, mailbox: Mailbox, user: User, fo
     rules = RuleService(db)
     mode = mailbox.control_mode or "address"
     moved_uids: list[int] = []
+    learned: dict[str, dict] = {}  # je Wert eine Protokollzeile pro Lauf – nicht eine je Mail
     for h in headers:
         msg = parse_headers(h.header, uid=h.uid, folder=folder)
         value = msg.from_domain if mode == "domain" else msg.from_addr
@@ -87,22 +88,23 @@ async def _handle(db: Session, imap: AsyncImap, mailbox: Mailbox, user: User, fo
             res.skipped += 1
             moved_uids.append(h.uid)  # trotzdem zurückverschieben, nichts gelernt
             continue
-        added = False
-        try:
-            rule = rules.add_rule(user, kind, "domain" if mode == "domain" else "address", value, source="control",
-                                  comment=f"aus {folder}", publish=False)
-            added = True
-            if kind == LIST_BLACK:
-                res.new_black_rule_ids.append(rule.id)
-        except ValidationError:
-            pass  # schon vorhanden
-        _forget_opposite(db, user, kind, value, mode)
+        entry = learned.get(value.lower())
+        if entry is None:
+            added = False
+            try:
+                rule = rules.add_rule(user, kind, "domain" if mode == "domain" else "address", value,
+                                      source="control", comment=f"aus {folder}", publish=False)
+                added = True
+                if kind == LIST_BLACK:
+                    res.new_black_rule_ids.append(rule.id)
+            except ValidationError:
+                pass  # schon vorhanden – kein zweiter Eintrag
+            _forget_opposite(db, user, kind, value, mode)
+            entry = learned[value.lower()] = {"value": value, "added": added, "sender": msg.from_addr,
+                                              "subject": msg.subject, "count": 0}
+        entry["count"] += 1
         moved_uids.append(h.uid)
         label = f"Ordner {folder}"
-        actions.log(db, user.id, "learned", mailbox=mailbox, source=SOURCE, sender=msg.from_addr,
-                    subject=msg.subject, rule_label=label,
-                    message=f"{'Blacklist' if kind == LIST_BLACK else 'Whitelist'}: {value}"
-                            + ("" if added else " (war schon eingetragen)"))
         if kind == LIST_BLACK:
             res.blacklisted += 1
             act = actions.record_action(db, mailbox, "move_spam", uid=h.uid, message_id=msg.message_id, src=folder,
@@ -121,6 +123,14 @@ async def _handle(db: Session, imap: AsyncImap, mailbox: Mailbox, user: User, fo
                                   dst=target, sender=msg.from_addr, subject=msg.subject, source=SOURCE,
                                   details={"rule_ref": "control:white"})
             _mark_rescued(db, mailbox, msg.message_id, msg.from_addr)
+
+    for e in learned.values():
+        more = f" · {e['count']} Mails" if e["count"] > 1 else ""
+        actions.log(db, user.id, "learned", mailbox=mailbox, source=SOURCE, sender=e["sender"],
+                    subject=e["subject"] if e["count"] == 1 else f"{e['subject']} (+{e['count'] - 1} weitere)",
+                    rule_label=f"Ordner {folder}",
+                    message=f"{'Blacklist' if kind == LIST_BLACK else 'Whitelist'}: {e['value']}{more}"
+                            + ("" if e["added"] else " (war schon eingetragen)"))
 
     if moved_uids:
         if kind == LIST_BLACK:

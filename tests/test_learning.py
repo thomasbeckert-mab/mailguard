@@ -119,6 +119,33 @@ async def test_control_blacklist_folder(env, db):
     assert (await runner.run_mailbox(mb.id)).moved == 1
 
 
+async def test_control_many_mails_same_sender_one_rule_one_log_line(env, db):
+    """Regression: 7 Mails desselben Absenders im Steuerordner ergaben 7 Zeilen „Gelernt“ (6× „war schon
+    eingetragen“). Jetzt: ein Eintrag, eine Protokollzeile mit Anzahl – alle Mails werden trotzdem verschoben."""
+    mb, srv = env.mailbox()
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)
+    for i in range(3):
+        srv.add("mailguard/Blacklist", mail("message-service@sender.zohobooks.com", f"Angebot {i}"))
+    srv.add("mailguard/Blacklist", mail("MESSAGE-SERVICE@sender.zohobooks.com", "Groß geschrieben"))
+    srv.add("mailguard/Blacklist", mail("andere@werbung.test", "Einzeln"))
+    await runner.run_mailbox(mb.id)
+    await asyncio.gather(*list(runner._background))
+    assert not srv.folders["mailguard/Blacklist"].messages and len(srv.folders["Spam"].messages) == 5
+    assert sorted(r.value for r in rules(db, source="control")) == ["andere@werbung.test",
+                                                                   "message-service@sender.zohobooks.com"]
+    db.expire_all()
+    learned = list(db.scalars(select(LogEntry).where(LogEntry.action == "learned").order_by(LogEntry.id)))
+    assert len(learned) == 2
+    zoho = next(e for e in learned if "zohobooks" in e.message)
+    assert "4 Mails" in zoho.message and "war schon" not in zoho.message and "+3 weitere" in zoho.subject
+    assert db.scalar(select(MovedMail).where(MovedMail.sender.like("%zohobooks%"))) is not None
+    # Nächster Lauf mit neuer Mail desselben Absenders: kein zweiter Eintrag
+    srv.add("mailguard/Blacklist", mail("message-service@sender.zohobooks.com", "Später"))
+    await runner.run_mailbox(mb.id)
+    assert len([r for r in rules(db, source="control") if "zohobooks" in r.value]) == 1
+
+
 async def test_control_blacklist_applies_retroactively_to_inbox(env, db):
     """Ein Eintrag aus dem Blacklist-Ordner wirkt auch auf Mails, die schon vorher im Posteingang lagen
     (vor dem Startpunkt – die prüft der normale Lauf nicht mehr)."""
