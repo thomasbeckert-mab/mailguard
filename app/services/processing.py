@@ -287,11 +287,14 @@ class MailboxProcessor:
         act = actions.record_action(
             self.db, mailbox, "move_spam", uid=c.fetched.uid, message_id=msg.message_id, src=folder,
             dst=mailbox.spam_folder, sender=msg.from_addr, subject=msg.subject, hit=hit, dry_run=dry,
-            details={"hits": [h.ref for h in ev.black_hits][:20]},
+            details={"hits": [h.ref for h in ev.black_hits][:20],
+                     "score": ev.score, "threshold": ev.threshold,
+                     "points": [[h.ref, w] for h, w in ev.score_parts][:20]},
         )
         actions.log(self.db, mailbox.owner_id, "dry_run" if dry else "move_spam", mailbox=mailbox,
                     source=hit.source_label if hit else None, sender=msg.from_addr, subject=msg.subject,
-                    rule_label=actions.hit_label(hit), dry_run=dry, action_id=act.id)
+                    rule_label=actions.hit_label(hit), dry_run=dry, action_id=act.id,
+                    message=None if ev.absolute else ev.score_text())  # Punkte je Regel
         actions.count_hits(self.db, [hit] if hit else [])  # gezählt wird die entscheidende Regel
         if dry:
             return

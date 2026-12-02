@@ -9,8 +9,11 @@ Ebenen (Vorrang von oben nach unten):
   6 Heuristiken und DNSBL
 
 Die Engine wertet ALLE Ebenen aus und liefert alle Treffer. Die Entscheidung trifft eine
-austauschbare Strategie – in Phase 1 "Whitelist gewinnt immer, sonst erster Blacklist-Treffer",
-in Phase 2 kommt ein Punktesystem dazu (Gewichte stecken bereits in jedem Treffer).
+austauschbare Strategie:
+  - ScoreStrategy (Standard): Whitelist gewinnt immer, Treffer ohne Gewicht (feste Blacklist-
+    Einträge) sind absolut, gewichtete Treffer (Heuristiken, DNSBL) werden addiert – Spam ab
+    dem Schwellwert des Postfachs.
+  - AbsoluteStrategy (Phase 1): erster Blacklist-Treffer entscheidet, Gewichte zählen nicht.
 """
 from __future__ import annotations
 
@@ -46,6 +49,9 @@ LAYER_TITLES = {
     L_HEURISTIC: "Heuristiken & DNSBL",
 }
 LAYER_KIND = {1: WHITE, 2: WHITE, 3: WHITE, 4: BLACK, 5: BLACK, 6: BLACK}
+
+DEFAULT_THRESHOLD = 5.0  # Punkte, ab denen gewichtete Treffer eine Mail zu Spam machen
+DEFAULT_DNSBL_WEIGHT = 5.0  # für DNSBLs ohne eigenes Gewicht
 
 SOURCE_NAMES = {"sent": "Gesendet", "control": "Steuerordner", "suggestion": "Vorschlag", "import": "Import",
                 "manual": "Manuell", "global": "Global", "subscription": "Abo"}
@@ -135,6 +141,16 @@ class Step:
 
 
 @dataclass
+class Decision:
+    decision: str  # spam | ham | none
+    deciding: Hit | None = None
+    score: float | None = None  # Summe der gewichteten Treffer (None = Strategie ohne Punkte)
+    threshold: float | None = None
+    parts: list[tuple[Hit, float]] = field(default_factory=list)  # gezählte Treffer mit Punkten
+    absolute: bool = False  # durch einen Treffer ohne Gewicht entschieden
+
+
+@dataclass
 class Evaluation:
     decision: str  # spam | ham | none
     deciding: Hit | None
@@ -145,6 +161,17 @@ class Evaluation:
     from_domain: str
     sender_ip: str | None
     sender_ip_source: str | None
+    score: float | None = None
+    threshold: float | None = None
+    score_parts: list[tuple[Hit, float]] = field(default_factory=list)
+    absolute: bool = False
+
+    def score_text(self) -> str | None:
+        """z. B. "DMARC = fail 5 + URIBL 4 = 9 / 5 Punkte" – None, wenn keine Punkte gezählt wurden."""
+        if self.score is None or not self.score_parts:
+            return None
+        parts = " + ".join(f"{h.label} {_num(w)}" for h, w in self.score_parts)
+        return f"{parts} = {_num(self.score)} / {_num(self.threshold)} Punkte"
 
     @property
     def whitelisted(self) -> bool:
@@ -166,31 +193,67 @@ class Evaluation:
         if self.decision == "ham":
             return f"Whitelist: {self.deciding.label}" if self.deciding else "Whitelist"
         if self.decision == "spam":
+            if self.score is not None and not self.absolute:
+                return f"Spam nach Punkten, keine Whitelist: {self.score_text()}."
             n = len(self.black_hits)
             regel = "Regel greift" if n == 1 else "Regeln greifen"
-            return f"{n} {regel}, keine Whitelist. Entscheidend: {self.deciding.label} (erste Regel mit Treffer)."
+            how = "fester Blacklist-Eintrag" if self.score is not None else "erste Regel mit Treffer"
+            return f"{n} {regel}, keine Whitelist. Entscheidend: {self.deciding.label} ({how})."
+        if self.score_parts:
+            return f"Unter dem Schwellwert, kein Spam: {self.score_text()}."
         return "Keine Regel greift."
 
 
 # --------------------------------------------------------------------------- Entscheidung
 
 
+def _num(v: float | None) -> str:
+    return "–" if v is None else f"{v:g}".replace(".", ",")
+
+
 class DecisionStrategy(Protocol):
-    def decide(self, hits: list[Hit]) -> tuple[str, Hit | None]: ...
+    def decide(self, hits: list[Hit]) -> Decision: ...
 
 
 class AbsoluteStrategy:
     """Phase 1: Whitelist gewinnt immer, sonst der erste Blacklist-Treffer in Vorrang-Reihenfolge."""
 
-    def decide(self, hits: list[Hit]) -> tuple[str, Hit | None]:
+    def decide(self, hits: list[Hit]) -> Decision:
         ordered = sorted(hits, key=lambda h: h.layer)  # stabil: Reihenfolge innerhalb der Ebene bleibt
         white = [h for h in ordered if h.kind == WHITE]
         if white:
-            return "ham", white[0]
+            return Decision("ham", white[0])
         black = [h for h in ordered if h.kind == BLACK]
         if black:
-            return "spam", black[0]
-        return "none", None
+            return Decision("spam", black[0], absolute=True)
+        return Decision("none")
+
+
+class ScoreStrategy:
+    """Punktesystem: Whitelist gewinnt immer; Blacklist-Treffer ohne Gewicht sind absolut;
+    gewichtete Treffer werden addiert – je Regel (Heuristik, DNSBL) zählt nur ihr stärkster Treffer."""
+
+    def __init__(self, threshold: float | None = None):
+        self.threshold = float(threshold) if threshold is not None and threshold > 0 else DEFAULT_THRESHOLD
+
+    def decide(self, hits: list[Hit]) -> Decision:
+        ordered = sorted(hits, key=lambda h: h.layer)
+        white = [h for h in ordered if h.kind == WHITE]
+        black = [h for h in ordered if h.kind == BLACK]
+        best: dict[str, Hit] = {}
+        for h in black:
+            if h.weight is not None and (h.ref not in best or h.weight > best[h.ref].weight):
+                best[h.ref] = h
+        parts = sorted(((h, float(h.weight)) for h in best.values()), key=lambda x: -x[1])
+        score = sum(w for _, w in parts)
+        if white:
+            return Decision("ham", white[0], score, self.threshold, parts)
+        absolute = [h for h in black if h.weight is None]
+        if absolute:
+            return Decision("spam", absolute[0], score, self.threshold, parts, absolute=True)
+        if parts and score >= self.threshold:
+            return Decision("spam", parts[0][0], score, self.threshold, parts)
+        return Decision("none", None, score, self.threshold, parts)
 
 
 # --------------------------------------------------------------------------- Engine
@@ -199,7 +262,7 @@ class AbsoluteStrategy:
 class RuleEngine:
     def __init__(self, ruleset: RuleSet, strategy: DecisionStrategy | None = None):
         self.ruleset = ruleset
-        self.strategy = strategy or AbsoluteStrategy()
+        self.strategy = strategy or ScoreStrategy()
 
     # Schnelltest, ob eine Mail auf einer Whitelist steht (z. B. um DNSBL-Abfragen zu sparen)
     def whitelisted(self, message: ParsedMessage, ctx: EvalContext) -> bool:
@@ -246,10 +309,14 @@ class RuleEngine:
         for d in self.ruleset.dnsbl_black:
             self._dnsbl_step(d, L_HEURISTIC, ctx, add_step)
 
-        decision, deciding = self.strategy.decide(all_hits)
+        d = self.strategy.decide(all_hits)
         return Evaluation(
-            decision=decision,
-            deciding=deciding,
+            decision=d.decision,
+            deciding=d.deciding,
+            score=d.score,
+            threshold=d.threshold,
+            score_parts=d.parts,
+            absolute=d.absolute,
             hits=sorted(all_hits, key=lambda h: h.layer),
             steps=steps,
             auth=summary_for(message, ctx),
@@ -344,7 +411,9 @@ class RuleEngine:
                         label=f"{d.name} ({code})" if code else d.name,
                         reason=f"{o.query} gelistet" + (f": {o.meaning}" if o.meaning else "")
                         + (f" – {o.txt}" if o.txt else ""),
-                        weight=o.weight if o.weight is not None else d.weight,
+                        weight=None if kind == WHITE else (
+                            o.weight if o.weight is not None else
+                            d.weight if d.weight is not None else DEFAULT_DNSBL_WEIGHT),
                         value=o.query,
                         source_label="DNSWL" if kind == WHITE else "DNSBL",
                         details={"codes": o.codes, "txt": o.txt},
@@ -385,7 +454,10 @@ def group_of(entries: list[RuleEntry], title: str | None = None) -> EntryGroup:
 
 
 __all__ = [
+    "DEFAULT_THRESHOLD",
     "AbsoluteStrategy",
+    "Decision",
+    "ScoreStrategy",
     "DnsblDef",
     "DnsblOutcome",
     "EntryGroup",

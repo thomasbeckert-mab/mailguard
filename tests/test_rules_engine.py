@@ -22,7 +22,7 @@ from app.events.bus import RULE_CHANGED, bus
 from app.rules.base import BLACK, WHITE, DnsblOutcome, EvalContext
 from app.rules.brands import default_brand_defs
 from app.rules.display_name import DisplayNameHeuristic
-from app.rules.engine import DnsblDef, RuleEngine, RuleSet, entry, group_of
+from app.rules.engine import AbsoluteStrategy, DnsblDef, RuleEngine, RuleSet, entry, group_of
 from app.rules.loader import build_ruleset, context_for, ruleset_cache
 from app.rules.lookalike import LookalikeHeuristic
 from app.rules.message import parse_headers
@@ -177,7 +177,10 @@ def test_heuristics_order_and_summary_like_mockup():
     ev = e.evaluate(parse_headers(PHISH), c)
     assert ev.is_spam
     assert ev.deciding.label == "DMARC = fail"
-    assert ev.summary() == "3 Regeln greifen, keine Whitelist. Entscheidend: DMARC = fail (erste Regel mit Treffer)."
+    assert ev.summary() == ("Spam nach Punkten, keine Whitelist: DMARC = fail 5 + Gefälschter Anzeigename 5 "
+                            "+ Ähnliche Domain 5 = 15 / 5 Punkte.")
+    old = RuleEngine(e.ruleset, AbsoluteStrategy()).evaluate(parse_headers(PHISH), c)
+    assert old.summary() == "3 Regeln greifen, keine Whitelist. Entscheidend: DMARC = fail (erste Regel mit Treffer)."
     titles = [(s.title, s.status) for s in ev.steps]
     assert titles == [
         ("Persönliche Whitelist", "no_hit"),
@@ -205,14 +208,14 @@ def test_dnswl_hit_beats_personal_blacklist():
 
 
 def test_dnsbl_outcomes():
-    defs = [DnsblDef(1, "ZEN", "ip", "zen.spamhaus.org", weight=2.0), DnsblDef(2, "DBL", "rhsbl", "dbl.spamhaus.org")]
+    defs = [DnsblDef(1, "ZEN", "ip", "zen.spamhaus.org", weight=6.0), DnsblDef(2, "DBL", "rhsbl", "dbl.spamhaus.org")]
     e = engine_with({}, dnsbls=defs)
     hit = ctx(sender_ip="1.2.3.4", dnsbl=[
         DnsblOutcome(1, "ZEN", "ip", "1.2.3.4", listed=True, codes=["127.0.0.4"], meaning="XBL"),
         DnsblOutcome(2, "DBL", "rhsbl", "spam.test", error="127.255.255.254: Abfrage über öffentlichen Resolver"),
     ])
     ev = e.evaluate(m(), hit)
-    assert ev.is_spam and ev.deciding.label == "ZEN (127.0.0.4)" and ev.deciding.weight == 2.0
+    assert ev.is_spam and ev.deciding.label == "ZEN (127.0.0.4)" and ev.deciding.weight == 6.0
     assert [s.status for s in ev.steps[-2:]] == ["hit", "error"]
     # Fehlercode zählt nie als Treffer
     only_err = ctx(dnsbl=[DnsblOutcome(2, "DBL", "rhsbl", "x.test", listed=True, error="127.255.255.254")])
@@ -235,9 +238,12 @@ def test_disabled_subscription_entry():
 
 def test_weights_are_passed_through():
     e = engine_with({4: [entry("rule:1", BLACK, "domain", "x.test", weight=3.5)]})
-    assert e.evaluate(m("a@x.test"), ctx()).deciding.weight == 3.5
+    ev = e.evaluate(m("a@x.test"), ctx())
+    assert ev.hits[0].weight == 3.5 and ev.decision == "none" and ev.score == 3.5  # unter dem Schwellwert
+    assert RuleEngine(e.ruleset, AbsoluteStrategy()).evaluate(m("a@x.test"), ctx()).deciding.weight == 3.5
     e = engine_with({4: [entry("rule:1", BLACK, "domain", "x.test")]})
-    assert e.evaluate(m("a@x.test"), ctx()).deciding.weight is None  # absolut
+    ev = e.evaluate(m("a@x.test"), ctx())
+    assert ev.deciding.weight is None and ev.is_spam and ev.absolute  # ohne Gewicht: absolut
 
 
 def test_quick_whitelist_check():

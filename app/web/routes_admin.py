@@ -174,7 +174,8 @@ async def heuristic(key: str, request: Request, admin: User = Depends(admin_user
                 if isinstance(val, bool) and opt not in options:
                     options[opt] = False
     try:
-        svc.set_heuristic(admin, key, enabled=form.get("enabled") == "1", options=options)
+        weights = {k[2:]: form.get(k) for k in form.keys() if k.startswith("w_")}
+        svc.set_heuristic(admin, key, enabled=form.get("enabled") == "1", options=options, weights=weights)
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400)
     return redirect("/admin/lists#heuristics", "Heuristik gespeichert.")

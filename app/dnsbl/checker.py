@@ -17,6 +17,7 @@ from app.dnsbl.resolver import DnsAnswer, DnsResolverBase
 from app.dnsbl.uri import extract_link_domains
 from app.rules.base import DnsblOutcome
 from app.rules.confusables import registrable_domain
+from app.rules.engine import DEFAULT_DNSBL_WEIGHT
 from app.rules.message import ParsedMessage
 
 log = logging.getLogger(__name__)
@@ -130,6 +131,9 @@ class DnsblChecker:
         if c.listed:
             out.listed = True
             out.meaning = c.meaning
+            if any(w is not None for w in c.weights):  # z. B. Spamhaus PBL zählt weniger als SBL/XBL
+                base = lst.weight if lst.weight is not None else DEFAULT_DNSBL_WEIGHT
+                out.weight = max(w if w is not None else base for w in c.weights)
             stats.hits += 1
             if lst.query_txt:
                 txt = await self.resolver.query(name, "TXT")

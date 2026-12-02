@@ -279,3 +279,10 @@ input.mono { font-family: var(--mono); }
 .form-row.quick .field-wide { grid-column: span 2; }
 @media (max-width: 700px) { .form-row.quick .field-wide { grid-column: auto; } }
 .truncate { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Punktesystem */
+.weights { border: 0; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.weights legend { font-weight: 700; margin-bottom: 4px; }
+.weight { display: inline-flex; align-items: center; gap: 8px; }
+.weight input { width: 5.5em; }
+.score { font-variant-numeric: tabular-nums; white-space: nowrap; }

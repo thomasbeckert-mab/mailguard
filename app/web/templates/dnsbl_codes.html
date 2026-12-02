@@ -12,9 +12,15 @@
   <p class="muted">{{ _("Formate: exakte Adresse (127.0.0.2), Netz (127.0.1.0/24), Bitmaske (bit:8) oder Bereich des letzten Oktetts (last:1-3). Fehlercodes werden zuerst geprüft und zählen nie als Treffer – nach mehreren Fehlern wird die Liste automatisch pausiert.") }}</p>
   {% if editable %}
   <form method="post" action="/subscriptions/dnsbl/{{ d.id }}/codes">{{ csrf() }}
-    <div class="field"><label for="c-codes">{{ _("Treffer (eine Zeile je Code: „Code = Bedeutung“)") }}</label>
-      <textarea id="c-codes" name="return_codes" rows="8">{% for c in d.return_codes %}{{ c.match }}{% if c.meaning %} = {{ c.meaning }}{% endif %}
-{% endfor %}</textarea></div>
+    {% if d.type != 'dnswl' %}
+    {{ field("weight", _("Punkte bei einem Treffer"), d.weight|num, type="number", placeholder="5",
+       hint=_("Fließt ins Punktesystem ein (Spam ab dem Schwellwert des Postfachs). Leer = 5 Punkte."),
+       attrs='min="0" max="100" step="0.5"') }}
+    {% endif %}
+    <div class="field"><label for="c-codes">{{ _("Treffer (eine Zeile je Code: „Code = Bedeutung“, optional „| Punkte“)") }}</label>
+      <textarea id="c-codes" name="return_codes" rows="8" class="mono">{% for c in d.return_codes %}{{ c.match }}{% if c.meaning %} = {{ c.meaning }}{% endif %}{% if c.weight is not none and c.weight is defined %} | {{ c.weight|num }}{% endif %}
+{% endfor %}</textarea>
+      <p class="hint">{{ _("Beispiel: „127.0.0.10 = PBL (ISP) | 2“ – dieser Code zählt dann 2 statt der Punkte der Liste.") }}</p></div>
     <div class="field"><label for="c-err">{{ _("Fehlercodes (durch Leerzeichen getrennt)") }}</label>
       <input id="c-err" name="error_codes" class="mono" value="{{ d.error_codes|join(' ') }}"></div>
     {{ field("key", _("Zugangsschlüssel ändern"), '', type="password", hint=_("Leer lassen, um den gespeicherten zu behalten.") if d.key_enc else _("Optional, z. B. Spamhaus-DQS-Schlüssel.")) }}
@@ -23,9 +29,9 @@
     <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>
   </form>
   {% else %}
-  <table class="tbl"><thead><tr><th>{{ _("Code") }}</th><th>{{ _("Bedeutung") }}</th></tr></thead><tbody>
-    {% for c in d.return_codes %}<tr><td class="mono">{{ c.match }}</td><td>{{ c.meaning }}</td></tr>{% endfor %}
-    {% for c in d.error_codes %}<tr><td class="mono">{{ c }}</td><td>{{ _("Fehler – nie Treffer") }}</td></tr>{% endfor %}
+  <table class="tbl"><thead><tr><th>{{ _("Code") }}</th><th>{{ _("Bedeutung") }}</th>{% if d.type != 'dnswl' %}<th>{{ _("Punkte") }}</th>{% endif %}</tr></thead><tbody>
+    {% for c in d.return_codes %}<tr><td class="mono">{{ c.match }}</td><td>{{ c.meaning }}</td>{% if d.type != 'dnswl' %}<td class="score">{{ (c.weight if c.weight is defined and c.weight is not none else (d.weight if d.weight is not none else 5))|pts }}</td>{% endif %}</tr>{% endfor %}
+    {% for c in d.error_codes %}<tr><td class="mono">{{ c }}</td><td>{{ _("Fehler – nie Treffer") }}</td>{% if d.type != 'dnswl' %}<td></td>{% endif %}</tr>{% endfor %}
   </tbody></table>
   {% endif %}
 </section>

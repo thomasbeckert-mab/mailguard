@@ -47,6 +47,9 @@
         <option value="address" {% if mb.control_mode == 'address' %}selected{% endif %}>{{ _("die Adresse") }}</option>
         <option value="domain" {% if mb.control_mode == 'domain' %}selected{% endif %}>{{ _("die ganze Domain") }}</option>
       </select></div>
+    {{ field("score_threshold", _("Spam ab Punkten"), f.score_threshold or (mb.score_threshold|num), type="number",
+       hint=_("Heuristiken und DNSBLs vergeben Punkte (z. B. DMARC = fail 5, Spamhaus PBL 2). Ab dieser Summe wird verschoben. Whitelist und feste Blacklist-Einträge gelten unabhängig davon."),
+       attrs='min="0.5" max="100" step="0.5"') }}
     {{ field("retention_days", _("Löschfrist (max. %(d)s Tage)", d=settings.spam_retention_days), f.retention_days or (mb.retention_days or settings.spam_retention_days), type="number",
        attrs='min="1" max="' ~ settings.spam_retention_days ~ '"') }}
     <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>

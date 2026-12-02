@@ -71,6 +71,7 @@ class Classification:
     all_codes: list[str] = field(default_factory=list)
     meaning: str | None = None
     error: str | None = None
+    weights: list[float | None] = field(default_factory=list)  # Gewicht je getroffenem Rückgabecode
 
 
 def classify(addresses: list[str], return_codes: list[dict], error_codes: list[str]) -> Classification:
@@ -88,6 +89,8 @@ def classify(addresses: list[str], return_codes: list[dict], error_codes: list[s
             if matches(rc.get("match", ""), a):
                 if a not in c.codes:
                     c.codes.append(a)
+                w = rc.get("weight")
+                c.weights.append(float(w) if isinstance(w, (int, float)) and not isinstance(w, bool) else None)
                 m = rc.get("meaning")
                 if m and m not in meanings:
                     meanings.append(m)

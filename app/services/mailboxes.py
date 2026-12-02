@@ -85,6 +85,16 @@ class MailboxService:
         return None if days == self.settings.spam_retention_days else days
 
     @staticmethod
+    def _threshold(value: Any) -> float:
+        try:
+            t = float(str(value).replace(",", "."))
+        except (TypeError, ValueError):
+            raise ValidationError("Schwellwert bitte als Zahl angeben, z. B. 5.", "score_threshold") from None
+        if not 0.5 <= t <= 100:
+            raise ValidationError("Schwellwert muss zwischen 0,5 und 100 Punkten liegen.", "score_threshold")
+        return t
+
+    @staticmethod
     def _folders(value: Any) -> list[str]:
         if value is None:
             return ["INBOX"]
@@ -153,6 +163,8 @@ class MailboxService:
         mb.username, mb.auth_type = username, auth_type
         if "retention_days" in data:
             mb.retention_days = self._retention(data.get("retention_days"))
+        if data.get("score_threshold") not in (None, ""):
+            mb.score_threshold = self._threshold(data.get("score_threshold"))
         if "checked_folders" in data or mailbox is None:
             mb.checked_folders = self._folders(data.get("checked_folders"))
         for key in ("spam_folder", "trash_folder", "sent_folder"):

@@ -82,7 +82,7 @@
   {% set on = d.enabled and (d.id|string) not in dnsbl_off %}
   <article class="card mb-card">
     <div class="mb-head">
-      <div><span style="font-weight:700">{{ d.name }}</span> {{ pill(_("Whitelist") if d.type == 'dnswl' else (type_labels[d.type] ~ (" + URIBL" if d.uri_check else "")), 'ok' if d.type == 'dnswl' else 'purple') }}
+      <div><span style="font-weight:700">{{ d.name }}</span> {{ pill(_("Whitelist") if d.type == 'dnswl' else (type_labels[d.type] ~ (" + URIBL" if d.uri_check else "")), 'ok' if d.type == 'dnswl' else 'purple') }}{% if d.type != 'dnswl' %} {{ pill(_("%(n)s Punkte", n=((d.weight if d.weight is not none else 5)|pts)), 'muted') }}{% endif %}
         <div class="mono muted" style="font-size:13px">{{ d.zone|replace('{key}', '‹schlüssel›') }}</div></div>
       {% if mine or d.enabled %}{{ toggle("/subscriptions/dnsbl/" ~ d.id ~ "/toggle", on, d.name ~ " " ~ _("aktiv")) }}{% endif %}
     </div>

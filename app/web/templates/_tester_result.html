@@ -2,7 +2,7 @@
 {% if error %}{{ errors(error) }}{% endif %}
 {% if outcome %}{% set ev = outcome.evaluation %}
 <div class="result result-{{ 'spam' if ev.decision == 'spam' else ('ham' if ev.decision == 'ham' else 'none') }}" role="status">
-  <div><h2>{% if ev.decision == 'spam' %}{{ _("Ergebnis: in den Spam verschieben") }}{% elif ev.decision == 'ham' %}{{ _("Ergebnis: Whitelist – bleibt im Posteingang") }}{% else %}{{ _("Ergebnis: keine Regel greift") }}{% endif %}</h2>
+  <div><h2>{% if ev.decision == 'spam' %}{{ _("Ergebnis: in den Spam verschieben") }}{% elif ev.decision == 'ham' %}{{ _("Ergebnis: Whitelist – bleibt im Posteingang") }}{% elif ev.score_parts %}{{ _("Ergebnis: unter dem Schwellwert – bleibt im Posteingang") }}{% else %}{{ _("Ergebnis: keine Regel greift") }}{% endif %}</h2>
   <div>{{ ev.summary() }}</div></div>
 </div>
 <div class="card card-pad mt">
@@ -11,6 +11,7 @@
     <dt>{{ _("Absenderdomain") }}</dt><dd class="mono">{{ ev.from_domain or '–' }}</dd>
     <dt>{{ _("Authentifizierung") }}</dt><dd class="mono">{% if ev.auth.trusted_headers %}{{ ev.auth.as_text() }}{% else %}<span class="muted" style="font-family:var(--sans)">{{ _("kein Header des eigenen Anbieters") }}</span>{% endif %}</dd>
     <dt>{{ _("Bewertet wie") }}</dt><dd>{{ outcome.profile_label }}</dd>
+    {% if ev.threshold is not none %}<dt>{{ _("Punkte") }}</dt><dd class="score">{{ ev.score|pts }} / {{ ev.threshold|pts }}{% if ev.absolute %} <span class="muted">· {{ _("fester Blacklist-Eintrag entscheidet") }}</span>{% elif ev.decision == 'ham' and ev.score_parts %} <span class="muted">· {{ _("Whitelist hat Vorrang") }}</span>{% endif %}</dd>{% endif %}
   </dl>
   {% if ev.auth.ignored_headers %}<p class="hint" style="margin:8px 0 0">{{ _("%(n)s Authentication-Results-Header ignoriert (fremde oder eingeschleuste).", n=ev.auth.ignored_headers) }}</p>{% endif %}
 </div>
@@ -22,7 +23,7 @@
     <li class="step-{{ 'white' if white else s.status }}">
       <span class="stepno" aria-hidden="true">{{ s.number }}</span>
       <div><div style="font-weight:600">{{ s.title }}</div><div class="muted">{{ s.detail }}</div>
-        {% if s.hits %}<div class="sub">{% for h in s.hits %}{{ h.label }}{% if h.reason %} – {{ h.reason }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</div>
+        {% if s.hits %}<div class="sub">{% for h in s.hits %}{{ h.label }}{% if h.reason %} – {{ h.reason }}{% endif %}{% if h.kind == 'black' %} <span class="score">({% if h.weight is none %}{{ _("fest") }}{% else %}+{{ h.weight|pts }}{% endif %})</span>{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</div>
       <span>{% if s.status == 'hit' %}{{ pill(_("Whitelist") if white else _("Treffer"), 'ok' if white else 'err') }}{% elif s.status == 'timeout' %}{{ pill(_("Timeout"), 'warn') }}{% elif s.status == 'error' %}{{ pill(_("Fehler"), 'warn') }}{% elif s.status == 'skipped' %}{{ pill(_("übersprungen"), 'muted') }}{% else %}{{ pill(_("kein Treffer"), 'muted') }}{% endif %}</span>
     </li>
     {% endfor %}
