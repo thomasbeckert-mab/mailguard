@@ -262,6 +262,36 @@ async def change_password(request: Request, user: User = Depends(current_user), 
     return redirect("/profile", "Passwort geändert.")
 
 
+@router.get("/profile/export")
+def export_settings(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from fastapi.responses import Response
+
+    from app.services import settings_io
+
+    stamp = utcnow().strftime("%Y%m%d")
+    return Response(settings_io.dumps(settings_io.export(db, user)), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="mailguard-einstellungen-{stamp}.json"',
+                             "Cache-Control": "no-store"})
+
+
+@router.post("/profile/import", dependencies=write_guard)
+async def import_settings(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db),
+                          settings: Settings = Depends(settings_dep)):
+    from app.services import settings_io
+
+    form = await request.form()
+    upload = form.get("file")
+    if upload is None or not hasattr(upload, "read"):
+        return _profile(request, user, "Bitte eine Exportdatei auswählen.", 400)
+    raw = await upload.read(settings_io.MAX_BYTES + 1)
+    try:
+        report = settings_io.import_data(db, settings, user, raw)
+    except ValidationError as exc:
+        db.rollback()
+        return _profile(request, user, exc.message, 400)
+    return redirect("/profile#h-io", report.message)
+
+
 @router.post("/profile/tokens", dependencies=write_guard)
 async def create_token(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     data = await form_dict(request)

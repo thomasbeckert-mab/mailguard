@@ -257,6 +257,14 @@ The sender IP is taken from the first `Received` header of your own provider; if
 reliably, the IP check is skipped for that mail instead of guessing.
 
 
+### Exporting and importing settings
+
+Under **Profil → Export & Import** (Profile → Export & import) you can download all of your settings as a JSON
+file: lists, shared lists (without members), what you switched off, mailbox options, subscriptions, DNSBLs
+and newsletter and profile options. Passwords, tokens, keys and the Apprise URL are never included. An import
+only adds: existing entries stay, duplicates are skipped, and mailbox options go to your mailboxes with the
+same address (mailboxes are never created). DNSBLs that need a key are imported switched off.
+
 ### Shared lists
 
 Under **Listen & Regeln → Geteilt** (Lists & rules → Shared) you can create a shared black- or whitelist, for
