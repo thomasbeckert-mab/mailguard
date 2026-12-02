@@ -242,6 +242,18 @@ def test_pages_are_not_cached_and_htmx_errors_are_shown(web, data):
     assert "no-store" not in c.get("/static/mailguard.css").headers.get("cache-control", "")
 
 
+def test_globally_disabled_heuristic_shows_how_to_enable(web, data):
+    """DKIM ist standardmäßig global aus. Bisher stand nur „vom Admin aus“ da – auch für den Admin selbst."""
+    c, _ = web
+    as_user(c, "admin", ADMIN_PW)
+    html = c.get("/lists?tab=heuristics").text
+    assert "vom Admin aus" in html and 'href="/admin/lists#heuristic-dkim"' in html
+    assert 'id="heuristic-dkim"' in c.get("/admin/lists").text
+    as_user(c, "alice", "alice-passwort")
+    html = c.get("/lists?tab=heuristics").text
+    assert "nur ein Administrator kann sie einschalten" in html and "/admin/lists" not in html
+
+
 # ------------------------------------------------------------------ Mandantentrennung über URLs
 
 

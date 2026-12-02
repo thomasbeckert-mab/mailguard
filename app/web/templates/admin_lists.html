@@ -63,7 +63,7 @@
 <h2 class="section" id="heuristics">{{ _("Heuristiken (global)") }}</h2>
 <div class="cards">
   {% for h in heuristics %}
-  <article class="card mb-card">
+  <article class="card mb-card" id="heuristic-{{ h.key }}">
     <form method="post" action="/admin/heuristics/{{ h.key }}">{{ csrf() }}
       <h3 style="margin:0 0 6px;font-size:17px">{{ h.title }}</h3>
       <p class="muted" style="margin:0 0 6px">{{ h.description }}</p>

@@ -39,6 +39,9 @@
     <div class="mb-head"><h2 style="margin:0;font-size:17px">{{ h.title }}</h2>
       {% if h.global_on %}{% include "_heur_toggle.html" %}{% else %}{{ pill(_("vom Admin aus"), 'muted') }}{% endif %}</div>
     <p style="margin:0">{{ h.description }}</p>
+    {% if not h.global_on %}
+    <p class="hint" style="margin:0">{% if user.is_admin %}<a href="/admin/lists#heuristic-{{ h.key }}">{{ _("Für alle einschalten (Verwaltung → Listen)") }}</a>{% else %}{{ _("Ist global ausgeschaltet – nur ein Administrator kann sie einschalten.") }}{% endif %}</p>
+    {% endif %}
     <p class="hint" style="margin:0">{{ _("Beispiel:") }} <span class="mono">{{ h.example }}</span></p>
     <p style="margin:0"><strong>{{ h.hits }}</strong> <span class="muted">{{ _("Treffer bei dir") }}</span></p>
   </article>
