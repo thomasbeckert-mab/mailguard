@@ -160,7 +160,7 @@ _T = [
         type="uribl",
         zone="multi.uribl.com",
         return_codes=[
-            {"match": "bit:2", "meaning": "black"},
+            {"match": "bit:2", "meaning": "black", "weight": 5.0},  # bei Live-Daten eindeutig Spam
             {"match": "bit:8", "meaning": "red"},
         ],
         error_codes=["127.0.0.1"],

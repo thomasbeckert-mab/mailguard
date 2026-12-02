@@ -18,7 +18,8 @@ depends_on = None
 TEMPLATE_WEIGHTS = {"spamhaus_zen": 5.0, "spamhaus_dbl": 5.0, "spamhaus_zrd": 2.0, "spamcop": 3.0,
                     "mailspike": 3.0, "barracuda": 4.0, "surbl": 4.0, "uribl": 4.0}
 CODE_WEIGHTS = {"spamhaus_zen": {"127.0.0.10": 2.0, "127.0.0.11": 2.0},
-                "surbl": {"bit:8": 5.0, "bit:16": 5.0}}
+                "surbl": {"bit:8": 5.0, "bit:16": 5.0},
+                "uribl": {"bit:2": 5.0}}
 
 
 def upgrade() -> None:

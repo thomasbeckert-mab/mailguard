@@ -206,6 +206,7 @@ def test_dnsbl_weights_from_template_and_codes_editor(db):
     dnswl = svc.create_from_template(admin, "dnswl", global_=True)
     assert (zen.weight, uribl.weight, dnswl.weight) == (5.0, 4.0, None)
     assert {"match": "127.0.0.10", "meaning": "PBL (ISP)", "weight": 2.0} in zen.return_codes
+    assert {"match": "bit:2", "meaning": "black", "weight": 5.0} in uribl.return_codes  # URIBL black allein reicht
     svc.update(admin, uribl.id, weight="3,5", return_codes=[{"match": "bit:2", "meaning": "black", "weight": "1"}])
     assert uribl.weight == 3.5 and uribl.return_codes == [{"match": "bit:2", "meaning": "black", "weight": 1.0}]
     svc.update(admin, uribl.id, weight="")
@@ -230,8 +231,9 @@ def test_migration_fills_weights_for_existing_dnsbls(tmp_path):
                 (json.dumps(zen_codes),))
     con.execute("INSERT INTO dnsbls (id, name, type, zone, return_codes, error_codes, enabled, template_key, weight, "
                 "query_txt, uri_check, queries, hits, errors, consecutive_errors, paused, blocks_public_resolvers, "
-                "created_at) VALUES (2, 'URIBL', 'uribl', 'multi.uribl.com', '[]', '[]', 1, 'uribl', 1.5, 0, 0, 0, 0, "
-                "0, 0, 0, 1, '2026-12-01 00:00:00')")
+                "created_at) VALUES (2, 'URIBL', 'uribl', 'multi.uribl.com', ?, '[]', 1, 'uribl', 1.5, 0, 0, 0, 0, "
+                "0, 0, 0, 1, '2026-12-01 00:00:00')",
+                (json.dumps([{"match": "bit:2", "meaning": "black"}, {"match": "bit:8", "meaning": "red"}]),))
     con.commit()
     con.close()
     command.upgrade(cfg, "head")
@@ -239,6 +241,7 @@ def test_migration_fills_weights_for_existing_dnsbls(tmp_path):
     rows = {r[0]: (r[1], json.loads(r[2])) for r in con.execute("SELECT id, weight, return_codes FROM dnsbls")}
     assert rows[1][0] == 5.0 and rows[1][1][1] == {"match": "127.0.0.10", "meaning": "PBL (ISP)", "weight": 2.0}
     assert rows[2][0] == 1.5  # eigenes Gewicht bleibt
+    assert rows[2][1] == [{"match": "bit:2", "meaning": "black", "weight": 5.0}, {"match": "bit:8", "meaning": "red"}]
     con.close()
 
 
