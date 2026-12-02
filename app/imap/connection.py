@@ -220,6 +220,12 @@ class ImapConnection:
             pass
         return True
 
+    def message_count(self, folder: str) -> int:
+        """Anzahl Mails per STATUS – ohne den Ordner auszuwählen (die Auswahl bleibt, wie sie ist)."""
+        res = self._call(self.client.folder_status, folder, [b"MESSAGES"])
+        val = res.get(b"MESSAGES", res.get("MESSAGES", 0)) if res else 0
+        return int(val or 0)
+
     # ------------------------------------------------------------------ Ordner und Nachrichten
 
     def select(self, folder: str, readonly: bool = False) -> SelectInfo:

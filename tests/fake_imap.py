@@ -146,6 +146,13 @@ class FakeClient:
     def subscribe_folder(self, name):
         pass
 
+    def folder_status(self, name, what=None):
+        self._need_auth()
+        self.s.commands.append(f"STATUS {name}")
+        if name not in self.s.folders:
+            raise IMAPClientError(f"status failed: {name} does not exist")
+        return {b"MESSAGES": len(self.s.folders[name].messages)}
+
     def select_folder(self, name, readonly=False):
         self._need_auth()
         if name not in self.s.folders:

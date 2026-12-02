@@ -137,6 +137,14 @@ class MailboxProcessor:
                  result.moved, " (Dry-Run)" if dry else "")
         return result
 
+    async def learn_control(self, imap: AsyncImap, mailbox: Mailbox) -> list[int]:
+        """Nur die Steuerordner auswerten (zwischendurch aus dem IDLE-Wächter). Liefert neue Blacklist-Einträge."""
+        user = self.db.get(User, mailbox.owner_id)
+        if user is None or not user.is_active or not mailbox.control_folders or self.is_dry_run(mailbox):
+            return []
+        ctrl = await self._learn("Steuerordner", mailbox, process_control_folders(self.db, imap, mailbox, user))
+        return list(ctrl.new_black_rule_ids) if ctrl is not None else []
+
     async def _learn(self, what: str, mailbox: Mailbox, coro) -> Any:
         """Lernschritt ausführen; Fehler werden protokolliert und stoppen den Lauf nicht."""
         try:

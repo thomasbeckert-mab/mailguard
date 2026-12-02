@@ -136,6 +136,34 @@ async def test_control_blacklist_applies_retroactively_to_inbox(env, db):
     assert len(srv.folders["Spam"].messages) == 2  # die Mail aus dem Steuerordner und die alte Werbung
 
 
+async def test_idle_watcher_learns_control_folder_without_poll(env, db, monkeypatch):
+    """Mit IDLE wird der Blacklist-Ordner nach CONTROL_CHECK Sekunden ausgewertet, nicht erst beim Intervallabruf."""
+    import app.jobs.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod, "CONTROL_CHECK", 0.2)
+    mb, srv = env.mailbox(use_idle=True)
+    old_uid = srv.add("INBOX", mail("newsletter@promo-mailer.top", "Alte Werbung"))
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)  # Steuerordner anlegen, Startpunkt setzen
+    await runner.sync_watchers()
+    for _ in range(100):
+        if runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    assert runner.watchers[mb.id].active
+    srv.add("mailguard/Blacklist", mail("newsletter@promo-mailer.top", "Exklusiv für Sie"))
+    for _ in range(200):
+        if not srv.folders["mailguard/Blacklist"].messages and old_uid not in srv.folders["INBOX"].messages:
+            break
+        await asyncio.sleep(0.02)
+    assert not srv.folders["mailguard/Blacklist"].messages
+    assert old_uid not in srv.folders["INBOX"].messages  # rückwirkender Lauf über dieselbe Verbindung
+    assert len(srv.folders["Spam"].messages) == 2 and srv.max_active == 1
+    assert {r.value for r in rules(db, source="control")} == {"newsletter@promo-mailer.top"}
+    assert any(c.startswith("STATUS mailguard/Blacklist") for c in srv.commands)
+    await runner.shutdown()
+
+
 async def test_control_domain_mode(env, db):
     mb, srv = env.mailbox(control_mode="domain")
     runner = env.runner()

@@ -19,6 +19,7 @@ from app.db.base import session_factory
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned
 from app.imap.connection import ImapError
+from app.imap.folders import control_folder_names
 from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable
 from app.providers.oauth import OAuthError
 from app.services.cleanup import CleanupResult, CleanupService
@@ -32,6 +33,7 @@ MAX_PARALLEL_MAILBOXES = 4
 IDLE_CYCLE = 300  # Sekunden je IDLE-Runde (RFC 2177: spätestens alle 29 Min. erneuern)
 IDLE_RECONNECT = 25 * 60  # danach neu verbinden (frische Tokens, Server-Timeouts)
 IDLE_RETRY = 60
+CONTROL_CHECK = 30  # Sekunden: so oft schaut der IDLE-Wächter per STATUS in die Steuerordner
 RETRO_RULE_DAYS = 30  # neue Blacklist-Einträge rückwirkend auf so viele Tage anwenden
 
 
@@ -105,6 +107,36 @@ class IdleWatcher:
                 if isinstance(exc, ImapError) and exc.kind in ("network", "auth", "throttle"):
                     raise
 
+    async def _control_folders(self, db: Session, imap: AsyncImap, mb: Mailbox) -> tuple[str, ...]:
+        """Steuerordner dieses Postfachs (leer, wenn ausgeschaltet oder im Dry-Run – dann gibt es nichts zu tun)."""
+        if not mb.control_folders or self.runner.processor(db).is_dry_run(mb):
+            return ()
+        delim = "/"
+        for f in await imap.list_folders():
+            if f.delimiter:
+                delim = f.delimiter
+                break
+        return control_folder_names(mb.control_prefix, delim)
+
+    async def _check_control(self, db: Session, mb: Mailbox, imap: AsyncImap, folders: tuple[str, ...]) -> None:
+        """Liegt etwas in einem Steuerordner, gleich lernen – nicht erst beim nächsten Intervallabruf."""
+        pending = False
+        for name in folders:
+            try:
+                if await imap.message_count(name) > 0:
+                    pending = True
+                    break
+            except ImapError as exc:
+                if exc.kind in ("network", "auth", "throttle"):
+                    raise
+                # Ordner fehlt (noch) – legt der nächste volle Lauf an
+        if not pending:
+            return
+        new_ids = await self.runner.processor(db).learn_control(imap, mb)
+        db.commit()
+        if new_ids:
+            self.runner._spawn_retro_rules(db, mb.owner_id, new_ids, None)
+
     async def _loop(self) -> None:
         r = self.runner
         while not self.stopped:
@@ -120,11 +152,15 @@ class IdleWatcher:
                         break
                     self.active = True
                     await r.processor(db).run(imap, mb, folders=["INBOX"])
+                    control = await self._control_folders(db, imap, mb)
                     deadline = time.monotonic() + IDLE_RECONNECT
                     while not self.stopped and time.monotonic() < deadline:
                         await self._drain(db, mb, imap)
+                        if control:
+                            await self._check_control(db, mb, imap, control)
                         await imap.select("INBOX")
-                        event = await asyncio.to_thread(self._idle_once, imap.conn, IDLE_CYCLE)
+                        cycle = CONTROL_CHECK if control else IDLE_CYCLE
+                        event = await asyncio.to_thread(self._idle_once, imap.conn, cycle)
                         await self._drain(db, mb, imap)
                         if event == "exists":
                             await r.processor(db).run(imap, mb, folders=["INBOX"])
