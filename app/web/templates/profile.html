@@ -79,11 +79,11 @@
 <section class="card card-pad" style="margin-top:20px" aria-labelledby="h-io">
   <h2 id="h-io" style="margin-top:0;font-size:18px">{{ _("Export & Import") }}</h2>
   <p class="muted">{{ _("Alle deine Einstellungen als JSON-Datei: Listen, geteilte Listen, Abschaltungen, Postfach-Optionen, Abos, DNSBLs, Newsletter- und Profil-Optionen – ohne Passwörter, Tokens oder Schlüssel. Der Import ergänzt nur und überträgt Postfach-Optionen auf Postfächer mit gleicher Adresse.") }}</p>
-  <div class="gap">
+  <div class="gap" style="align-items:center">
     <a class="btn" href="/profile/export">{{ _("Einstellungen exportieren") }}</a>
-    <form method="post" action="/profile/import" enctype="multipart/form-data" class="gap">{{ csrf() }}
+    <form method="post" action="/profile/import" enctype="multipart/form-data" class="gap" style="align-items:center;margin:0">{{ csrf() }}
       <label for="io-file" class="sr-only">{{ _("Exportdatei") }}</label>
-      <input id="io-file" type="file" name="file" accept="application/json,.json" required>
+      <input id="io-file" type="file" name="file" accept="application/json,.json" required style="width:auto">
       <button class="btn btn-primary" type="submit">{{ _("Importieren") }}</button>
     </form>
   </div>
