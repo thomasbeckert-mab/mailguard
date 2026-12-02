@@ -57,14 +57,34 @@ class AsyncImap:
             return attr
 
         async def call(*args, **kwargs):
-            async with self._lock:
-                return await asyncio.to_thread(attr, *args, **kwargs)
+            return await self._run(lambda: attr(*args, **kwargs))
 
         return call
 
     async def capabilities(self) -> set[str]:
-        async with self._lock:
-            return await asyncio.to_thread(lambda: self.conn.capabilities)
+        return await self._run(lambda: self.conn.capabilities)
+
+    async def _run(self, fn: Callable[[], Any]) -> Any:
+        """Führt fn im Worker-Thread aus und hält die Sperre, bis der Thread wirklich fertig ist.
+
+        Wird der Aufrufer abgebrochen (z. B. wait_for-Timeout beim Mailtext für URIBL), läuft der
+        Thread weiter und liest noch von der Verbindung. Die Sperre darf erst danach frei werden,
+        sonst schickt der nächste Befehl (z. B. SELECT) parallel und das Protokoll gerät durcheinander.
+        """
+        await self._lock.acquire()
+        try:
+            fut = asyncio.get_running_loop().run_in_executor(None, fn)
+        except BaseException:
+            self._lock.release()
+            raise
+
+        def _done(f: asyncio.Future) -> None:
+            self._lock.release()
+            if not f.cancelled():
+                f.exception()  # abgeholt, damit kein "exception was never retrieved" erscheint
+
+        fut.add_done_callback(_done)
+        return await asyncio.shield(fut)
 
 
 class MailboxConnector:

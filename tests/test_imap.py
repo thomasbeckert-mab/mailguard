@@ -16,7 +16,7 @@ from app.db.models import Mailbox
 from app.events.bus import MAILBOX_ERROR, MAILBOX_REAUTH, bus
 from app.imap.connection import ImapConnection, ImapError, classify_error
 from app.imap.folders import FolderInfo, control_folder_names, detect_special, normalize_folders
-from app.imap.manager import MailboxConnector, MailboxUnavailable, backoff_seconds
+from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable, backoff_seconds
 from app.providers.oauth import (
     DeviceCode,
     GoogleOAuth,
@@ -554,3 +554,26 @@ def test_credentials_never_plaintext_in_db(db, users):
     db.flush()
     raw = db.connection().exec_driver_sql("SELECT credentials_enc FROM mailboxes").scalar()
     assert "SuperGeheim123" not in raw and json.dumps("SuperGeheim123") not in raw
+
+
+async def test_async_imap_keeps_lock_until_cancelled_thread_finishes():
+    """Ein abgebrochener Aufruf (wait_for-Timeout) darf die Verbindung nicht für den nächsten Befehl freigeben,
+    solange sein Thread noch läuft – sonst laufen zwei IMAP-Befehle gleichzeitig (SELECT => unexpected response)."""
+    events: list[str] = []
+
+    class SlowConn:
+        def fetch_text(self, uid):
+            events.append("fetch start")
+            time.sleep(0.3)
+            events.append("fetch end")
+            return b"body"
+
+        def select(self, folder):
+            events.append("select")
+            return folder
+
+    imap = AsyncImap(SlowConn())  # type: ignore[arg-type]
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(imap.fetch_text(1), timeout=0.05)
+    assert await imap.select("INBOX") == "INBOX"
+    assert events == ["fetch start", "fetch end", "select"]
