@@ -217,6 +217,7 @@ def load_plugins() -> None:
         header,
         lookalike,
         regex,
+        reply_to,
         subject,
         wildcard,
     )
