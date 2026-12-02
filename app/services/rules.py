@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
@@ -18,6 +19,7 @@ from app.db.models import (
     RuleOverride,
     User,
 )
+from app.db.base import utcnow
 from app.db.scoping import get_editable, get_visible
 from app.events.bus import RULE_CHANGED, bus
 from app.lists.validation import InvalidValue, normalize_rule
@@ -33,10 +35,26 @@ LIST_NAMES = {
 }
 
 
+UNUSED_DAYS = 180  # „ungenutzt“: kein Treffer seit so vielen Tagen (und mindestens so alt)
+EXPIRY_CHOICES = (7, 30, 90, 365)
+_KEEP = object()
+
+
+def expiry_from_days(days) -> datetime | None:
+    """„30“ -> jetzt + 30 Tage; leer/0 -> unbefristet."""
+    try:
+        n = int(days) if days not in (None, "") else 0
+    except (TypeError, ValueError):
+        raise ValidationError("Ungültige Gültigkeitsdauer.", "days") from None
+    if n < 0 or n > 3650:
+        raise ValidationError("Gültigkeit zwischen 1 und 3650 Tagen – oder unbefristet.", "days")
+    return utcnow() + timedelta(days=n) if n else None
+
+
 @dataclass
 class RuleFilter:
     kind: str | None = None
-    source: str | None = None  # manual|sent|control|suggestion|import|global
+    source: str | None = None  # manual|sent|control|suggestion|import|global|unused|expired
     search: str | None = None
     include_global: bool = True
     limit: int = 500
@@ -141,8 +159,12 @@ class RuleService:
 
     def update_rule(self, actor: User, rule_id: int, *, value: str | None = None, type_: str | None = None,
                     comment: str | None = None, mailbox_ids: list[int] | None = None,
-                    header_name: str | None = None, match_mode: str | None = None) -> Rule:
+                    header_name: str | None = None, match_mode: str | None = None,
+                    expires_at: Any = _KEEP) -> Rule:
+        """``expires_at``: weglassen = unverändert, None = unbefristet, Datum = bis dahin."""
         rule = get_editable(self.db, Rule, rule_id, actor)
+        if expires_at is not _KEEP:
+            rule.expires_at = expires_at
         if value is not None or type_ is not None:
             try:
                 norm = normalize_rule(type_ or rule.type, value if value is not None else rule.value,
@@ -182,8 +204,13 @@ class RuleService:
         q = select(Rule).where(*cond)
         if f.kind:
             q = q.where(Rule.kind == _check_kind(f.kind))
+        now = utcnow()
         if f.source == "global":
             q = q.where(Rule.owner_id.is_(None))
+        elif f.source == "expired":
+            q = q.where(Rule.owner_id == actor.id, Rule.expires_at.is_not(None), Rule.expires_at <= now)
+        elif f.source == "unused":
+            q = q.where(*self._unused_cond(actor, now))
         elif f.source:
             q = q.where(Rule.owner_id == actor.id, Rule.source == f.source)
         if f.search:
@@ -194,6 +221,38 @@ class RuleService:
             q.order_by(Rule.owner_id.is_(None), Rule.created_at.desc()).limit(f.limit).offset(f.offset)
         )
         return list(rows), total
+
+    def _unused_cond(self, actor: User, now: datetime) -> list:
+        cutoff = now - timedelta(days=UNUSED_DAYS)
+        return [Rule.owner_id == actor.id, Rule.source != "sent",  # aus Gesendet gelernte Kontakte bleiben
+                Rule.created_at < cutoff, or_(Rule.last_hit_at.is_(None), Rule.last_hit_at < cutoff),
+                or_(Rule.expires_at.is_(None), Rule.expires_at > now)]
+
+    def cleanup_counts(self, actor: User, kind: str) -> dict[str, int]:
+        now = utcnow()
+        base = select(func.count(Rule.id)).where(Rule.kind == _check_kind(kind))
+        return {
+            "unused": self.db.scalar(base.where(*self._unused_cond(actor, now))) or 0,
+            "expired": self.db.scalar(base.where(Rule.owner_id == actor.id, Rule.expires_at.is_not(None),
+                                                 Rule.expires_at <= now)) or 0,
+        }
+
+    def cleanup(self, actor: User, kind: str, what: str) -> int:
+        """Ungenutzte bzw. abgelaufene eigene Einträge einer Liste löschen. Liefert die Anzahl."""
+        now = utcnow()
+        if what == "unused":
+            cond = self._unused_cond(actor, now)
+        elif what == "expired":
+            cond = [Rule.owner_id == actor.id, Rule.expires_at.is_not(None), Rule.expires_at <= now]
+        else:
+            raise ValidationError("Unbekannte Auswahl.")
+        rows = list(self.db.scalars(select(Rule).where(Rule.kind == _check_kind(kind), *cond)))
+        for r in rows:
+            self.db.delete(r)
+        self.db.flush()
+        if rows:
+            bus.publish(RULE_CHANGED, owner_id=actor.id, cleanup=what, count=len(rows))
+        return len(rows)
 
     def counts(self, actor: User) -> dict[str, int]:
         rows = self.db.execute(

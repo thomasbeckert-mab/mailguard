@@ -113,6 +113,14 @@ def f_day(dt: datetime | None) -> str:
     return f_relative(dt)
 
 
+def f_date(dt: datetime | None) -> str:
+    """Kalenderdatum in Ortszeit, z. B. '12.01.2027' (auch für künftige Daten wie Ablauf)."""
+    if dt is None:
+        return "–"
+    loc = _local(dt)
+    return f"{loc:%d.%m.%Y}" if loc else "–"
+
+
 def f_number(n: int | float | None) -> str:
     if n is None:
         return "–"
@@ -132,7 +140,7 @@ def f_pts(v: float | None) -> str:
 templates.env.filters.update(
     num=f_num,
     pts=f_pts,
-    datetime=f_datetime, time=f_time, relative=f_relative, day=f_day, number=f_number,
+    datetime=f_datetime, time=f_time, relative=f_relative, day=f_day, date=f_date, number=f_number,
     provider=lambda p: PROVIDER_LABELS.get(p, p), provider_initial=lambda p: PROVIDER_INITIAL.get(p, "@"),
     auth=lambda a: AUTH_LABELS.get(a, a), source=lambda s: SOURCE_LABELS.get(s, s),
     action=lambda a: ACTION_LABELS.get(a, a), action_pill=lambda a: ACTION_PILL.get(a, "muted"),

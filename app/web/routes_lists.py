@@ -13,9 +13,10 @@ from app.lists.validation import RULE_TYPE_LABELS
 from app.rules.base import HEURISTICS, load_plugins
 from app.services.errors import ValidationError
 from app.services.listio import export_lists, import_file
-from app.services.rules import RuleFilter, RuleService
+from app.services.rules import EXPIRY_CHOICES, UNUSED_DAYS, RuleFilter, RuleService, expiry_from_days
 from app.web.deps import current_user, get_db, settings_dep
 from app.web.helpers import back, form_dict, int_or_none, write_guard
+from app.db.base import utcnow
 from app.jobs.runner import RETRO_RULE_DAYS
 from app.web.templating import is_htmx, redirect, render
 
@@ -23,7 +24,8 @@ router = APIRouter(prefix="/lists")
 load_plugins()
 
 SOURCES = [("", "Alle"), ("manual", "Manuell"), ("sent", "Gesendet"), ("control", "Steuerordner"),
-           ("suggestion", "Vorschlag"), ("import", "Import"), ("global", "Global"), ("subscriptions", "Abos")]
+           ("suggestion", "Vorschlag"), ("import", "Import"), ("global", "Global"), ("subscriptions", "Abos"),
+           ("unused", "Ungenutzt"), ("expired", "Abgelaufen")]
 
 
 def heuristic_cards(db: Session, user: User) -> list[dict]:
@@ -48,16 +50,19 @@ def page_context(db: Session, user: User, tab: str, source: str, q: str, kind: s
     ctx: dict = {"tab": tab, "source": source, "q": q, "counts": counts, "sources": SOURCES, "retro_days": RETRO_RULE_DAYS,
                  "types": RULE_TYPE_LABELS, "rows": [], "subs": [], "total": 0,
                  "mailboxes": list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))),
-                 "overrides": svc.overrides(user, "rule"), "sub_off": svc.overrides(user, "subscription")}
+                 "overrides": svc.overrides(user, "rule"), "sub_off": svc.overrides(user, "subscription"),
+                 "expiry_choices": EXPIRY_CHOICES, "unused_days": UNUSED_DAYS, "now": utcnow(), "cleanup": {}}
     subs = [s for s in db.scalars(visible(Subscription, user).where(Subscription.enabled.is_(True)))]
     ctx["sub_counts"] = {k: sum(1 for s in subs if s.kind == k) for k in ("white", "black")}
     if tab == "heuristics":
         ctx["heuristics"] = heuristic_cards(db, user)
         return ctx
+    if tab in ("white", "black"):
+        ctx["cleanup"] = svc.cleanup_counts(user, tab)
     if source != "subscriptions":
         rows, total = svc.list_rules(user, RuleFilter(kind=tab, source=source or None, search=q or None))
         ctx["rows"], ctx["total"] = rows, total
-    if source in ("", "subscriptions") and not q:
+    if source in ("", "subscriptions") and not q:  # bei „Ungenutzt“/„Abgelaufen“ keine Abos
         ctx["subs"] = [s for s in subs if s.kind == tab]
     return ctx
 
@@ -77,7 +82,8 @@ async def add_rule(request: Request, user: User = Depends(current_user), db: Ses
     mb = int_or_none(data.get("mailbox_id"))
     try:
         rule = RuleService(db).add_rule(user, kind, data.get("type") or None, data.get("value", ""),
-                                        comment=data.get("comment"), mailbox_ids=[mb] if mb else None)
+                                        comment=data.get("comment"), mailbox_ids=[mb] if mb else None,
+                                        expires_at=expiry_from_days(data.get("days")))
     except ValidationError as exc:
         ctx = page_context(db, user, kind if kind in ("white", "black") else "black", "", "")
         return render(request, "lists.html", status_code=400, active_nav="lists", **ctx, error=exc.message, form=data)
@@ -135,7 +141,8 @@ async def edit_rule(rule_id: int, request: Request, user: User = Depends(current
         svc.update_rule(user, rule_id, value=data.get("value"), type_=data.get("type"), comment=data.get("comment", ""),
                         mailbox_ids=[mb] if mb else ([] if rule.owner_id else None),
                         match_mode=data.get("match_mode") or None,
-                        header_name="" if is_header else None)  # "Name: Wert" steht im Feld
+                        header_name="" if is_header else None,  # "Name: Wert" steht im Feld
+                        **_expiry_change(data.get("expiry")))
     except ValidationError as exc:
         db.rollback()
         rule = svc.get_rule(user, rule_id)
@@ -144,6 +151,27 @@ async def edit_rule(rule_id: int, request: Request, user: User = Depends(current
                       mailboxes=list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))))
     tab = rule.kind
     return redirect(f"/lists?tab={tab}" if rule.owner_id else "/admin/lists", "Eintrag gespeichert.")
+
+
+def _expiry_change(choice: str | None) -> dict:
+    """Auswahl im Bearbeiten-Formular: leer = unverändert, "none" = unbefristet, Zahl = ab jetzt so viele Tage."""
+    if not choice:
+        return {}
+    if choice == "none":
+        return {"expires_at": None}
+    return {"expires_at": expiry_from_days(choice)}
+
+
+@router.post("/cleanup", dependencies=write_guard)
+async def cleanup(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    kind, what = data.get("kind", "black"), data.get("what", "")
+    try:
+        n = RuleService(db).cleanup(user, kind, what)
+    except ValidationError as exc:
+        return redirect(f"/lists?tab={kind}", exc.message, "err")
+    label = "ungenutzte" if what == "unused" else "abgelaufene"
+    return redirect(f"/lists?tab={kind}", f"{n} {label} Einträge gelöscht." if n else f"Keine {label}n Einträge.")
 
 
 @router.post("/override", dependencies=write_guard)

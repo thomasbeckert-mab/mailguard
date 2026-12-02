@@ -159,6 +159,8 @@ def build_ruleset(db: Session, user: User) -> RuleSet:
         or_(Rule.expires_at.is_(None), Rule.expires_at > now),
     )
     for rule in db.scalars(q):
+        if rule.expires_at is not None and (rs.valid_until is None or rule.expires_at < rs.valid_until):
+            rs.valid_until = rule.expires_at
         if rule.owner_id is None:
             if str(rule.id) in ov.get("rule", set()):
                 continue
@@ -226,6 +228,8 @@ class RuleSetCache:
     def get(self, db: Session, user: User) -> RuleSet:
         with self._lock:
             rs = self._data.get(user.id)
+        if rs is not None and rs.valid_until is not None and utcnow() >= rs.valid_until:
+            rs = None  # ein befristeter Eintrag ist abgelaufen – ohne ihn neu bauen
         if rs is None:
             rs = build_ruleset(db, user)
             with self._lock:

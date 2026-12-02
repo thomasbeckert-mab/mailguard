@@ -18,6 +18,7 @@ austauschbare Strategie:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Protocol
 
 from app.rules.authresults import summary_for
@@ -117,6 +118,7 @@ class RuleSet:
     dnsbls: list[DnsblDef] = field(default_factory=list)
     disabled_refs: frozenset[str] = frozenset()  # z. B. "sub_entry:3:tempmail.com"
     brands: list = field(default_factory=list)  # BrandDef
+    valid_until: datetime | None = None  # nächster Ablauf eines befristeten Eintrags – danach neu bauen
 
     def add_group(self, layer: int, group: EntryGroup) -> None:
         self.groups.setdefault(layer, []).append(group.finalize())

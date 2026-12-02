@@ -28,6 +28,13 @@
         {% for mb in mailboxes %}<option value="{{ mb.id }}" {% if rule.mailbox_ids and mb.id in rule.mailbox_ids %}selected{% endif %}>{{ mb.email }}</option>{% endfor %}</select></div>
     {% endif %}
     <div class="field"><label for="e-comment">{{ _("Kommentar") }}</label><input id="e-comment" name="comment" value="{{ rule.comment or '' }}"></div>
+    <div class="field"><label for="e-expiry">{{ _("Gültig") }}</label>
+      <select id="e-expiry" name="expiry">
+        <option value="">{% if rule.expires_at %}{{ _("unverändert – bis %(d)s", d=rule.expires_at|date) }}{% else %}{{ _("unverändert – unbefristet") }}{% endif %}</option>
+        {% if rule.expires_at %}<option value="none">{{ _("unbefristet") }}</option>{% endif %}
+        {% for d in (7, 30, 90, 365) %}<option value="{{ d }}">{{ _("ab heute %(d)s Tage", d=d) if d < 365 else _("ab heute 1 Jahr") }}</option>{% endfor %}
+      </select>
+      <p class="hint">{{ _("Nach Ablauf greift der Eintrag nicht mehr; er bleibt sichtbar, bis du ihn löschst oder verlängerst.") }}</p></div>
     <button class="btn btn-primary" type="submit">{{ _("Speichern") }}</button>
   </form>
 </section>

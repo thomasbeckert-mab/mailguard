@@ -20,7 +20,7 @@ from app.db.scoping import NotFound
 from app.services import audit, logs, stats, undo
 from app.services.api_tokens import ApiTokenService
 from app.services.mailboxes import MailboxService
-from app.services.rules import RuleFilter, RuleService
+from app.services.rules import RuleFilter, RuleService, expiry_from_days
 from app.services.suggestions import SuggestionService
 from app.services.users import UserService
 from app.web.deps import get_db, settings_dep
@@ -144,6 +144,7 @@ class RuleIn(BaseModel):
     comment: str | None = Field(None, max_length=500)
     mailbox_ids: list[int] | None = Field(None, description="Nur für diese eigenen Postfächer; leer = alle")
     retro: bool = Field(False, description="Blacklist: vorhandene Mails der letzten Tage rückwirkend prüfen")
+    expires_days: int | None = Field(None, ge=1, le=3650, description="Befristet: greift nur so viele Tage")
 
 
 class RulePatch(BaseModel):
@@ -151,6 +152,7 @@ class RulePatch(BaseModel):
     value: str | None = Field(None, min_length=1, max_length=1000)
     comment: str | None = Field(None, max_length=500)
     mailbox_ids: list[int] | None = None
+    expires_days: int | None = Field(None, ge=0, le=3650, description="Ab jetzt so viele Tage gültig; 0 = unbefristet")
 
 
 class SuggestionOut(Out):
@@ -274,7 +276,8 @@ async def run_all(request: Request, user: User = Depends(write_user)):
 
 @router.get("/rules", response_model=RulePage, summary="Eigene und globale Listeneinträge")
 def list_rules(kind: Literal["white", "black"] | None = None,
-               source: str | None = Query(None, description="manual, sent, control, suggestion, import oder global"),
+               source: str | None = Query(None, description="manual, sent, control, suggestion, import, global, "
+                                                 "unused (ohne Treffer seit 180 Tagen) oder expired"),
                q: str | None = Query(None, description="Suche in Wert und Kommentar"),
                limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
                user: User = Depends(api_user), db: Session = Depends(get_db)):
@@ -295,7 +298,7 @@ def list_rules(kind: Literal["white", "black"] | None = None,
 async def add_rule(body: RuleIn, request: Request, user: User = Depends(write_user), db: Session = Depends(get_db)):
     rule = RuleService(db).add_rule(user, body.kind, body.type, body.value, comment=body.comment,
                                     mailbox_ids=body.mailbox_ids or None, header_name=body.header_name,
-                                    match_mode=body.match_mode)
+                                    match_mode=body.match_mode, expires_at=expiry_from_days(body.expires_days))
     if body.kind == "black" and body.retro:
         db.commit()  # der Hintergrundlauf muss den neuen Eintrag sehen
         request.app.state.runner.retro_rule_now(user, rule.id, rule.mailbox_ids or None)
@@ -308,15 +311,19 @@ def patch_rule(rule_id: int, body: RulePatch, user: User = Depends(write_user), 
     svc = RuleService(db)
     rule = svc.get_rule(user, rule_id)
     if rule.owner_id is None:
-        if body.value is not None or body.comment is not None or body.mailbox_ids is not None:
+        if body.value is not None or body.comment is not None or body.mailbox_ids is not None \
+                or body.expires_days is not None:
             raise HTTPException(status_code=403, detail="Globale Einträge pflegt der Admin – hier nur an/aus für dich.")
         if body.enabled is not None:
             svc.set_override(user, "rule", rule.id, not body.enabled)
         out = _rule(rule)
         out.enabled = str(rule.id) not in svc.overrides(user, "rule")
         return out
-    if body.value is not None or body.comment is not None or body.mailbox_ids is not None:
-        rule = svc.update_rule(user, rule_id, value=body.value, comment=body.comment, mailbox_ids=body.mailbox_ids)
+    if body.value is not None or body.comment is not None or body.mailbox_ids is not None \
+            or body.expires_days is not None:
+        extra = {} if body.expires_days is None else {"expires_at": expiry_from_days(body.expires_days)}
+        rule = svc.update_rule(user, rule_id, value=body.value, comment=body.comment, mailbox_ids=body.mailbox_ids,
+                               **extra)
     if body.enabled is not None:
         rule = svc.set_enabled(user, rule_id, body.enabled)
     db.flush()

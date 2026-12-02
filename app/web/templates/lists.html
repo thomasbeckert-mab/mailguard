@@ -63,9 +63,12 @@
       <select id="r-mb" name="mailbox_id"><option value="">{{ _("Alle meine Postfächer") }}</option>
         {% for mb in mailboxes %}<option value="{{ mb.id }}">{{ mb.email }}</option>{% endfor %}</select></div>
     <div class="field"><label for="r-comment">{{ _("Kommentar") }}</label><input id="r-comment" name="comment" placeholder="{{ _('optional') }}" value="{{ form.get('comment', '') }}"></div>
+    <div class="field"><label for="r-days">{{ _("Gültig") }}</label>
+      <select id="r-days" name="days"><option value="">{{ _("unbefristet") }}</option>
+        {% for d in expiry_choices %}<option value="{{ d }}" {% if form.get('days') == d|string %}selected{% endif %}>{{ _("%(d)s Tage", d=d) if d < 365 else _("1 Jahr") }}</option>{% endfor %}</select></div>
     <button class="btn btn-primary" type="submit">{{ _("Hinzufügen") }}</button>
     {% if tab == 'black' %}
-    <label class="check" style="flex-basis:100%"><input type="checkbox" name="retro" value="1" {% if not form or form.get('retro') %}checked{% endif %}>
+    <label class="check" style="grid-column:1 / -1"><input type="checkbox" name="retro" value="1" {% if not form or form.get('retro') %}checked{% endif %}>
       <span>{{ _("Auch vorhandene Mails der letzten %(days)s Tage prüfen", days=retro_days) }}<span class="hint block">{{ _("Verschiebt im Posteingang nur Mails, auf die genau dieser Eintrag zutrifft. Die Whitelist hat weiter Vorrang.") }}</span></span></label>
     {% endif %}
   </form>
@@ -80,6 +83,20 @@
   <div class="chips">{% for key, label in sources %}<a class="chip" href="/lists?tab={{ tab }}&amp;source={{ key }}" {% if source == key %}aria-current="true"{% endif %}>{{ _(label) }}</a>{% endfor %}</div>
 </form>
 
+{% if cleanup.get('unused') or cleanup.get('expired') %}
+<div class="alert alert-warn gap" role="status" style="align-items:center">
+  <span style="flex:1">{% if cleanup.unused %}{{ (_("1 Eintrag ohne Treffer seit %(d)s Tagen.", d=unused_days) if cleanup.unused == 1 else _("%(n)s Einträge ohne Treffer seit %(d)s Tagen.", n=cleanup.unused, d=unused_days)) }} {% endif %}{% if cleanup.expired %}{{ (_("1 abgelaufener Eintrag.") if cleanup.expired == 1 else _("%(n)s abgelaufene Einträge.", n=cleanup.expired)) }}{% endif %}</span>
+  {% if source in ('unused', 'expired') %}
+    <form method="post" action="/lists/cleanup" class="inline" onsubmit="return confirm('{{ _("Alle angezeigten Einträge löschen?") }}')">{{ csrf() }}
+      <input type="hidden" name="kind" value="{{ tab }}"><input type="hidden" name="what" value="{{ source }}">
+      <button class="btn btn-sm btn-danger" type="submit">{{ _("Alle %(n)s löschen", n=cleanup[source]) }}</button></form>
+  {% else %}
+    {% if cleanup.unused %}<a class="btn btn-sm" href="/lists?tab={{ tab }}&amp;source=unused">{{ _("Ungenutzte ansehen") }}</a>{% endif %}
+    {% if cleanup.expired %}<a class="btn btn-sm" href="/lists?tab={{ tab }}&amp;source=expired">{{ _("Abgelaufene ansehen") }}</a>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
 <section class="card">
   {% if rows or subs %}
   <div class="table-wrap"><table class="tbl">
@@ -89,7 +106,7 @@
       {% set is_global = r.owner_id is none %}
       {% set on = (r.enabled and (r.id|string) not in overrides) %}
       <tr>
-        <td><div class="mono">{% if r.type == 'header' %}{{ r.header_name }}: {% endif %}{{ r.value }}</div>{% if r.comment %}<div class="sub">{{ r.comment }}</div>{% elif is_global %}<div class="sub">{{ _("für alle Benutzer") }}</div>{% endif %}</td>
+        <td><div class="mono">{% if r.type == 'header' %}{{ r.header_name }}: {% endif %}{{ r.value }}{% if r.expires_at %} {% if r.expires_at <= now %}{{ pill(_("abgelaufen"), 'err') }}{% else %}{{ pill(_("bis") ~ " " ~ (r.expires_at|date), 'warn') }}{% endif %}{% endif %}</div>{% if r.comment %}<div class="sub">{{ r.comment }}</div>{% elif is_global %}<div class="sub">{{ _("für alle Benutzer") }}</div>{% endif %}</td>
         <td>{{ types.get(r.type, r.type) }}{% if r.match_mode == 'regex' %} · Regex{% endif %}</td>
         <td>{{ pill(r.source|source, 'purple' if is_global else ('info' if r.source in ('control', 'suggestion') else ('ok' if r.source == 'sent' else 'muted'))) }}</td>
         <td class="num">{{ r.hits }}</td>
