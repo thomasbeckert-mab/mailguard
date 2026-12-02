@@ -43,6 +43,8 @@
   <Config Name="MQTT_PASSWORD" Target="MQTT_PASSWORD" Default="" Mode="" Description="MQTT password." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="MQTT_TLS" Target="MQTT_TLS" Default="false|true" Mode="" Description="Connect to the broker with TLS." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="MQTT_PREFIX" Target="MQTT_PREFIX" Default="mailguard" Mode="" Description="Topic prefix for states and availability." Type="Variable" Display="advanced" Required="false" Mask="false">mailguard</Config>
+  <Config Name="METRICS_ENABLED" Target="METRICS_ENABLED" Default="false|true" Mode="" Description="Serve Prometheus metrics at /metrics." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="METRICS_TOKEN" Target="METRICS_TOKEN" Default="" Mode="" Description="Bearer token required for /metrics (recommended)." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
 
   <Config Name="ALLOW_REGISTRATION" Target="ALLOW_REGISTRATION" Default="false|true" Mode="" Description="Allow self-registration of new users." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="ALLOW_USER_SUBSCRIPTIONS" Target="ALLOW_USER_SUBSCRIPTIONS" Default="true|false" Mode="" Description="Users may subscribe to their own external lists and DNSBLs." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>

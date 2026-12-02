@@ -337,6 +337,24 @@ availability to `mailguard/status` (last will). mailguard updates them every min
 each hit or error. It never publishes senders or subjects. Deleted mailboxes disappear from Home Assistant.
 The connection status is shown under **Administration → System**.
 
+### Prometheus
+
+With `METRICS_ENABLED=true` mailguard serves metrics at `/metrics`. If you also set `METRICS_TOKEN`, scrapes
+need that token:
+
+```yaml
+scrape_configs:
+  - job_name: mailguard
+    authorization: { credentials: "<METRICS_TOKEN>" }
+    static_configs: [{ targets: ["unraid:8095"] }]
+```
+
+The metrics cover the whole instance: spam moved by hit type (`mailguard_mails_moved_total{reason=…}`),
+rescued and deleted mails, spam in the last 24 hours, mails waiting for deletion, mailboxes by provider and
+status, `mailguard_mailbox_up` and the last run per mailbox ID, active list entries, subscriptions, global
+DNSBL queries, hits, errors and response times, and the MQTT connection. They contain no senders, subjects,
+addresses or user names.
+
 ---
 
 ## Backup
@@ -385,6 +403,8 @@ finishes running work cleanly (SIGTERM, up to 30 seconds).
 | `MQTT_TLS` | `false` | connect with TLS |
 | `MQTT_PREFIX` | `mailguard` | topic prefix for states and availability |
 | `MQTT_DISCOVERY_PREFIX` | `homeassistant` | Home Assistant discovery prefix |
+| `METRICS_ENABLED` | `false` | serve Prometheus metrics at `/metrics` |
+| `METRICS_TOKEN` | – | require `Authorization: Bearer <token>` for `/metrics` (also turns it on) |
 | `ALLOW_REGISTRATION` | `false` | allow self-registration |
 | `ALLOW_USER_SUBSCRIPTIONS` | `true` | users may create their own subscriptions and DNSBLs |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail via OAuth2 |

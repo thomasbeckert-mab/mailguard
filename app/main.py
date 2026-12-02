@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -20,6 +21,7 @@ from app.jobs.runner import MailboxRunner
 from app.jobs.scheduler import JobScheduler
 from app.logsetup import setup_logging
 from app.rules.loader import install_cache_hooks, ruleset_cache
+from app.services import metrics
 from app.services.errors import ValidationError
 from app.services.notify import Notifier
 from app.services.seed import seed_defaults
@@ -60,6 +62,7 @@ def startup(settings: Settings) -> None:
         seed_defaults(db)
     install_cache_hooks()
     Notifier().install()
+    metrics.counters.install()
     ruleset_cache.invalidate()
 
 
@@ -168,6 +171,21 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
                 SESSION_COOKIE, token, httponly=True, secure=settings.secure_cookies, samesite="lax", path="/"
             )
         return response
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus(request: Request):
+        if not settings.metrics_enabled:
+            return JSONResponse({"detail": "Nicht gefunden"}, status_code=404)
+        if settings.metrics_token:
+            sent = request.headers.get("authorization", "")
+            if not secrets.compare_digest(sent.encode(), f"Bearer {settings.metrics_token}".encode()):
+                return JSONResponse({"detail": "Token fehlt oder falsch"}, status_code=401,
+                                    headers={"WWW-Authenticate": "Bearer"})
+        bridge = getattr(request.app.state, "mqtt", None)
+        with session_scope() as db:
+            body = metrics.render(db, settings, bridge.connected if bridge is not None else None)
+        return PlainTextResponse(body, media_type="text/plain; version=0.0.4; charset=utf-8",
+                                 headers={"Cache-Control": "no-store"})
 
     @app.get("/health", include_in_schema=False)
     def health():

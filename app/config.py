@@ -63,6 +63,9 @@ class Settings:
     mqtt_tls: bool = False
     mqtt_prefix: str = "mailguard"
     mqtt_discovery_prefix: str = "homeassistant"
+    # Prometheus /metrics (aus, solange weder METRICS_ENABLED noch METRICS_TOKEN gesetzt ist)
+    metrics_enabled: bool = False
+    metrics_token: str | None = None
     session_hours: int = 12
     max_failed_logins: int = 5
     lockout_minutes: int = 15
@@ -132,6 +135,8 @@ class Settings:
             mqtt_tls=_bool(e.get("MQTT_TLS"), False),
             mqtt_prefix=(_str(e.get("MQTT_PREFIX")) or "mailguard").strip("/"),
             mqtt_discovery_prefix=(_str(e.get("MQTT_DISCOVERY_PREFIX")) or "homeassistant").strip("/"),
+            metrics_enabled=_bool(e.get("METRICS_ENABLED"), False) or bool(_str(e.get("METRICS_TOKEN"))),
+            metrics_token=_str(e.get("METRICS_TOKEN")),
             # Ohne HTTPS-BASE_URL (z. B. lokal im LAN) kein Secure-Flag, sonst geht Login nicht
             secure_cookies=_bool(e.get("SECURE_COOKIES"), bool(base_url and base_url.startswith("https://"))),
         )
