@@ -32,7 +32,7 @@ personal blacklist › global blacklist and subscriptions › heuristics and DNS
 5. [Lists, subscriptions and DNSBL](#lists-subscriptions-and-dnsbl)
 6. [Unbound as your own resolver](#unbound-as-your-own-resolver)
 7. [Notifications](#notifications)
-8. [REST API](#rest-api)
+8. [REST API](#rest-api) and [Home Assistant (MQTT)](#home-assistant-mqtt)
 9. [Backup](#backup)
 10. [Updates](#updates)
 11. [All settings](#all-settings)
@@ -323,6 +323,20 @@ suggestions, start a check (`/run`) and undo actions. The API accepts only the b
 session. Tokens stop working when they expire, when they are revoked, when the user is deactivated or when an
 admin resets the user's password. The interactive documentation is at `/docs`.
 
+### Home Assistant (MQTT)
+
+Set `MQTT_HOST` (plus `MQTT_USER` and `MQTT_PASSWORD` if your broker needs them, e.g. the Mosquitto add-on)
+and mailguard announces itself through MQTT discovery. No YAML is needed. Every user with mailboxes gets a
+device with "Spam heute" (spam today), "Spam 7 Tage" (spam in 7 days), "Offene Vorschläge" (open
+suggestions) and "Postfach-Problem" (mailbox problem). Every mailbox gets a device with spam today, status,
+"Fehler" (error, with the last error as an attribute), "Neu anmelden nötig" (sign-in expired), last run and
+dry-run.
+
+States are sent as retained JSON to `mailguard/user/<id>/state` and `mailguard/mailbox/<id>/state`, and
+availability to `mailguard/status` (last will). mailguard updates them every minute and a few seconds after
+each hit or error. It never publishes senders or subjects. Deleted mailboxes disappear from Home Assistant.
+The connection status is shown under **Administration → System**.
+
 ---
 
 ## Backup
@@ -365,6 +379,12 @@ finishes running work cleanly (SIGTERM, up to 30 seconds).
 | `DRY_RUN` | `false` | simulate only, globally |
 | `LOG_RETENTION_DAYS` | `90` | log retention |
 | `DIGEST_HOUR` | `7` | hour (local `TZ`) of the daily spam digest; "Not spam" links need `BASE_URL` |
+| `MQTT_HOST` | – | MQTT broker for Home Assistant; empty = off |
+| `MQTT_PORT` | `1883` | broker port (`8883` by default with `MQTT_TLS`) |
+| `MQTT_USER` / `MQTT_PASSWORD` | – | broker login |
+| `MQTT_TLS` | `false` | connect with TLS |
+| `MQTT_PREFIX` | `mailguard` | topic prefix for states and availability |
+| `MQTT_DISCOVERY_PREFIX` | `homeassistant` | Home Assistant discovery prefix |
 | `ALLOW_REGISTRATION` | `false` | allow self-registration |
 | `ALLOW_USER_SUBSCRIPTIONS` | `true` | users may create their own subscriptions and DNSBLs |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail via OAuth2 |

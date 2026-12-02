@@ -70,16 +70,25 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
     async def lifespan(app_: FastAPI):
         scheduler = None
         app_.state.runner = MailboxRunner(settings)
+        app_.state.mqtt = None
         if run_startup:
             setup_logging(settings.log_level)
             startup(settings)
             if os.environ.get("MAILGUARD_DISABLE_SCHEDULER", "").lower() not in ("1", "true", "yes"):
                 scheduler = JobScheduler(settings, app_.state.runner)
                 scheduler.start()
+            if settings.mqtt_host:
+                from app.db.base import session_factory
+                from app.services.mqtt import MqttBridge
+
+                app_.state.mqtt = MqttBridge(settings, session_factory())
+                app_.state.mqtt.start()
             log.info("mailguard %s gestartet", VERSION)
         app_.state.scheduler = scheduler
         yield
         log.info("mailguard wird beendet")
+        if app_.state.mqtt is not None:
+            app_.state.mqtt.stop()
         if scheduler is not None:
             await scheduler.shutdown()
         else:

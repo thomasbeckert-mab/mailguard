@@ -223,4 +223,6 @@ def system(request: Request, admin: User = Depends(admin_user), db: Session = De
            settings: Settings = Depends(settings_dep)):
     sched = getattr(request.app.state, "scheduler", None)
     info = AdminService(db, settings).system_info(admin, sched.jobs() if sched else [])
-    return render(request, "admin_system.html", active_nav="system", info=info)
+    bridge = getattr(request.app.state, "mqtt", None)
+    return render(request, "admin_system.html", active_nav="system", info=info,
+                  mqtt=bridge.status() if bridge is not None else {"enabled": False})

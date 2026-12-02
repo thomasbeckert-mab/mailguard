@@ -55,6 +55,14 @@ class Settings:
     tz: str = "Europe/Berlin"
     digest_hour: int = 7  # tägliche Zusammenfassung um diese Uhrzeit (Ortszeit TZ)
     log_level: str = "INFO"
+    # MQTT mit Home-Assistant-Discovery (aus, solange MQTT_HOST leer ist)
+    mqtt_host: str | None = None
+    mqtt_port: int = 1883
+    mqtt_user: str | None = None
+    mqtt_password: str | None = None
+    mqtt_tls: bool = False
+    mqtt_prefix: str = "mailguard"
+    mqtt_discovery_prefix: str = "homeassistant"
     session_hours: int = 12
     max_failed_logins: int = 5
     lockout_minutes: int = 15
@@ -117,6 +125,13 @@ class Settings:
             tz=_str(e.get("TZ")) or "Europe/Berlin",
             digest_hour=min(23, max(0, _int(e.get("DIGEST_HOUR"), 7))),
             log_level=(_str(e.get("LOG_LEVEL")) or "INFO").upper(),
+            mqtt_host=_str(e.get("MQTT_HOST")),
+            mqtt_port=_int(e.get("MQTT_PORT"), 8883 if _bool(e.get("MQTT_TLS"), False) else 1883),
+            mqtt_user=_str(e.get("MQTT_USER")),
+            mqtt_password=_str(e.get("MQTT_PASSWORD")),
+            mqtt_tls=_bool(e.get("MQTT_TLS"), False),
+            mqtt_prefix=(_str(e.get("MQTT_PREFIX")) or "mailguard").strip("/"),
+            mqtt_discovery_prefix=(_str(e.get("MQTT_DISCOVERY_PREFIX")) or "homeassistant").strip("/"),
             # Ohne HTTPS-BASE_URL (z. B. lokal im LAN) kein Secure-Flag, sonst geht Login nicht
             secure_cookies=_bool(e.get("SECURE_COOKIES"), bool(base_url and base_url.startswith("https://"))),
         )

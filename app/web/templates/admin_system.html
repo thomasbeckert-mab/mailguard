@@ -18,6 +18,19 @@
     </tbody></table>
     {% else %}<p class="empty">{{ _("Der Scheduler läuft nicht (MAILGUARD_DISABLE_SCHEDULER).") }}</p>{% endif %}
   </section>
+  <section class="card" aria-labelledby="h-mqtt">
+    <div class="card-head"><h2 id="h-mqtt">{{ _("MQTT / Home Assistant") }}</h2></div>
+    {% if mqtt.enabled %}
+    <table class="tbl" style="font-size:14px"><tbody>
+      <tr><td>{{ _("Verbindung") }}</td><td>{% if mqtt.connected %}<span class="pill pill-ok">{{ _("verbunden") }}</span>{% else %}<span class="pill pill-err">{{ _("getrennt") }}</span>{% endif %}</td></tr>
+      <tr><td>{{ _("Broker") }}</td><td class="mono">{{ mqtt.broker }}{% if mqtt.tls %} · TLS{% endif %}</td></tr>
+      <tr><td>{{ _("Topics") }}</td><td class="mono">{{ mqtt.prefix }}/… · {{ mqtt.discovery_prefix }}/…</td></tr>
+      <tr><td>{{ _("Sensoren") }}</td><td>{{ mqtt.entities }}</td></tr>
+      <tr><td>{{ _("Zuletzt gesendet") }}</td><td class="nowrap">{{ mqtt.last_publish|datetime if mqtt.last_publish else '–' }}</td></tr>
+      {% if mqtt.last_error %}<tr><td>{{ _("Fehler") }}</td><td>{{ mqtt.last_error }}</td></tr>{% endif %}
+    </tbody></table>
+    {% else %}<p class="empty">{{ _("Aus. Mit MQTT_HOST (und ggf. MQTT_USER, MQTT_PASSWORD) erscheinen Spam-Zahlen und Postfach-Status automatisch in Home Assistant.") }}</p>{% endif %}
+  </section>
   <section class="card" aria-labelledby="h-env">
     <div class="card-head"><h2 id="h-env">{{ _("Variablen") }}</h2></div>
     <table class="tbl" style="font-size:14px"><tbody>
