@@ -30,6 +30,7 @@
   <a class="tab" href="/lists?tab=white" {% if tab == 'white' %}aria-current="page"{% endif %}>{{ _("Whitelist") }} <span class="count">{{ counts.get('white', 0) + sub_counts.white }}</span></a>
   <a class="tab" href="/lists?tab=black" {% if tab == 'black' %}aria-current="page"{% endif %}>{{ _("Blacklist") }} <span class="count">{{ counts.get('black', 0) + sub_counts.black }}</span></a>
   <a class="tab" href="/lists?tab=heuristics" {% if tab == 'heuristics' %}aria-current="page"{% endif %}>{{ _("Heuristiken") }} <span class="count">{{ 4 if not heuristics else heuristics|length }}</span></a>
+  <a class="tab" href="/lists/shared">{{ _("Geteilt") }} <span class="count">{{ shared_count|default(0) }}</span></a>
 </nav>
 
 {% if tab == 'heuristics' %}

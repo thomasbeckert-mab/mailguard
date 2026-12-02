@@ -13,6 +13,7 @@ from app.lists.validation import RULE_TYPE_LABELS
 from app.rules.base import HEURISTICS, load_plugins
 from app.services.errors import ValidationError
 from app.services.listio import export_lists, import_file
+from app.services.shared_lists import SharedListService
 from app.services.rules import EXPIRY_CHOICES, UNUSED_DAYS, RuleFilter, RuleService, expiry_from_days
 from app.web.deps import current_user, get_db, settings_dep
 from app.web.helpers import back, form_dict, int_or_none, write_guard
@@ -51,7 +52,7 @@ def page_context(db: Session, user: User, tab: str, source: str, q: str, kind: s
                  "types": RULE_TYPE_LABELS, "rows": [], "subs": [], "total": 0,
                  "mailboxes": list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))),
                  "overrides": svc.overrides(user, "rule"), "sub_off": svc.overrides(user, "subscription"),
-                 "expiry_choices": EXPIRY_CHOICES, "unused_days": UNUSED_DAYS, "now": utcnow(), "cleanup": {}}
+                 "shared_count": SharedListService(db).count(user), "expiry_choices": EXPIRY_CHOICES, "unused_days": UNUSED_DAYS, "now": utcnow(), "cleanup": {}}
     subs = [s for s in db.scalars(visible(Subscription, user).where(Subscription.enabled.is_(True)))]
     ctx["sub_counts"] = {k: sum(1 for s in subs if s.kind == k) for k in ("white", "black")}
     if tab == "heuristics":
@@ -160,6 +161,82 @@ def _expiry_change(choice: str | None) -> dict:
     if choice == "none":
         return {"expires_at": None}
     return {"expires_at": expiry_from_days(choice)}
+
+
+# ------------------------------------------------------------------ Geteilte Listen
+
+
+@router.get("/shared")
+def shared_page(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return render(request, "lists_shared.html", active_nav="lists", views=SharedListService(db).views(user),
+                  types=RULE_TYPE_LABELS, counts=RuleService(db).counts(user), error=None)
+
+
+def _shared_redirect(list_id: int | None, text: str, kind: str = "ok"):
+    return redirect("/lists/shared" + (f"#list-{list_id}" if list_id else ""), text, kind)
+
+
+@router.post("/shared", dependencies=write_guard)
+async def shared_create(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    try:
+        lst = SharedListService(db).create(user, data.get("name", ""), data.get("kind", "black"))
+    except ValidationError as exc:
+        return _shared_redirect(None, exc.message, "err")
+    return _shared_redirect(lst.id, f"Liste „{lst.name}“ angelegt. Jetzt Mitglieder einladen.")
+
+
+@router.post("/shared/{list_id}/delete", dependencies=write_guard)
+async def shared_delete(list_id: int, request: Request, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    SharedListService(db).delete(user, list_id)
+    return _shared_redirect(None, "Geteilte Liste gelöscht.")
+
+
+@router.post("/shared/{list_id}/members", dependencies=write_guard)
+async def shared_invite(list_id: int, request: Request, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    data = await form_dict(request, checkboxes=("can_edit",))
+    try:
+        other = SharedListService(db).share(user, list_id, data.get("username", ""), data["can_edit"])
+    except ValidationError as exc:
+        return _shared_redirect(list_id, exc.message, "err")
+    return _shared_redirect(list_id, f"Mit {other.username} geteilt" + (" (darf bearbeiten)." if data["can_edit"] else "."))
+
+
+@router.post("/shared/{list_id}/members/{member_id}/remove", dependencies=write_guard)
+async def shared_remove_member(list_id: int, member_id: int, request: Request, user: User = Depends(current_user),
+                               db: Session = Depends(get_db)):
+    SharedListService(db).unshare(user, list_id, member_id)
+    if member_id == user.id:
+        return _shared_redirect(None, "Du hast die Liste verlassen.")
+    return _shared_redirect(list_id, "Mitglied entfernt.")
+
+
+@router.post("/shared/{list_id}/rules", dependencies=write_guard)
+async def shared_add(list_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    try:
+        rule = SharedListService(db).add_entry(user, list_id, data.get("value", ""), data.get("type") or None,
+                                               data.get("comment"))
+    except ValidationError as exc:
+        return _shared_redirect(list_id, exc.message, "err")
+    return _shared_redirect(list_id, f"„{rule.value}“ hinzugefügt – gilt für alle Mitglieder.")
+
+
+@router.post("/shared/{list_id}/rules/{rule_id}/delete", dependencies=write_guard)
+async def shared_remove(list_id: int, rule_id: int, request: Request, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    value = SharedListService(db).remove_entry(user, list_id, rule_id)
+    return _shared_redirect(list_id, f"„{value}“ entfernt.")
+
+
+@router.post("/shared/{list_id}/rules/{rule_id}/toggle", dependencies=write_guard)
+async def shared_toggle(list_id: int, rule_id: int, request: Request, user: User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    data = await form_dict(request)
+    rule = SharedListService(db).toggle_entry(user, list_id, rule_id, data.get("enabled") == "1")
+    return _shared_redirect(list_id, f"„{rule.value}“ {'eingeschaltet' if rule.enabled else 'ausgeschaltet'}.")
 
 
 @router.post("/cleanup", dependencies=write_guard)

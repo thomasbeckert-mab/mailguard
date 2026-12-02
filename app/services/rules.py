@@ -67,6 +67,11 @@ def _check_kind(kind: str) -> str:
     return kind
 
 
+def not_shared():
+    """Bedingung: Eintrag liegt nicht in einer geteilten Liste."""
+    return Rule.list_id.not_in(select(RuleList.id).where(RuleList.shared.is_(True)))
+
+
 class RuleService:
     def __init__(self, db: Session):
         self.db = db
@@ -77,7 +82,7 @@ class RuleService:
         """Standardliste eines Benutzers (owner) oder global (owner=None); wird bei Bedarf angelegt."""
         _check_kind(kind)
         owner_id = owner.id if owner else None
-        q = select(RuleList).where(RuleList.kind == kind, RuleList.readonly.is_(False))
+        q = select(RuleList).where(RuleList.kind == kind, RuleList.readonly.is_(False), RuleList.shared.is_(False))
         q = q.where(RuleList.owner_id == owner_id) if owner_id else q.where(RuleList.owner_id.is_(None))
         lst = self.db.scalar(q.order_by(RuleList.id))
         if lst is None:
@@ -126,8 +131,15 @@ class RuleService:
         weight: float | None = None,
         expires_at: datetime | None = None,
         publish: bool = True,
+        list_: RuleList | None = None,
     ) -> Rule:
-        lst = self._target_list(actor, _check_kind(kind), global_)
+        """``list_``: in diese (geteilte) Liste statt in die Standardliste – Berechtigung prüft der Aufrufer."""
+        if list_ is not None:
+            lst = list_
+            kind = lst.kind
+            mailbox_ids = None  # geteilte Einträge gelten für alle Postfächer jedes Mitglieds
+        else:
+            lst = self._target_list(actor, _check_kind(kind), global_)
         try:
             norm = normalize_rule(type_, value, header_name, match_mode)
         except InvalidValue as exc:
@@ -142,7 +154,7 @@ class RuleService:
             value=norm.value,
             header_name=norm.header_name,
             match_mode=norm.match_mode,
-            mailbox_ids=self._check_mailboxes(actor, mailbox_ids, global_),
+            mailbox_ids=self._check_mailboxes(actor, mailbox_ids, global_) if list_ is None else None,
             comment=(comment or "").strip()[:500] or None,
             source=SOURCE_GLOBAL if global_ else source,
             weight=weight,
@@ -151,7 +163,7 @@ class RuleService:
         self.db.add(rule)
         self.db.flush()
         if publish:
-            bus.publish(RULE_CHANGED, owner_id=lst.owner_id, rule_id=rule.id)
+            bus.publish(RULE_CHANGED, owner_id=None if lst.shared else lst.owner_id, rule_id=rule.id)
         return rule
 
     def get_rule(self, actor: User, rule_id: int) -> Rule:
@@ -180,18 +192,18 @@ class RuleService:
             rule.comment = comment.strip()[:500] or None
         if mailbox_ids is not None:
             rule.mailbox_ids = self._check_mailboxes(actor, mailbox_ids, rule.owner_id is None)
-        bus.publish(RULE_CHANGED, owner_id=rule.owner_id, rule_id=rule.id)
+        bus.publish(RULE_CHANGED, owner_id=None if rule.rule_list.shared else rule.owner_id, rule_id=rule.id)
         return rule
 
     def set_enabled(self, actor: User, rule_id: int, enabled: bool) -> Rule:
         rule = get_editable(self.db, Rule, rule_id, actor)
         rule.enabled = bool(enabled)
-        bus.publish(RULE_CHANGED, owner_id=rule.owner_id, rule_id=rule.id)
+        bus.publish(RULE_CHANGED, owner_id=None if rule.rule_list.shared else rule.owner_id, rule_id=rule.id)
         return rule
 
     def delete_rule(self, actor: User, rule_id: int) -> None:
         rule = get_editable(self.db, Rule, rule_id, actor)
-        owner_id = rule.owner_id
+        owner_id = None if rule.rule_list.shared else rule.owner_id
         self.db.delete(rule)
         self.db.flush()
         bus.publish(RULE_CHANGED, owner_id=owner_id, rule_id=rule_id)
@@ -201,7 +213,7 @@ class RuleService:
         cond = [Rule.owner_id == actor.id]
         if f.include_global:
             cond = [or_(Rule.owner_id == actor.id, Rule.owner_id.is_(None))]
-        q = select(Rule).where(*cond)
+        q = select(Rule).where(*cond, not_shared())  # geteilte Listen haben eine eigene Ansicht
         if f.kind:
             q = q.where(Rule.kind == _check_kind(f.kind))
         now = utcnow()
@@ -224,7 +236,7 @@ class RuleService:
 
     def _unused_cond(self, actor: User, now: datetime) -> list:
         cutoff = now - timedelta(days=UNUSED_DAYS)
-        return [Rule.owner_id == actor.id, Rule.source != "sent",  # aus Gesendet gelernte Kontakte bleiben
+        return [Rule.owner_id == actor.id, Rule.source != "sent", not_shared(),  # Gesendet-Kontakte bleiben
                 Rule.created_at < cutoff, or_(Rule.last_hit_at.is_(None), Rule.last_hit_at < cutoff),
                 or_(Rule.expires_at.is_(None), Rule.expires_at > now)]
 
@@ -234,7 +246,7 @@ class RuleService:
         return {
             "unused": self.db.scalar(base.where(*self._unused_cond(actor, now))) or 0,
             "expired": self.db.scalar(base.where(Rule.owner_id == actor.id, Rule.expires_at.is_not(None),
-                                                 Rule.expires_at <= now)) or 0,
+                                                 Rule.expires_at <= now, not_shared())) or 0,
         }
 
     def cleanup(self, actor: User, kind: str, what: str) -> int:
@@ -243,7 +255,7 @@ class RuleService:
         if what == "unused":
             cond = self._unused_cond(actor, now)
         elif what == "expired":
-            cond = [Rule.owner_id == actor.id, Rule.expires_at.is_not(None), Rule.expires_at <= now]
+            cond = [Rule.owner_id == actor.id, Rule.expires_at.is_not(None), Rule.expires_at <= now, not_shared()]
         else:
             raise ValidationError("Unbekannte Auswahl.")
         rows = list(self.db.scalars(select(Rule).where(Rule.kind == _check_kind(kind), *cond)))
@@ -257,7 +269,7 @@ class RuleService:
     def counts(self, actor: User) -> dict[str, int]:
         rows = self.db.execute(
             select(Rule.kind, func.count(Rule.id))
-            .where(or_(Rule.owner_id == actor.id, Rule.owner_id.is_(None)))
+            .where(or_(Rule.owner_id == actor.id, Rule.owner_id.is_(None)), not_shared())
             .group_by(Rule.kind)
         ).all()
         return {k: n for k, n in rows}

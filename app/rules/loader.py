@@ -17,8 +17,10 @@ from app.db.models import (
     Brand,
     Dnsbl,
     HeuristicConfig,
+    ListShare,
     Mailbox,
     Rule,
+    RuleList,
     RuleOverride,
     Subscription,
     SubscriptionEntry,
@@ -153,12 +155,21 @@ def build_ruleset(db: Session, user: User) -> RuleSet:
 
     personal = {"white": EntryGroup(), "black": EntryGroup()}
     global_ = {"white": EntryGroup(), "black": EntryGroup()}
+    # Geteilte Listen: eigene und mit mir geteilte (Einträge gelten wie persönliche)
+    member_of = select(ListShare.list_id).where(ListShare.user_id == user.id)
+    shared_names = dict(db.execute(select(RuleList.id, RuleList.name).where(
+        RuleList.shared.is_(True), or_(RuleList.owner_id == user.id, RuleList.id.in_(member_of)))).all())
     q = select(Rule).where(
-        or_(Rule.owner_id == user.id, Rule.owner_id.is_(None)),
+        or_(Rule.owner_id == user.id, Rule.owner_id.is_(None), Rule.list_id.in_(list(shared_names) or [-1])),
         Rule.enabled.is_(True),
         or_(Rule.expires_at.is_(None), Rule.expires_at > now),
     )
     for rule in db.scalars(q):
+        if rule.list_id in shared_names:
+            if rule.expires_at is not None and (rs.valid_until is None or rule.expires_at < rs.valid_until):
+                rs.valid_until = rule.expires_at
+            personal[rule.kind].add(rule_to_entry(rule, f"Geteilt: {shared_names[rule.list_id]}"))
+            continue
         if rule.expires_at is not None and (rs.valid_until is None or rule.expires_at < rs.valid_until):
             rs.valid_until = rule.expires_at
         if rule.owner_id is None:

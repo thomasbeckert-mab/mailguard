@@ -257,6 +257,13 @@ The sender IP is taken from the first `Received` header of your own provider; if
 reliably, the IP check is skipped for that mail instead of guessing.
 
 
+### Shared lists
+
+Under **Listen & Regeln → Geteilt** (Lists & rules → Shared) you can create a shared black- or whitelist, for
+example a family list. Invite other users by user name and decide whether they may add and remove entries.
+The entries apply to every member and all of their mailboxes. Members see only the list name, the entries
+and the user names, never anyone's mailboxes. Members can leave a list at any time.
+
 ### Contacts as whitelist (CardDAV)
 
 Under **Abos & DNSBL → Abo hinzufügen** (Subscriptions & DNSBL → Add subscription), "Kontakte als Whitelist

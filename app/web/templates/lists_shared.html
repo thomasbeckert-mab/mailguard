@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, csrf, post_button, empty with context %}
+{% set active_nav = 'lists' %}
+{% block title %}{{ _("Geteilte Listen") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Listen & Regeln") }}</h1>
+  <p>{{ _("Geteilte Listen, z. B. eine Familienliste: Einträge gelten für alle Mitglieder und alle ihre Postfächer. Andere sehen nur Name, Einträge und Benutzernamen – nie deine Postfächer.") }}</p></div></div>
+
+<nav class="tabs" aria-label="{{ _('Listen') }}">
+  <a class="tab" href="/lists?tab=white">{{ _("Whitelist") }}</a>
+  <a class="tab" href="/lists?tab=black">{{ _("Blacklist") }}</a>
+  <a class="tab" href="/lists?tab=heuristics">{{ _("Heuristiken") }}</a>
+  <a class="tab" href="/lists/shared" aria-current="page">{{ _("Geteilt") }} <span class="count">{{ views|length }}</span></a>
+</nav>
+
+{% for v in views %}
+<section class="card mb" id="list-{{ v.lst.id }}" aria-labelledby="h-list-{{ v.lst.id }}">
+  <div class="card-head">
+    <h2 id="h-list-{{ v.lst.id }}">{{ v.lst.name }} {{ pill(_("Whitelist"), 'ok') if v.lst.kind == 'white' else pill(_("Blacklist"), 'err') }}</h2>
+    <span class="muted" style="font-size:14px">{% if v.is_owner %}{{ _("deine Liste") }}{% else %}{{ _("von %(o)s", o=v.owner) }} · {{ _("du darfst bearbeiten") if v.can_edit else _("nur lesen") }}{% endif %}</span>
+  </div>
+  <div class="card-pad">
+    <p style="margin:0 0 10px"><strong>{{ _("Mitglieder") }}:</strong> {{ v.owner }} ({{ _("Ersteller") }}){% for uid, name, edit in v.members %}, {{ name }}{% if edit %} ({{ _("bearbeitet") }}){% endif %}{% if v.is_owner %} {{ post_button("/lists/shared/" ~ v.lst.id ~ "/members/" ~ uid ~ "/remove", "×", cls="btn btn-sm", title=_("Mitglied entfernen")) }}{% endif %}{% endfor %}</p>
+    {% if v.is_owner %}
+    <form method="post" action="/lists/shared/{{ v.lst.id }}/members" class="gap" style="margin-bottom:14px">{{ csrf() }}
+      <label for="u-{{ v.lst.id }}" class="sr-only">{{ _("Benutzername") }}</label>
+      <input id="u-{{ v.lst.id }}" name="username" placeholder="{{ _('Benutzername') }}" required style="max-width:220px" autocomplete="off">
+      <label class="check"><input type="checkbox" name="can_edit" value="1"> <span>{{ _("darf bearbeiten") }}</span></label>
+      <button class="btn btn-sm" type="submit">{{ _("Teilen") }}</button>
+    </form>
+    {% endif %}
+    {% if v.can_edit %}
+    <form method="post" action="/lists/shared/{{ v.lst.id }}/rules" class="form-row quick" style="margin-bottom:14px">{{ csrf() }}
+      <div class="field"><label for="t-{{ v.lst.id }}">{{ _("Regeltyp") }}</label><select id="t-{{ v.lst.id }}" name="type"><option value="">{{ _("automatisch") }}</option>
+        {% for k, label in types.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="field field-wide"><label for="v-{{ v.lst.id }}">{{ _("Wert") }}</label><input id="v-{{ v.lst.id }}" name="value" class="mono" required placeholder="{{ _('z. B. werbung@shop.example oder spam.example') }}"></div>
+      <div class="field"><label for="c-{{ v.lst.id }}">{{ _("Kommentar") }}</label><input id="c-{{ v.lst.id }}" name="comment" placeholder="{{ _('optional') }}"></div>
+      <div class="field"><button class="btn btn-primary" type="submit">{{ _("Hinzufügen") }}</button></div>
+    </form>
+    {% endif %}
+  </div>
+  {% if v.rules %}
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>{{ _("Eintrag") }}</th><th>{{ _("Typ") }}</th><th class="right">{{ _("Treffer") }}</th><th>{{ _("Aktiv") }}</th>{% if v.can_edit %}<th><span class="sr-only">{{ _("Aktion") }}</span></th>{% endif %}</tr></thead>
+    <tbody>{% for r in v.rules %}
+      <tr>
+        <td><div class="mono">{% if r.type == 'header' %}{{ r.header_name }}: {% endif %}{{ r.value }}</div>{% if r.comment %}<div class="sub">{{ r.comment }}</div>{% endif %}</td>
+        <td>{{ types.get(r.type, r.type) }}</td>
+        <td class="num">{{ r.hits }}</td>
+        <td>{% if v.can_edit %}{{ post_button("/lists/shared/" ~ v.lst.id ~ "/rules/" ~ r.id ~ "/toggle", _("an") if r.enabled else _("aus"), cls="btn btn-sm", extra={"enabled": "0" if r.enabled else "1"}) }}{% else %}{{ pill(_("an"), 'ok') if r.enabled else pill(_("aus"), 'muted') }}{% endif %}</td>
+        {% if v.can_edit %}<td>{{ post_button("/lists/shared/" ~ v.lst.id ~ "/rules/" ~ r.id ~ "/delete", _("Entfernen"), cls="btn btn-sm", confirm=_("Eintrag für alle Mitglieder entfernen?")) }}</td>{% endif %}
+      </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="card-pad" style="padding-top:0">{{ empty(_("Noch keine Einträge.")) }}</div>{% endif %}
+  <div class="card-pad gap" style="justify-content:flex-end">
+    {% if v.is_owner %}{{ post_button("/lists/shared/" ~ v.lst.id ~ "/delete", _("Liste löschen"), cls="btn btn-sm btn-danger", confirm=_("Liste für alle Mitglieder löschen?")) }}
+    {% else %}{{ post_button("/lists/shared/" ~ v.lst.id ~ "/members/" ~ user.id ~ "/remove", _("Liste verlassen"), cls="btn btn-sm", confirm=_("Liste verlassen? Ihre Einträge gelten dann nicht mehr für dich.")) }}{% endif %}
+  </div>
+</section>
+{% else %}
+<section class="card card-pad mb">{{ empty(_("Noch keine geteilten Listen.")) }}</section>
+{% endfor %}
+
+<section class="card card-pad" aria-labelledby="h-new">
+  <h2 id="h-new" style="margin-top:0;font-size:18px">{{ _("Neue geteilte Liste") }}</h2>
+  <form method="post" action="/lists/shared" class="form-row quick">{{ csrf() }}
+    <div class="field field-wide"><label for="n-name">{{ _("Name") }}</label><input id="n-name" name="name" required placeholder="{{ _('z. B. Familienliste') }}" maxlength="200"></div>
+    <div class="field"><label for="n-kind">{{ _("Art") }}</label><select id="n-kind" name="kind"><option value="black">{{ _("Blacklist") }}</option><option value="white">{{ _("Whitelist") }}</option></select></div>
+    <div class="field"><button class="btn btn-primary" type="submit">{{ _("Anlegen") }}</button></div>
+  </form>
+</section>
+{% endblock %}

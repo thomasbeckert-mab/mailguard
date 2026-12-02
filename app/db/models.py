@@ -209,6 +209,7 @@ class RuleList(TimestampMixin, Base):
     kind: Mapped[str] = mapped_column(String(10), nullable=False)  # white|black
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     readonly: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)  # geteilte Liste
 
     rules: Mapped[list["Rule"]] = relationship(back_populates="rule_list", cascade="all, delete-orphan")
 
