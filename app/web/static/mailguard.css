@@ -187,12 +187,19 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .chip[aria-current="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* Formulare */
-.form-row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
+/* Felder oben ausrichten: ein Hinweis unter einem Feld darf das Nachbarfeld nicht nach unten schieben */
+.form-row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: start; }
+.form-row:not(.quick):not(:last-child) { margin-bottom: 16px; }
 .form-row .field { margin: 0; }
 .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 500; min-height: 44px; padding-top: 10px; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
 input.mono, textarea { font-family: var(--mono); }
-select { appearance: auto; }
+/* eigener Pfeil: mit "appearance: auto" ignoriert Safari Höhe und Padding */
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px;
+}
 .provider-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
 .provider-pick label { margin: 0; }
 .provider-pick input { position: absolute; opacity: 0; }
@@ -249,7 +256,7 @@ input.mono { font-family: var(--mono); }
 /* Gefahr-Knopf mit festem Kontrast (weiß auf Dunkelrot, > 4,5:1 in hell und dunkel) */
 .btn-danger { background: #b42318; border-color: #b42318; color: #fff; }
 .btn-danger:hover { background: #912018; border-color: #912018; }
-.form-row.quick { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.form-row.quick { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
 .form-row.quick .field-wide { grid-column: span 2; }
 @media (max-width: 700px) { .form-row.quick .field-wide { grid-column: auto; } }
 .truncate { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
