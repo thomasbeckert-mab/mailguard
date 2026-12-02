@@ -1,8 +1,8 @@
-# mailguard – ein Container, Basis python:3.12-slim, Prozess läuft nicht als root
+# mailguard – single container, based on python:3.12-slim, process does not run as root
 FROM python:3.12-slim AS base
 
 LABEL org.opencontainers.image.title="mailguard" \
-      org.opencontainers.image.description="Whitelists und Blacklists für IMAP-Postfächer (Docker/Unraid)" \
+      org.opencontainers.image.description="Self-hosted spam filter with whitelists and blacklists for IMAP mailboxes (Docker/Unraid)" \
       org.opencontainers.image.source="https://github.com/thomasbeckert-mab/mailguard"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -32,6 +32,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD curl -fsS http://127.0.0.1:8080/health || exit 1
 
-# Der Entrypoint richtet /config für PUID:PGID ein und startet uvicorn ohne root-Rechte
+# The entrypoint prepares /config for PUID:PGID and starts uvicorn without root privileges
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-graceful-shutdown", "20"]

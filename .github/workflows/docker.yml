@@ -1,8 +1,8 @@
-# Tests ausführen und das Image nach ghcr.io/<besitzer>/mailguard veröffentlichen.
-# - Push auf master: Tag "latest" und "sha-<kurz>"
-# - Git-Tag v1.2.3: zusätzlich "1.2.3" und "1.2"
-# - Pull-Requests: nur testen und bauen, nichts veröffentlichen
-name: Tests und Image
+# Run the tests and publish the image to ghcr.io/<owner>/mailguard.
+# - Push to master: tags "latest" and "sha-<short>"
+# - Git tag v1.2.3: additionally "1.2.3" and "1.2"
+# - Pull requests: test and build only, publish nothing
+name: Tests and image
 
 on:
   push:
@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   test:
+    name: Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,10 +26,13 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-dev.txt
-      - run: pip install -r requirements-dev.txt
-      - run: pytest -q -p no:warnings
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: pytest -q -p no:warnings
 
   image:
+    name: Build and publish image
     needs: test
     runs-on: ubuntu-latest
     steps:

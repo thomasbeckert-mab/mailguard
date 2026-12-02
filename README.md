@@ -1,266 +1,272 @@
 # mailguard
 
-Selbst gehostetes Werkzeug gegen Spam in IMAP-Postfächern – als Docker-Container für Unraid.
+Self-hosted spam filter for IMAP mailboxes – packaged as a Docker container for Unraid.
 
-mailguard pflegt Whitelists und Blacklists, prüft neue Mails in Gmail, Outlook.com, iCloud und beliebigen
-IMAP-Postfächern, verschiebt Treffer in den Spam-Ordner und entfernt sie dort nach einer Frist. Mehrere
-Benutzer können mailguard nutzen; jeder sieht nur seine eigenen Postfächer.
+mailguard maintains whitelists and blacklists, checks new mail in Gmail, Outlook.com, iCloud and any IMAP
+mailbox, moves matches to the spam folder and removes them from there after a retention period. Several users
+can share one mailguard instance; each user only sees their own mailboxes.
 
-- **Regeln:** exakte Adresse, Domain inkl. Subdomains, Wildcard (`*@*.xyz`), Regex, Betreff, beliebiger Header
-- **Heuristiken:** DMARC/SPF des eigenen Anbieters, gefälschter Anzeigename („PayPal“ von fremder Domain),
-  ähnliche Domains (`paypa1.de`, Punycode, Tippfehler), optional DKIM
-- **Online-Listen:** DNSBL, RHSBL, URIBL und DNSWL nach RFC 5782 (z. B. Spamhaus, SpamCop, SURBL)
-- **Externe Listen:** einmaliger Import (TXT, CSV, JSON) oder Abo per URL mit Schutz vor kaputten Updates
-- **Lernen:** Empfänger aus dem Gesendet-Ordner, Steuerordner `mailguard/Blacklist` und `mailguard/Whitelist`,
-  Vorschläge aus zurückgeholten und selbst einsortierten Mails
-- **Sicher:** Mails werden nie als gelesen markiert (`BODY.PEEK`), Zugangsdaten verschlüsselt, Dry-Run,
-  Sicherheitsgrenze beim Löschen, Regeltester ohne Wirkung aufs Postfach
+More documentation is in the [wiki](https://github.com/thomasbeckert-mab/mailguard/wiki).
 
-Die Whitelist gewinnt immer. Reihenfolge: persönliche Whitelist › globale Whitelist › DNSWL ›
-persönliche Blacklist › globale Blacklist und Abos › Heuristiken und DNSBL.
+- **Rules:** exact address, domain including subdomains, wildcard (`*@*.xyz`), regex, subject, any header
+- **Heuristics:** DMARC/SPF as reported by your own provider, spoofed display names ("PayPal" from a foreign
+  domain), lookalike domains (`paypa1.de`, punycode, typos), optional DKIM
+- **Online lists:** DNSBL, RHSBL, URIBL and DNSWL per RFC 5782 (e.g. Spamhaus, SpamCop, SURBL)
+- **External lists:** one-time import (TXT, CSV, JSON) or subscription by URL with protection against broken updates
+- **Learning:** recipients from the Sent folder, control folders `mailguard/Blacklist` and `mailguard/Whitelist`,
+  suggestions from rescued mail and mail you sort yourself
+- **Safe:** mail is never marked as read (`BODY.PEEK`), credentials are encrypted, dry run,
+  safety limit for deletions, rule tester without any effect on the mailbox
+
+The whitelist always wins. Order: personal whitelist › global whitelist › DNSWL ›
+personal blacklist › global blacklist and subscriptions › heuristics and DNSBL.
 
 ---
 
-## Inhalt
+## Contents
 
-1. [Installation auf Unraid](#installation-auf-unraid)
-2. [Erster Start und Benutzer](#erster-start-und-benutzer)
-3. [Postfächer einrichten](#postfächer-einrichten)
-4. [Steuerordner](#steuerordner)
-5. [Listen, Abos und DNSBL](#listen-abos-und-dnsbl)
-6. [Unbound als eigener Resolver](#unbound-als-eigener-resolver)
-7. [Benachrichtigungen](#benachrichtigungen)
+1. [Installation on Unraid](#installation-on-unraid)
+2. [First start and users](#first-start-and-users)
+3. [Setting up mailboxes](#setting-up-mailboxes)
+4. [Control folders](#control-folders)
+5. [Lists, subscriptions and DNSBL](#lists-subscriptions-and-dnsbl)
+6. [Unbound as your own resolver](#unbound-as-your-own-resolver)
+7. [Notifications](#notifications)
 8. [Backup](#backup)
 9. [Updates](#updates)
-10. [Alle Einstellungen](#alle-einstellungen)
-11. [Sicherheit](#sicherheit)
-12. [Entwicklung und Tests](#entwicklung-und-tests)
+10. [All settings](#all-settings)
+11. [Security](#security)
+12. [Development and tests](#development-and-tests)
 
 ---
 
-## Installation auf Unraid
+## Installation on Unraid
 
-### Mit dem Template (empfohlen)
+### With the template (recommended)
 
-1. Die Vorlage im Unraid-Terminal herunterladen:
+1. Download the template in the Unraid terminal:
    ```bash
    wget -O /boot/config/plugins/dockerMan/templates-user/my-mailguard.xml https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.xml
    ```
-2. **Docker → Container hinzufügen → Vorlage: mailguard** wählen.
-3. Pflichtfelder ausfüllen:
-   - **MAILGUARD_SECRET_KEY** – einmal zufällig erzeugen und **nie wieder ändern**, sonst sind gespeicherte
-     Zugangsdaten unlesbar. Zum Beispiel im Unraid-Terminal:
+2. Choose **Docker → Add Container → Template: mailguard**.
+3. Fill in the required fields:
+   - **MAILGUARD_SECRET_KEY** – generate it randomly once and **never change it**, otherwise stored
+     credentials become unreadable. For example in the Unraid terminal:
      ```bash
      openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-48
      ```
-   - **ADMIN_PASSWORD** – Passwort des ersten Admins (mindestens 10 Zeichen)
-4. Ist Port 8080 schon belegt, beim **WebUI-Port** einen anderen Host-Port eintragen (z. B. 8095).
-5. **Übernehmen**. Die Datenbank landet in `/mnt/user/appdata/mailguard`, die Migrationen laufen beim Start
-   automatisch.
+   - **ADMIN_PASSWORD** – password of the first admin (at least 10 characters)
+4. If port 8080 is already taken, enter a different host port for **WebUI-Port** (e.g. 8095).
+5. **Apply**. The database is stored in `/mnt/user/appdata/mailguard`; migrations run automatically on
+   startup.
 
-Das Image wird automatisch aus diesem Repository gebaut und unter `ghcr.io/thomasbeckert-mab/mailguard` veröffentlicht
-(Tag `latest` für den aktuellen Stand, `1.2.3` für Versionen).
+The image is built automatically from this repository and published as `ghcr.io/thomasbeckert-mab/mailguard`
+(tag `latest` for the current state, `1.2.3` for releases).
 
-### Mit docker compose
+### With docker compose
 
 ```bash
-cp .env.example .env    # MAILGUARD_SECRET_KEY und ADMIN_PASSWORD eintragen
+cp .env.example .env    # set MAILGUARD_SECRET_KEY and ADMIN_PASSWORD
 docker compose up -d --build
 ```
 
-Der Compose-Dienst enthält optional Unbound als eigenen Resolver, siehe [unten](#unbound-als-eigener-resolver).
+The compose file optionally includes Unbound as your own resolver, see [below](#unbound-as-your-own-resolver).
 
-### Aus dem Quellcode auf dem Server bauen
+### Building from source on the server
 
-Wer kein Image aus der Registry verwenden möchte:
+If you don't want to use the image from the registry:
 
 ```bash
 git clone https://github.com/thomasbeckert-mab/mailguard.git /mnt/user/appdata/mailguard-src
 cd /mnt/user/appdata/mailguard-src && docker build -t mailguard:latest .
 ```
 
-Im Template dann `Repository` auf `mailguard:latest` setzen.
+Then set `Repository` to `mailguard:latest` in the template.
 
 ---
 
-## Erster Start und Benutzer
+## First start and users
 
-1. Weboberfläche öffnen (Unraid: Container-Symbol → **WebUI**) und mit `ADMIN_USER` / `ADMIN_PASSWORD` anmelden.
-2. Unter **Profil** das Passwort ändern. `ADMIN_PASSWORD` im Template wirkt nur beim allerersten Start.
-3. Weitere Benutzer legt der Admin unter **Administration → Benutzer** an. Dort lassen sich Benutzer auch
-   sperren, Passwörter zurücksetzen und Rollen ändern.
+1. Open the web interface (Unraid: container icon → **WebUI**) and sign in with `ADMIN_USER` / `ADMIN_PASSWORD`.
+2. Change the password under **Profil** (Profile). `ADMIN_PASSWORD` in the template only takes effect on the
+   very first start.
+3. The admin creates further users under **Administration → Benutzer** (Users). Users can also be locked,
+   have their passwords reset and their roles changed there.
 
-Jeder Benutzer sieht nur seine eigenen Postfächer, Listen, Vorschläge und Protokolle – das wird bei jeder
-Abfrage auf dem Server geprüft. Der Admin sieht Kennzahlen je Benutzer, aber keine Absender, Betreffs oder
-Zugangsdaten fremder Postfächer.
+Each user only sees their own mailboxes, lists, suggestions and logs – this is enforced on the server for every
+request. The admin sees statistics per user, but no senders, subjects or credentials of other users' mailboxes.
 
-Nach fünf falschen Passworteingaben wird ein Konto 15 Minuten gesperrt. Optional ist die Anmeldung per OIDC
-(Authentik, Authelia) oder per Header hinter einem Reverse-Proxy möglich – siehe
-[Einstellungen](#alle-einstellungen).
+After five wrong password attempts an account is locked for 15 minutes. Optionally, sign-in via OIDC
+(Authentik, Authelia) or via a header behind a reverse proxy is possible – see [settings](#all-settings).
+
+> The web interface is currently in German. Menu names are given in German with an English translation in
+> parentheses where helpful.
 
 ---
 
-## Postfächer einrichten
+## Setting up mailboxes
 
-Unter **Postfächer → Postfach hinzufügen** den Anbieter wählen; Server, Port und Spam-Ordner werden vorbelegt.
-„Verbindung testen“ funktioniert schon vor dem Speichern und erkennt Spam-, Papierkorb- und Gesendet-Ordner.
+Under **Postfächer → Postfach hinzufügen** (Mailboxes → Add mailbox) choose the provider; server, port and spam
+folder are pre-filled. "Verbindung testen" (Test connection) works even before saving and detects the spam,
+trash and sent folders.
 
-> **Tipp:** Neue Postfächer starten standardmäßig im **Dry-Run** – mailguard protokolliert dann nur, was es tun
-> würde. Erst im Protokoll prüfen, dann unter **Bearbeiten** den Dry-Run ausschalten.
+> **Tip:** New mailboxes start in **dry run** by default – mailguard then only logs what it would do. Check the
+> log first, then switch off dry run under **Bearbeiten** (Edit).
 
-Beim ersten Lauf setzt mailguard nur einen Startpunkt; vorhandene Mails bleiben unangetastet. Wer auch die
-bestehenden Mails prüfen will, nutzt **Rückwirkend prüfen** (einmalig, z. B. die letzten 30 Tage).
+On its first run mailguard only sets a starting point; existing mail is left untouched. To check existing mail
+as well, use **Rückwirkend prüfen** (Check retroactively; one-time, e.g. the last 30 days).
 
-### Gmail – App-Passwort
+### Gmail – app password
 
-1. In deinem Google-Konto die **Bestätigung in zwei Schritten** einschalten.
-2. Unter <https://myaccount.google.com/apppasswords> ein App-Passwort für „mailguard“ erzeugen.
-3. In mailguard die Gmail-Adresse und das 16-stellige App-Passwort eintragen (Leerzeichen sind egal).
+1. Enable **2-Step Verification** in your Google account.
+2. Create an app password for "mailguard" at <https://myaccount.google.com/apppasswords>.
+3. Enter the Gmail address and the 16-character app password in mailguard (spaces don't matter).
 
-Gmail löscht Spam nach 30 Tagen auch selbst. mailguard verschiebt per MOVE – das entfernt das INBOX-Label.
+Gmail also deletes spam after 30 days on its own. mailguard moves mail with MOVE – this removes the INBOX label.
 
 ### Gmail – OAuth2 (optional)
 
-Nur nötig, wenn du keine App-Passwörter verwenden willst. Voraussetzung: mailguard ist über eine feste
-Adresse erreichbar (`BASE_URL`).
+Only needed if you don't want to use app passwords. Requirement: mailguard is reachable at a fixed
+address (`BASE_URL`).
 
-1. In der [Google Cloud Console](https://console.cloud.google.com/) ein Projekt anlegen und die **Gmail API**
-   aktivieren.
-2. **OAuth-Zustimmungsbildschirm**: Typ „Extern“, App-Name eintragen, dich selbst als Testnutzer hinzufügen.
-   Danach die App auf **„In Produktion“** stellen – im Testmodus laufen Refresh-Tokens nach 7 Tagen ab.
-   Google zeigt für den Scope `https://mail.google.com/` einen Hinweis „nicht überprüfte App“; für die private
-   Nutzung kann man ihn bestätigen.
-3. **Anmeldedaten → OAuth-Client-ID → Webanwendung**, autorisierte Weiterleitungs-URI:
-   `https://<deine-BASE_URL>/oauth/google/callback`
-4. Client-ID und Client-Secret als `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` eintragen, Container neu
-   starten. Beim Gmail-Postfach erscheint dann „Mit Google anmelden (OAuth2)“.
+1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/) and enable the **Gmail API**.
+2. **OAuth consent screen**: type "External", enter an app name, add yourself as a test user.
+   Then set the app to **"In production"** – in testing mode refresh tokens expire after 7 days.
+   For the scope `https://mail.google.com/` Google shows an "unverified app" warning; for private use you can
+   confirm it.
+3. **Credentials → OAuth client ID → Web application**, authorized redirect URI:
+   `https://<your-BASE_URL>/oauth/google/callback`
+4. Set the client ID and client secret as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and restart the
+   container. The Gmail mailbox then shows "Mit Google anmelden (OAuth2)" (Sign in with Google).
 
 ### Outlook.com / Hotmail / Live
 
-Microsoft hat die Passwort-Anmeldung für private Konten abgeschaltet – es geht nur per OAuth2. mailguard nutzt
-den **Gerätecode-Flow**; dafür braucht mailguard keine öffentliche Adresse.
+Microsoft has disabled password sign-in for personal accounts – only OAuth2 works. mailguard uses the
+**device code flow**, so mailguard does not need a public address.
 
-App-Registrierung in **Microsoft Entra ID** (einmalig):
+App registration in **Microsoft Entra ID** (one-time):
 
-1. <https://entra.microsoft.com> → **App-Registrierungen → Neue Registrierung**.
-2. Name: `mailguard`. Unterstützte Kontotypen: **Nur persönliche Microsoft-Konten** (oder „Konten in einem
-   beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“). Keine Umleitungs-URI eintragen.
-3. In der App unter **Authentifizierung** → **Öffentliche Clientflows zulassen: Ja** → Speichern.
-4. Unter **API-Berechtigungen → Berechtigung hinzufügen → Von meiner Organisation verwendete APIs →
-   Office 365 Exchange Online → Delegierte Berechtigungen → `IMAP.AccessAsUser.All`** hinzufügen
-   (für persönliche Konten wird die Berechtigung bei der Anmeldung abgefragt; der Eintrag schadet nicht).
-5. Die **Anwendungs-ID (Client)** als `MS_CLIENT_ID` eintragen, `MS_TENANT` bleibt `consumers`. Container neu
-   starten.
+1. <https://entra.microsoft.com> → **App registrations → New registration**.
+2. Name: `mailguard`. Supported account types: **Personal Microsoft accounts only** (or "Accounts in any
+   organizational directory and personal Microsoft accounts"). Do not enter a redirect URI.
+3. In the app under **Authentication** → **Allow public client flows: Yes** → Save.
+4. Under **API permissions → Add a permission → APIs my organization uses →
+   Office 365 Exchange Online → Delegated permissions → `IMAP.AccessAsUser.All`** add the permission
+   (for personal accounts the permission is requested during sign-in; the entry doesn't hurt).
+5. Set the **Application (client) ID** as `MS_CLIENT_ID`; `MS_TENANT` stays `consumers`. Restart the
+   container.
 
-In mailguard das Outlook-Postfach anlegen, **Gerätecode anfordern**, auf <https://microsoft.com/devicelogin>
-den angezeigten Code eingeben und mit dem Outlook-Konto anmelden. Die Seite merkt die Bestätigung von selbst.
+In mailguard, create the Outlook mailbox, click **Gerätecode anfordern** (Request device code), enter the
+displayed code at <https://microsoft.com/devicelogin> and sign in with the Outlook account. The page notices the
+confirmation by itself.
 
-mailguard erneuert die Tokens automatisch und speichert sie verschlüsselt. Läuft ein Refresh-Token ab
-(z. B. nach einer Passwortänderung bei Microsoft), steht das Postfach auf **„Neu anmelden“** und du wirst
-benachrichtigt.
+mailguard renews the tokens automatically and stores them encrypted. If a refresh token expires
+(e.g. after a password change at Microsoft), the mailbox shows **"Neu anmelden"** (Sign in again) and you are
+notified.
 
 ### iCloud
 
-1. Unter <https://account.apple.com> → **Anmeldung und Sicherheit → App-spezifische Passwörter** ein Passwort für
-   „mailguard“ erstellen (setzt die Zwei-Faktor-Authentifizierung voraus).
-2. In mailguard die **vollständige iCloud-Adresse** und das app-spezifische Passwort eintragen.
+1. At <https://account.apple.com> → **Sign-In and Security → App-Specific Passwords** create a password for
+   "mailguard" (requires two-factor authentication).
+2. Enter the **full iCloud address** and the app-specific password in mailguard.
 
-### Andere IMAP-Server
+### Other IMAP servers
 
-Server, Port, Verschlüsselung (SSL/TLS oder STARTTLS), Benutzer und Passwort frei eintragen. Unter
-**Bearbeiten → Erweitert** lassen sich die Hostnamen-Muster des eigenen Servers für `Received`-Header und
-`Authentication-Results` einstellen; ohne Angabe leitet mailguard sie aus Adresse und Server ab.
+Enter server, port, encryption (SSL/TLS or STARTTLS), user and password freely. Under
+**Bearbeiten → Erweitert** (Edit → Advanced) you can set the hostname patterns of your own server for `Received`
+headers and `Authentication-Results`; if left empty, mailguard derives them from the address and server.
 
-### Optionen je Postfach
+### Options per mailbox
 
-| Option | Bedeutung |
+| Option | Meaning |
 |---|---|
-| Zu prüfende Ordner | Standard `INBOX`, mehrere durch Komma |
-| Löschfrist | höchstens `SPAM_RETENTION_DAYS`, nur verkürzbar |
-| Gesendet-Ordner als Whitelist lernen | Empfänger der letzten 24 Monate, danach neue (Standard an) |
-| Steuerordner | siehe unten (Standard an) |
-| IDLE | neue Mails in der INBOX sofort erkennen statt nur im Intervall |
-| Dry-Run | nur protokollieren |
+| Folders to check | default `INBOX`, several separated by commas |
+| Retention period | at most `SPAM_RETENTION_DAYS`, can only be shortened |
+| Learn Sent folder as whitelist | recipients of the last 24 months, then new ones (default on) |
+| Control folders | see below (default on) |
+| IDLE | detect new mail in the INBOX immediately instead of only at the interval |
+| Dry run | log only |
 
 ---
 
-## Steuerordner
+## Control folders
 
-mailguard legt in jedem Postfach zwei Ordner an (Name anpassbar, abschaltbar):
+mailguard creates two folders in every mailbox (name configurable, can be disabled):
 
-| Ordner | Wirkung |
+| Folder | Effect |
 |---|---|
-| `mailguard/Blacklist` | Absender kommt auf deine Blacklist, die Mail wandert in den Spam-Ordner |
-| `mailguard/Whitelist` | Absender kommt auf deine Whitelist, die Mail wandert in die INBOX |
+| `mailguard/Blacklist` | the sender is added to your blacklist, the mail moves to the spam folder |
+| `mailguard/Whitelist` | the sender is added to your whitelist, the mail moves to the INBOX |
 
-So pflegst du deine Listen bequem aus jedem Mailprogramm, auch am Handy: Mail einfach in den passenden Ordner
-ziehen. Je Postfach lässt sich einstellen, ob die **Adresse** (Standard) oder die **ganze Domain** gelernt wird.
-Legst du drei Adressen derselben Domain in den Blacklist-Ordner, schlägt mailguard vor, gleich die ganze Domain
-zu sperren. Jede Aktion steht im Protokoll mit Quelle „Steuerordner“. Im Dry-Run sind die Steuerordner aus.
+This lets you maintain your lists from any mail client, including on your phone: just drag the mail into the
+matching folder. Per mailbox you can choose whether the **address** (default) or the **whole domain** is learned.
+If you put three addresses of the same domain into the blacklist folder, mailguard suggests blocking the whole
+domain. Every action appears in the log with source "Steuerordner" (control folder). In dry run the control
+folders are disabled.
 
-Außerdem lernt mailguard aus dem, was du selbst tust (unter **Vorschläge**, nie automatisch übernommen):
+mailguard also learns from what you do yourself (under **Vorschläge** / Suggestions, never applied
+automatically):
 
-- Holst du eine von mailguard verschobene Mail zurück in die INBOX, wird der Absender als Whitelist-Kandidat
-  vorgeschlagen – mit der Regel, die gegriffen hat, und der Möglichkeit, sie für dich abzuschalten. Die Mail wird
-  nicht erneut verschoben.
-- Schiebst du selbst Mails in den Spam-Ordner, wird der Absender als Blacklist-Kandidat vorgeschlagen.
+- If you move a mail that mailguard moved back to the INBOX, the sender is suggested as a whitelist candidate –
+  together with the rule that matched and the option to disable it for you. The mail is not moved again.
+- If you move mail to the spam folder yourself, the sender is suggested as a blacklist candidate.
 
 ---
 
-## Listen, Abos und DNSBL
+## Lists, subscriptions and DNSBL
 
-**Listen & Regeln:** Einträge per Schnelleingabe anlegen (Regeltyp, Wert, gilt für alle oder ein Postfach,
-Kommentar). Globale Einträge des Admins und abonnierte Listen lassen sich mit **„Für mich aus“** für dich
-abschalten, ebenso einzelne Heuristiken. Import und Export als TXT, CSV oder JSON.
+**Listen & Regeln** (Lists & rules): add entries via quick entry (rule type, value, applies to all mailboxes or
+one, comment). Global entries from the admin and subscribed lists can be disabled for yourself with
+**"Für mich aus"** (Off for me), as can individual heuristics. Import and export as TXT, CSV or JSON.
 
-**Regeltester:** Mail-Header einfügen oder eine Mail aus dem Postfach wählen. mailguard zeigt Schritt für
-Schritt, welche Regeln greifen würden und warum – mit Absender-IP, Authentifizierung und DNSBL-Antworten.
-Im Postfach passiert dabei nichts.
+**Regeltester** (Rule tester): paste mail headers or pick a mail from the mailbox. mailguard shows step by step
+which rules would match and why – including sender IP, authentication and DNSBL responses. Nothing happens in
+the mailbox.
 
-### Externe Listen abonnieren
+### Subscribing to external lists
 
-Unter **Abos & DNSBL → Abo hinzufügen** eine Vorlage wählen (z. B. Wegwerf-E-Mail-Domains) oder eine eigene
-HTTPS-Adresse eintragen. mailguard lädt die Liste im eingestellten Intervall (Standard täglich), beachtet
-ETag/Last-Modified und ersetzt die Einträge vollständig. Ist eine neue Version **leer oder mehr als 50 %
-kleiner**, wird sie verworfen und die alte bleibt aktiv. Formate: eine Zeile je Eintrag (`#` für Kommentare,
-auch hosts-Format), CSV, JSON oder der Export von mailguard. Größenlimit 50 MB.
+Under **Abos & DNSBL → Abo hinzufügen** (Subscriptions & DNSBL → Add subscription) choose a preset (e.g.
+disposable email domains) or enter your own HTTPS URL. mailguard downloads the list at the configured interval
+(default daily), honours ETag/Last-Modified and replaces the entries completely. If a new version is **empty or
+more than 50 % smaller**, it is discarded and the old one stays active. Formats: one entry per line (`#` for
+comments, hosts format too), CSV, JSON or mailguard's own export. Size limit 50 MB.
 
-Der Admin legt globale Abos an; Benutzer eigene, wenn `ALLOW_USER_SUBSCRIPTIONS=true`.
+The admin creates global subscriptions; users can create their own if `ALLOW_USER_SUBSCRIPTIONS=true`.
 
-### DNSBL (Online-Reputationslisten)
+### DNSBL (online reputation lists)
 
-Unter **Abos & DNSBL → DNSBL hinzufügen** aus einer Vorlage wählen. Standardmäßig ist keine Liste aktiv.
-Vor dem Einschalten **„Testeintrag prüfen“** und die verlinkten **Nutzungsbedingungen** beachten.
+Under **Abos & DNSBL → DNSBL hinzufügen** (Add DNSBL) choose a preset. By default no list is active.
+Before enabling one, use **"Testeintrag prüfen"** (Check test entry) and read the linked **terms of use**.
 
-| Vorlage | Typ | Hinweis |
+| Preset | Type | Note |
 |---|---|---|
-| Spamhaus ZEN | IP | kostenlos mit Fair-Use-Regel, braucht eigenen Resolver |
-| Spamhaus DBL | Domain + Links | braucht eigenen Resolver |
-| Spamhaus ZRD | Domain + Links | nur mit kostenlosem DQS-Schlüssel (`SPAMHAUS_DQS_KEY`) |
+| Spamhaus ZEN | IP | free under a fair-use policy, needs your own resolver |
+| Spamhaus DBL | Domain + links | needs your own resolver |
+| Spamhaus ZRD | Domain + links | only with a free DQS key (`SPAMHAUS_DQS_KEY`) |
 | SpamCop | IP | |
 | Mailspike | IP | |
-| Barracuda BRBL | IP | kostenlose Registrierung des Resolvers nötig |
-| SURBL | Links | kostenlos für kleine Installationen |
-| URIBL | Links | braucht eigenen Resolver |
-| DNSWL.org | Whitelist | Treffer wirkt als Whitelist, braucht eigenen Resolver |
+| Barracuda BRBL | IP | free registration of the resolver required |
+| SURBL | Links | free for small installations |
+| URIBL | Links | needs your own resolver |
+| DNSWL.org | Whitelist | a hit acts as whitelist, needs your own resolver |
 
-SORBS ist nicht dabei – die Liste wurde im Juni 2024 abgeschaltet. Fehlercodes der Listen (z. B.
-`127.255.255.254` bei Spamhaus) zählen nie als Treffer; nach fünf Fehlern in Folge pausiert mailguard die Liste.
-Die Absender-IP stammt aus dem ersten `Received`-Header deines eigenen Anbieters; lässt sie sich nicht sicher
-bestimmen, wird die IP-Prüfung für diese Mail übersprungen statt zu raten.
+SORBS is not included – the list was shut down in June 2024. Error codes returned by the lists (e.g.
+`127.255.255.254` at Spamhaus) never count as hits; after five errors in a row mailguard pauses the list.
+The sender IP is taken from the first `Received` header of your own provider; if it cannot be determined
+reliably, the IP check is skipped for that mail instead of guessing.
 
 ---
 
-## Unbound als eigener Resolver
+## Unbound as your own resolver
 
-Spamhaus, URIBL und DNSWL.org beantworten Anfragen über öffentliche Resolver (8.8.8.8, 1.1.1.1, oft auch den
-Router des Providers) nicht oder nur mit Fehlercodes. Ein eigener, **rekursiver** Resolver löst das.
+Spamhaus, URIBL and DNSWL.org do not answer queries via public resolvers (8.8.8.8, 1.1.1.1, often also your
+ISP's router), or only with error codes. Your own **recursive** resolver solves this.
 
-Wichtig: Das Image `mvance/unbound` leitet in der Standardeinstellung alle Anfragen an Cloudflare weiter. Für
-DNSBL muss diese Weiterleitung aus sein – dafür liegt im Repository die leere Datei
-[`docker/unbound/forward-records.conf`](docker/unbound/forward-records.conf).
+Important: by default the image `mvance/unbound` forwards all queries to Cloudflare. For DNSBL this forwarding
+must be off – that's what the empty file
+[`docker/unbound/forward-records.conf`](docker/unbound/forward-records.conf) in this repository is for.
 
-### Auf Unraid
+### On Unraid
 
 ```bash
 mkdir -p /mnt/user/appdata/unbound
@@ -271,130 +277,130 @@ wget -O /mnt/user/appdata/unbound/forward-records.conf https://raw.githubusercon
 docker run -d --name unbound --restart unless-stopped -p 5335:53/udp -p 5335:53/tcp -v /mnt/user/appdata/unbound/forward-records.conf:/opt/unbound/etc/unbound/forward-records.conf:ro mvance/unbound:1.22.0
 ```
 
-Dann bei mailguard `DNSBL_RESOLVER=<IP-des-Unraid-Servers>:5335` setzen (z. B. `192.168.1.10:5335`) und den
-Container neu starten. Unter **Abos & DNSBL** steht danach „Eigener Resolver: …“, und „Testeintrag prüfen“
-sollte bei Spamhaus ZEN `127.0.0.2` melden.
+Then set `DNSBL_RESOLVER=<IP-of-the-Unraid-server>:5335` for mailguard (e.g. `192.168.1.10:5335`) and restart
+the container. **Abos & DNSBL** then shows "Eigener Resolver: …" (Own resolver), and "Testeintrag prüfen" should
+report `127.0.0.2` for Spamhaus ZEN.
 
-### Mit docker compose
+### With docker compose
 
 ```bash
 docker compose --profile unbound up -d
 ```
 
-und in `.env`: `DNSBL_RESOLVER=172.20.0.53`.
+and in `.env`: `DNSBL_RESOLVER=172.20.0.53`.
 
-Direkt nach dem Start ist der Cache von Unbound leer; die ersten Abfragen einzelner Listen können dann
-scheitern. mailguard macht in dem Fall ohne DNSBL-Ergebnis weiter. Nach wenigen Minuten antworten die Listen
-in 10–50 ms.
+Right after startup Unbound's cache is empty; the first queries to individual lists may fail. mailguard then
+continues without a DNSBL result. After a few minutes the lists answer in 10–50 ms.
 
 ---
 
-## Benachrichtigungen
+## Notifications
 
-Unter **Profil → Benachrichtigungen** eine [Apprise-URL](https://github.com/caronc/apprise/wiki) eintragen,
-z. B. `ntfys://ntfy.sh/mein-thema`, `gotifys://host/token`, `tgram://bot-token/chat-id` oder
-`mailtos://user:pass@mail.example.org`, und mit „Testnachricht senden“ prüfen.
+Under **Profil → Benachrichtigungen** (Profile → Notifications) enter an
+[Apprise URL](https://github.com/caronc/apprise/wiki), e.g. `ntfys://ntfy.sh/my-topic`, `gotifys://host/token`,
+`tgram://bot-token/chat-id` or `mailtos://user:pass@mail.example.org`, and check it with
+"Testnachricht senden" (Send test message).
 
-Benachrichtigt wird bei Anmeldefehlern eines Postfachs, abgelaufenen Tokens und wenn der Aufräumlauf die
-Sicherheitsgrenze erreicht. Admins bekommen zusätzlich Fehler bei globalen Abos und pausierte globale DNSBLs.
+You are notified about sign-in errors of a mailbox, expired tokens and when the cleanup run hits the safety
+limit. Admins additionally get errors of global subscriptions and paused global DNSBLs.
 
 ---
 
 ## Backup
 
-Alles Wichtige liegt in **`/mnt/user/appdata/mailguard`** (SQLite-Datenbank `mailguard.db` mit `-wal`/`-shm`).
+Everything important is in **`/mnt/user/appdata/mailguard`** (SQLite database `mailguard.db` with `-wal`/`-shm`).
 
-- Mit dem Plugin **Appdata Backup** (Community Applications) sichern; es stoppt den Container währenddessen.
-- Von Hand: Container stoppen, den Ordner kopieren, Container starten.
-- **`MAILGUARD_SECRET_KEY` gehört zum Backup!** Ohne denselben Schlüssel sind gespeicherte Passwörter und
-  Tokens nach einer Wiederherstellung unlesbar. Unraid speichert ihn im Template auf dem USB-Stick
-  (`/boot/config/plugins/dockerMan/templates-user/my-mailguard.xml`) – den Stick also mitsichern
-  oder den Schlüssel zusätzlich im Passwortmanager ablegen.
+- Back up with the **Appdata Backup** plugin (Community Applications); it stops the container meanwhile.
+- Manually: stop the container, copy the folder, start the container.
+- **`MAILGUARD_SECRET_KEY` is part of the backup!** Without the same key, stored passwords and tokens are
+  unreadable after a restore. Unraid stores it in the template on the USB flash drive
+  (`/boot/config/plugins/dockerMan/templates-user/my-mailguard.xml`) – so back up the flash drive too,
+  or additionally keep the key in your password manager.
 
-Wiederherstellen: Ordner zurückspielen, Container mit demselben Schlüssel starten.
+Restore: copy the folder back and start the container with the same key.
 
 ---
 
 ## Updates
 
-- **Unraid:** In der Docker-Übersicht bei mailguard **Update** wählen (bzw. „Nach Updates suchen“).
-- **docker compose:** `docker compose pull && docker compose up -d` (bzw. `--build` beim Bauen aus dem Quellcode).
-- **Aus dem Quellcode:** `git pull`, neu bauen, Container neu erstellen.
+- **Unraid:** in the Docker overview choose **Update** for mailguard (or "Check for updates").
+- **docker compose:** `docker compose pull && docker compose up -d` (or `--build` when building from source).
+- **From source:** `git pull`, rebuild, recreate the container.
 
-Datenbank-Migrationen laufen beim Start automatisch. Vor größeren Updates ein Backup machen. Beim Stoppen
-beendet mailguard laufende Arbeiten sauber (SIGTERM, bis 30 Sekunden).
+Database migrations run automatically on startup. Make a backup before larger updates. On stop mailguard
+finishes running work cleanly (SIGTERM, up to 30 seconds).
 
 ---
 
-## Alle Einstellungen
+## All settings
 
-| Variable | Standard | Bedeutung |
+| Variable | Default | Meaning |
 |---|---|---|
-| `MAILGUARD_SECRET_KEY` | – | **Pflicht.** Schlüssel für Zugangsdaten und Tokens – nie ändern |
-| `ADMIN_USER` / `ADMIN_PASSWORD` | – | Erster Admin, wird beim ersten Start angelegt |
-| `SPAM_RETENTION_DAYS` | `30` | Tage bis zum Entfernen aus dem Spam-Ordner (je Postfach nur verkürzbar) |
-| `SPAM_DELETE_SCOPE` | `mailguard` | `mailguard` = nur selbst verschobene Mails, `all` = alles im Spam-Ordner |
-| `TRASH_BEFORE_DELETE` | `true` | erst in den Papierkorb statt sofort löschen |
-| `DELETE_SAFETY_LIMIT` | `500` | Aufräumen bricht ab, wenn mehr Mails betroffen wären |
-| `POLL_INTERVAL_MINUTES` | `5` | Prüfintervall |
-| `DRY_RUN` | `false` | global nur simulieren |
-| `LOG_RETENTION_DAYS` | `90` | Aufbewahrung des Protokolls |
-| `ALLOW_REGISTRATION` | `false` | Selbstregistrierung erlauben |
-| `ALLOW_USER_SUBSCRIPTIONS` | `true` | Benutzer dürfen eigene Abos und DNSBLs anlegen |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail per OAuth2 |
-| `MS_CLIENT_ID` / `MS_TENANT` | – / `consumers` | für Outlook.com |
-| `BASE_URL` | – | öffentliche URL (für Google-OAuth, OIDC; mit `https://` sichere Cookies) |
-| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | – | optional, Anmeldung per OIDC |
-| `AUTH_PROXY_HEADER` | – | optional, Header-Anmeldung hinter Reverse-Proxy |
-| `DNSBL_RESOLVER` | – | eigener Resolver, z. B. `192.168.1.10:5335` |
-| `SPAMHAUS_DQS_KEY` | – | optionaler Spamhaus-DQS-Schlüssel |
+| `MAILGUARD_SECRET_KEY` | – | **Required.** Key for credentials and tokens – never change it |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | – | First admin, created on first start |
+| `SPAM_RETENTION_DAYS` | `30` | Days until removal from the spam folder (per mailbox it can only be shortened) |
+| `SPAM_DELETE_SCOPE` | `mailguard` | `mailguard` = only mail moved by mailguard, `all` = everything in the spam folder |
+| `TRASH_BEFORE_DELETE` | `true` | move to trash first instead of deleting immediately |
+| `DELETE_SAFETY_LIMIT` | `500` | cleanup aborts if more mails would be affected |
+| `POLL_INTERVAL_MINUTES` | `5` | check interval |
+| `DRY_RUN` | `false` | simulate only, globally |
+| `LOG_RETENTION_DAYS` | `90` | log retention |
+| `ALLOW_REGISTRATION` | `false` | allow self-registration |
+| `ALLOW_USER_SUBSCRIPTIONS` | `true` | users may create their own subscriptions and DNSBLs |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail via OAuth2 |
+| `MS_CLIENT_ID` / `MS_TENANT` | – / `consumers` | for Outlook.com |
+| `BASE_URL` | – | public URL (for Google OAuth, OIDC; with `https://` cookies are marked secure) |
+| `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | – | optional, sign-in via OIDC |
+| `AUTH_PROXY_HEADER` | – | optional, header sign-in behind a reverse proxy |
+| `DNSBL_RESOLVER` | – | your own resolver, e.g. `192.168.1.10:5335` |
+| `SPAMHAUS_DQS_KEY` | – | optional Spamhaus DQS key |
 | `PUID` / `PGID` / `TZ` / `LOG_LEVEL` | `99` / `100` / `Europe/Berlin` / `INFO` | |
 
-Zeitgesteuerte Jobs: Prüfung im Intervall, Aufräumen täglich um 03:00, Abos alle 30 Minuten (je nach
-Intervall des Abos), Protokollbereinigung um 04:30 – jeweils in der Zeitzone `TZ`.
+Scheduled jobs: check at the interval, cleanup daily at 03:00, subscriptions every 30 minutes (depending on
+each subscription's interval), log cleanup at 04:30 – all in the time zone `TZ`.
 
 ---
 
-## Sicherheit
+## Security
 
-- mailguard läuft im Container nicht als root, sondern als `PUID:PGID` (Unraid: `nobody:users`).
-- Zugangsdaten, Tokens, DNSBL-Schlüssel und Apprise-URLs werden mit Fernet verschlüsselt gespeichert. Passwörter
-  der Benutzer mit Argon2id. Passwörter und Tokens erscheinen nie in den Logs.
-- Für den Zugriff aus dem Internet mailguard **hinter einen Reverse-Proxy mit HTTPS** stellen (z. B. Nginx
-  Proxy Manager) und `BASE_URL` auf die `https://`-Adresse setzen.
-- `AUTH_PROXY_HEADER` nur setzen, wenn mailguard ausschließlich über den Proxy erreichbar ist – sonst könnte
-  jeder den Header selbst schicken.
-- Gelöscht werden immer nur gezielt die betroffenen Mails (`UID EXPUNGE`); kann ein Server weder `MOVE` noch
-  `UIDPLUS`, verschiebt mailguard dort nichts.
+- mailguard does not run as root inside the container but as `PUID:PGID` (Unraid: `nobody:users`).
+- Credentials, tokens, DNSBL keys and Apprise URLs are stored encrypted with Fernet; user passwords are hashed
+  with Argon2id. Passwords and tokens never appear in the logs.
+- For access from the internet, put mailguard **behind a reverse proxy with HTTPS** (e.g. Nginx Proxy Manager)
+  and set `BASE_URL` to the `https://` address.
+- Only set `AUTH_PROXY_HEADER` if mailguard is reachable exclusively through the proxy – otherwise anyone could
+  send the header themselves.
+- Only the affected mails are ever deleted (`UID EXPUNGE`); if a server supports neither `MOVE` nor `UIDPLUS`,
+  mailguard doesn't move anything there.
 
 ---
 
-## Entwicklung und Tests
+## Development and tests
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/pytest
 ```
 
-Integrationstests gegen einen echten IMAP-Server (GreenMail im Container) – das Skript startet GreenMail,
-führt die Tests aus und räumt danach auf. Standardmäßig per SSH auf `root@unraid`, mit `MG_DOCKER_SSH=` lokal:
+Integration tests against a real IMAP server (GreenMail in a container) – the script starts GreenMail, runs the
+tests and cleans up afterwards. By default via SSH on `root@unraid`, locally with `MG_DOCKER_SSH=`:
 
 ```bash
 scripts/integration-test.sh
 ```
 
-Lokal starten (ohne Scheduler):
+Run locally (without scheduler):
 
 ```bash
-MAILGUARD_CONFIG_DIR=./config MAILGUARD_SECRET_KEY=dev ADMIN_USER=admin ADMIN_PASSWORD=dev-passwort-1 MAILGUARD_DISABLE_SCHEDULER=1 .venv/bin/uvicorn app.main:app --reload
+MAILGUARD_CONFIG_DIR=./config MAILGUARD_SECRET_KEY=dev ADMIN_USER=admin ADMIN_PASSWORD=dev-password-1 MAILGUARD_DISABLE_SCHEDULER=1 .venv/bin/uvicorn app.main:app --reload
 ```
 
-Aufbau: `app/auth`, `app/providers` (gmail, outlook, icloud, generic), `app/imap`, `app/rules` (ein Modul je
-Regeltyp), `app/dnsbl`, `app/lists`, `app/learning`, `app/jobs`, `app/events`, `app/services`, `app/web`,
-`app/db`. Neue Regeltypen sind Plugins mit `evaluate(message, ctx) -> list[Hit]`; jede Regel hat ein Gewicht,
-und die Engine liefert alle Treffer – die Grundlage für das Punktesystem in Phase 2.
+Layout: `app/auth`, `app/providers` (gmail, outlook, icloud, generic), `app/imap`, `app/rules` (one module per
+rule type), `app/dnsbl`, `app/lists`, `app/learning`, `app/jobs`, `app/events`, `app/services`, `app/web`,
+`app/db`. New rule types are plugins with `evaluate(message, ctx) -> list[Hit]`; every rule has a weight,
+and the engine returns all hits – the foundation for the scoring system planned for phase 2.
 
-Texte der Oberfläche stehen als `_("…")` in den Vorlagen. Für eine Übersetzung:
+UI texts are marked as `_("…")` in the templates. To create a translation:
 
 ```bash
 pybabel extract -F babel.cfg -o app/web/locale/messages.pot .

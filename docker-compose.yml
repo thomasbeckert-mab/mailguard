@@ -14,17 +14,17 @@ services:
       mailguard:
         ipv4_address: 172.20.0.10
 
-  # Optional: eigener rekursiver Resolver für DNSBL-Abfragen.
-  # Öffentliche Resolver (8.8.8.8, 1.1.1.1 …) werden von Spamhaus & Co. blockiert.
-  # Aktivieren mit:  docker compose --profile unbound up -d
-  # und in .env:     DNSBL_RESOLVER=172.20.0.53
+  # Optional: your own recursive resolver for DNSBL queries.
+  # Public resolvers (8.8.8.8, 1.1.1.1 …) are blocked by Spamhaus & co.
+  # Enable with:     docker compose --profile unbound up -d
+  # and in .env:     DNSBL_RESOLVER=172.20.0.53
   unbound:
     image: mvance/unbound:1.22.0
     container_name: mailguard-unbound
     restart: unless-stopped
     profiles: ["unbound"]
     volumes:
-      # Ohne Weiterleitung an öffentliche Resolver – sonst blocken Spamhaus & Co. die Anfragen
+      # No forwarding to public resolvers – otherwise Spamhaus & co. block the queries
       - ./docker/unbound/forward-records.conf:/opt/unbound/etc/unbound/forward-records.conf:ro
     networks:
       mailguard:
