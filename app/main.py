@@ -35,7 +35,7 @@ from app.web import (
     routes_subscriptions,
     routes_tester,
 )
-from app.web.deps import SESSION_COOKIE, LoginRequired
+from app.web.deps import SESSION_COOKIE, LoginRequired, TotpSetupRequired
 from app.web.helpers import back
 from app.web.templating import redirect, render
 
@@ -86,6 +86,12 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
     async def _favicon():  # Browser fragen das ohne <link> direkt ab (Safari ignoriert SVG-Favicons)
         return FileResponse(static_dir / "favicon.ico", media_type="image/x-icon",
                             headers={"Cache-Control": "public, max-age=604800"})
+
+    @app.exception_handler(TotpSetupRequired)
+    async def _totp_required(request: Request, _exc: TotpSetupRequired):
+        if request.headers.get("hx-request"):
+            return JSONResponse({"detail": "Zwei-Faktor einrichten"}, status_code=403, headers={"HX-Redirect": "/profile/2fa"})
+        return RedirectResponse("/profile/2fa", status_code=303)
 
     @app.exception_handler(LoginRequired)
     async def _login_required(request: Request, _exc: LoginRequired):

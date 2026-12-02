@@ -11,11 +11,14 @@
       <td style="min-width:220px"><div class="mono">{{ e.sender or e.message or '' }}</div><div class="sub">{{ e.subject or '' }}</div></td>
       <td>{{ e.rule_label or '–' }}{% if e.sender and e.message and e.action in ('move_spam', 'dry_run') %}<div class="sub score">{{ e.message }}</div>{% endif %}{% if e.source %}<div><span class="pill pill-muted" style="font-size:12px">{{ e.source }}</span></div>{% endif %}</td>
       <td>{{ pill(e.action|action, e.action|action_pill) }}</td>
-      <td>{% if e.sender and e.action in ('move_spam', 'dry_run') %}
+      <td><div class="row-actions">{% if undoable is defined and e.action_id in undoable and e.action != 'undone' %}
+        <form method="post" action="/log/actions/{{ e.action_id }}/undo" class="inline">{{ csrf() }}
+          <button class="btn btn-sm" type="submit" title="{{ _('Mail zurückschieben (bis 7 Tage)') }}">↶ {{ _("Rückgängig") }}</button>
+        </form>{% endif %}{% if e.sender and e.action in ('move_spam', 'dry_run') %}
         <form method="post" action="/lists/quick-white" class="inline">{{ csrf() }}
           <input type="hidden" name="value" value="{{ e.sender }}">
           <button class="btn btn-sm" type="submit" title="{{ _('%(s)s auf die Whitelist', s=e.sender) }}">+ {{ _("Whitelist") }}</button>
-        </form>{% endif %}</td>
+        </form>{% endif %}</div></td>
     </tr>
   {% endfor %}
   </tbody></table></div>

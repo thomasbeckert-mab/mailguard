@@ -17,6 +17,31 @@
     </form>
     {% else %}<p class="muted">{{ _("Du meldest dich über SSO bzw. den Reverse-Proxy an – das Passwort wird dort verwaltet.") }}</p>{% endif %}
   </section>
+  <section class="card card-pad" aria-labelledby="h-2fa">
+    <h2 id="h-2fa" style="margin-top:0;font-size:18px">{{ _("Zwei-Faktor-Anmeldung") }}</h2>
+    {% if not user.password_hash %}
+      <p class="muted">{{ _("Du meldest dich über SSO bzw. den Reverse-Proxy an – den zweiten Faktor regelt dieser.") }}</p>
+    {% elif user.totp_enabled %}
+      <p><span class="pill pill-ok">{{ _("Eingeschaltet") }}</span> <span class="muted">{{ _("Noch %(n)s Wiederherstellungscodes.", n=recovery_left) }}</span></p>
+      <details class="box"><summary>{{ _("Neue Wiederherstellungscodes") }}</summary><div>
+        <form method="post" action="/profile/2fa/recovery">{{ csrf() }}
+          {{ field("code", _("Aktueller Code aus der App"), '', required=True, mono=True, attrs='inputmode="numeric" autocomplete="one-time-code" maxlength="8"') }}
+          <button class="btn" type="submit">{{ _("Neue Codes erzeugen") }}</button>
+          <p class="hint">{{ _("Die bisherigen Codes werden ungültig.") }}</p>
+        </form></div></details>
+      {% if not totp_required %}
+      <details class="box"><summary>{{ _("Ausschalten") }}</summary><div>
+        <form method="post" action="/profile/2fa/disable">{{ csrf() }}
+          {{ field("password", _("Passwort"), '', type="password", required=True, attrs='autocomplete="current-password"') }}
+          {{ field("code", _("Code oder Wiederherstellungscode"), '', required=True, mono=True, attrs='autocomplete="one-time-code"') }}
+          <button class="btn btn-danger" type="submit">{{ _("Zwei-Faktor ausschalten") }}</button>
+        </form></div></details>
+      {% else %}<p class="hint">{{ _("Vom Administrator vorgeschrieben.") }}</p>{% endif %}
+    {% else %}
+      <p class="muted">{{ _("Schützt dein Konto und die Zugangsdaten deiner Postfächer, falls das Passwort bekannt wird.") }}</p>
+      <a class="btn btn-primary" href="/profile/2fa">{{ _("Einrichten") }}</a>
+    {% endif %}
+  </section>
   <section class="card card-pad" aria-labelledby="h-notify">
     <h2 id="h-notify" style="margin-top:0;font-size:18px">{{ _("Benachrichtigungen") }}</h2>
     <p class="muted">{{ _("Per Apprise an ntfy, Gotify, Telegram, E-Mail und viele mehr.") }} {% if has_apprise %}<strong>{{ _("Eingerichtet.") }}</strong>{% endif %}</p>
@@ -32,6 +57,20 @@
         <button class="btn btn-primary" type="submit" name="action" value="save">{{ _("Speichern") }}</button>
         <button class="btn" type="submit" name="action" value="test">{{ _("Testnachricht senden") }}</button>
         {% if has_apprise %}<button class="btn" type="submit" name="action" value="remove">{{ _("Ausschalten") }}</button>{% endif %}
+      </div>
+    </form>
+  </section>
+  <section class="card card-pad" aria-labelledby="h-digest">
+    <h2 id="h-digest" style="margin-top:0;font-size:18px">{{ _("Tägliche Zusammenfassung") }}</h2>
+    <p class="muted">{{ _("Jeden Morgen um %(h)s:00 Uhr die neuen Spam-Mails per Apprise – mit einem Link „Kein Spam“ je Mail, der sie zurückholt.", h=digest_hour) }}</p>
+    {% if not has_apprise %}<p class="hint">{{ _("Dafür zuerst unter „Benachrichtigungen“ eine Apprise-URL einrichten.") }}</p>{% endif %}
+    {% if not base_url %}<p class="hint">{{ _("BASE_URL ist nicht gesetzt – die Zusammenfassung kommt dann ohne „Kein Spam“-Links.") }}</p>{% endif %}
+    <form method="post" action="/profile/digest">{{ csrf() }}
+      <label class="check"><input type="checkbox" name="enabled" value="1" {% if user.digest_enabled %}checked{% endif %} {% if not has_apprise %}disabled{% endif %}>
+        <span>{{ _("Zusammenfassung schicken") }}<span class="hint block">{{ _("Nur an Tagen mit neuen Spam-Mails. DIGEST_HOUR legt die Uhrzeit fest.") }}</span></span></label>
+      <div class="gap" style="margin-top:12px">
+        <button class="btn btn-primary" type="submit" name="action" value="save" {% if not has_apprise %}disabled{% endif %}>{{ _("Speichern") }}</button>
+        <button class="btn" type="submit" name="action" value="test" {% if not has_apprise %}disabled{% endif %}>{{ _("Vorschau senden") }}</button>
       </div>
     </form>
   </section>

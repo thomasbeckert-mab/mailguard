@@ -83,7 +83,8 @@ def test_admin_stats_contain_no_mail_details(db):
     s = svc(db)
     admin = s.by_username("admin")
     stats = s.user_stats(admin)
-    assert set(stats[0]) == {"id", "username", "role", "is_active", "locked", "last_login_at", "mailboxes", "hits_7d", "errors"}
+    assert set(stats[0]) == {"id", "username", "role", "is_active", "locked", "last_login_at", "mailboxes", "hits_7d", "errors",
+                             "totp", "sso"}
 
 
 def test_sessions_revoked_on_password_reset(db):

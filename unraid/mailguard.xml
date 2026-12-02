@@ -36,6 +36,7 @@
   <Config Name="POLL_INTERVAL_MINUTES" Target="POLL_INTERVAL_MINUTES" Default="5" Mode="" Description="Check interval in minutes." Type="Variable" Display="always" Required="false" Mask="false">5</Config>
   <Config Name="DRY_RUN" Target="DRY_RUN" Default="false|true" Mode="" Description="Simulate only, globally – nothing is moved or deleted, only logged." Type="Variable" Display="always" Required="false" Mask="false">false</Config>
   <Config Name="LOG_RETENTION_DAYS" Target="LOG_RETENTION_DAYS" Default="90" Mode="" Description="Log retention in days." Type="Variable" Display="advanced" Required="false" Mask="false">90</Config>
+  <Config Name="DIGEST_HOUR" Target="DIGEST_HOUR" Default="7" Mode="" Description="Hour (local TZ) of the daily spam digest. Not-spam links need BASE_URL." Type="Variable" Display="advanced" Required="false" Mask="false">7</Config>
 
   <Config Name="ALLOW_REGISTRATION" Target="ALLOW_REGISTRATION" Default="false|true" Mode="" Description="Allow self-registration of new users." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="ALLOW_USER_SUBSCRIPTIONS" Target="ALLOW_USER_SUBSCRIPTIONS" Default="true|false" Mode="" Description="Users may subscribe to their own external lists and DNSBLs." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>

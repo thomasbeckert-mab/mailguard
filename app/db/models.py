@@ -81,8 +81,17 @@ class User(TimestampMixin, Base):
     oidc_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     apprise_url_enc: Mapped[str | None] = mapped_column(Text)
     notify_events: Mapped[list[str] | None] = mapped_column(JSON)
-    # Phase 2: TOTP
+    # Zwei-Faktor-Anmeldung (TOTP)
     totp_secret_enc: Mapped[str | None] = mapped_column(Text)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer)  # zuletzt benutztes Zeitfenster (kein Replay)
+    totp_recovery: Mapped[list[str] | None] = mapped_column(JSON)  # SHA-256 der unbenutzten Wiederherstellungscodes
+    # Tägliche Zusammenfassung per Apprise
+    digest_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0", nullable=False)
+    digest_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+    @property
+    def totp_enabled(self) -> bool:
+        return bool(self.totp_secret_enc)
 
     mailboxes: Mapped[list["Mailbox"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
 

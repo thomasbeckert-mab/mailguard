@@ -11,16 +11,19 @@ from datetime import timedelta
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.auth import totp
+from app.auth.crypto import get_secret_box
 from app.auth.passwords import hash_password, needs_rehash, validate_password, verify_password
 from app.config import Settings
 from app.db.base import utcnow
-from app.db.models import ROLE_ADMIN, ROLE_USER, LogEntry, Mailbox, User, UserSession
+from app.db.models import ROLE_ADMIN, ROLE_USER, LogEntry, Mailbox, SystemSetting, User, UserSession
 from app.events.bus import USER_LOGIN_FAILED, bus
 from app.services.errors import AuthError, Forbidden, NotFound, ValidationError
 
 log = logging.getLogger(__name__)
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._@+-]{2,150}$")
+REQUIRE_TOTP_KEY = "security.require_totp"
 
 
 def _token_hash(token: str) -> str:
@@ -83,6 +86,8 @@ class UserService:
                 "mailboxes": mailbox_counts.get(u.id, 0),
                 "hits_7d": hit_counts.get(u.id, 0),
                 "errors": error_counts.get(u.id, 0),
+                "totp": u.totp_enabled,
+                "sso": not u.password_hash,
             }
             for u in self.list_users(actor)
         ]
@@ -193,6 +198,111 @@ class UserService:
         if needs_rehash(user.password_hash or ""):
             user.password_hash = hash_password(password)
         return user
+
+    # ------------------------------------------------------------------ Zwei-Faktor (TOTP)
+
+    def require_totp(self) -> bool:
+        """Vom Admin erzwungen? Gilt für Benutzer mit Passwort (SSO/Proxy regeln das selbst)."""
+        row = self.db.get(SystemSetting, REQUIRE_TOTP_KEY)
+        return bool(row and row.value)
+
+    def set_require_totp(self, actor: User, value: bool) -> None:
+        self._require_admin(actor)
+        if value and not actor.totp_enabled and actor.password_hash:
+            raise ValidationError("Richte zuerst für dich selbst die Zwei-Faktor-Anmeldung ein.")
+        row = self.db.get(SystemSetting, REQUIRE_TOTP_KEY)
+        if row is None:
+            self.db.add(SystemSetting(key=REQUIRE_TOTP_KEY, value=bool(value)))
+        else:
+            row.value = bool(value)
+
+    def totp_required_for(self, user: User) -> bool:
+        return bool(user.password_hash) and self.require_totp()
+
+    def totp_setup_needed(self, user: User) -> bool:
+        return not user.totp_enabled and self.totp_required_for(user)
+
+    def enable_totp(self, user: User, secret: str, code: str) -> list[str]:
+        """Einrichtung abschließen; liefert die Wiederherstellungscodes (nur jetzt im Klartext)."""
+        step = totp.verify(secret, code)
+        if step is None:
+            raise ValidationError("Der Code stimmt nicht. Uhrzeit des Telefons prüfen und den aktuellen Code eingeben.",
+                                  "code")
+        codes = totp.new_recovery_codes()
+        user.totp_secret_enc = get_secret_box().encrypt(secret)
+        user.totp_last_step = step
+        user.totp_recovery = [totp.hash_recovery(c) for c in codes]
+        self._audit(user, "Zwei-Faktor-Anmeldung eingeschaltet")
+        return codes
+
+    def new_recovery_codes(self, user: User, code: str) -> list[str]:
+        if not self._check_totp(user, code, allow_recovery=False):
+            raise ValidationError("Der Code stimmt nicht.", "code")
+        codes = totp.new_recovery_codes()
+        user.totp_recovery = [totp.hash_recovery(c) for c in codes]
+        return codes
+
+    def disable_totp(self, user: User, password: str, code: str) -> None:
+        if self.totp_required_for(user):
+            raise ValidationError("Die Zwei-Faktor-Anmeldung ist vom Admin vorgeschrieben.")
+        if user.password_hash and not verify_password(user.password_hash, password):
+            raise ValidationError("Das Passwort stimmt nicht.", "password")
+        if not self._check_totp(user, code):
+            raise ValidationError("Der Code stimmt nicht.", "code")
+        self._clear_totp(user)
+        self._audit(user, "Zwei-Faktor-Anmeldung ausgeschaltet")
+
+    def admin_reset_totp(self, actor: User, user_id: int) -> User:
+        """Telefon verloren: Admin setzt zurück, der Benutzer richtet beim nächsten Login neu ein."""
+        self._require_admin(actor)
+        user = self._get(user_id)
+        self._clear_totp(user)
+        self.revoke_sessions(user.id)
+        self._audit(user, f"Zwei-Faktor-Anmeldung von {actor.username} zurückgesetzt")
+        return user
+
+    def verify_second_factor(self, user: User, code: str) -> None:
+        """Zweiter Schritt der Anmeldung. Fehlversuche zählen wie falsche Passwörter."""
+        now = utcnow()
+        if user.locked_until and user.locked_until > now:
+            raise AuthError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
+        if not user.is_active or not user.totp_enabled:
+            raise AuthError()
+        if not self._check_totp(user, code):
+            user.failed_logins += 1
+            if user.failed_logins >= self.settings.max_failed_logins:
+                user.locked_until = now + timedelta(minutes=self.settings.lockout_minutes)
+                user.failed_logins = 0
+                log.warning("Benutzer %s nach Fehlversuchen (zweiter Faktor) gesperrt", user.id)
+            bus.publish(USER_LOGIN_FAILED, owner_id=user.id)
+            raise AuthError("Der Code stimmt nicht.")
+        user.failed_logins = 0
+        user.last_login_at = now
+
+    def _check_totp(self, user: User, code: str, allow_recovery: bool = True) -> bool:
+        if not user.totp_secret_enc:
+            return False
+        secret = get_secret_box().decrypt(user.totp_secret_enc)
+        step = totp.verify(secret, code, user.totp_last_step)
+        if step is not None:
+            user.totp_last_step = step
+            return True
+        if allow_recovery:
+            rest = totp.use_recovery(user.totp_recovery, code)
+            if rest is not None:
+                user.totp_recovery = rest
+                self._audit(user, f"Wiederherstellungscode benutzt (noch {len(rest)} übrig)")
+                return True
+        return False
+
+    @staticmethod
+    def _clear_totp(user: User) -> None:
+        user.totp_secret_enc = None
+        user.totp_last_step = None
+        user.totp_recovery = None
+
+    def _audit(self, user: User, message: str) -> None:
+        self.db.add(LogEntry(owner_id=user.id, action="security", source="Anmeldung", level="info", message=message))
 
     def login_external(self, username: str, oidc_sub: str | None = None, email: str | None = None) -> User:
         """Anmeldung per OIDC oder Proxy-Header. Legt den Benutzer bei Bedarf an (ohne Passwort)."""

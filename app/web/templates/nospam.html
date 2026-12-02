@@ -1,0 +1,43 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ _('Kein Spam') }} · mailguard</title>
+  <link rel="stylesheet" href="/static/mailguard.css?v={{ VERSION }}-{{ css_rev }}">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+</head>
+<body>
+<main class="auth-wrap">
+  <div class="card card-pad auth-card" style="max-width:480px">
+    <div class="brand">
+      <span class="brand-logo">{{ icon('logo') }}</span>
+      <span><span class="brand-name">mailguard</span><br><span class="brand-sub">{{ _('Kein Spam') }}</span></span>
+    </div>
+    {% if act %}
+    <dl class="kv" style="margin-bottom:16px">
+      <dt>{{ _('Absender') }}</dt><dd class="mono">{{ act.sender or '–' }}</dd>
+      <dt>{{ _('Betreff') }}</dt><dd>{{ act.subject or '–' }}</dd>
+      <dt>{{ _('Regel') }}</dt><dd>{{ act.rule_label or act.source or '–' }}</dd>
+      <dt>{{ _('Verschoben') }}</dt><dd>{{ act.created_at|datetime }}</dd>
+    </dl>
+    {% endif %}
+    {% if done %}
+      <div class="alert alert-ok" role="status">{{ _('Erledigt:') }} {{ done.message }}</div>
+      <p class="hint" style="margin:0">{{ _('Du kannst dieses Fenster schließen.') }}</p>
+    {% elif problem %}
+      <div class="alert alert-err" role="alert">{{ problem }}</div>
+    {% else %}
+      <form method="post" action="/nospam/{{ token }}">
+        <label class="check"><input type="checkbox" name="whitelist" value="1" checked>
+          <span>{{ _('Absender auf meine Whitelist setzen') }}<span class="hint block">{{ _('Künftige Mails von dieser Adresse werden nie mehr verschoben.') }}</span></span></label>
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:12px">{{ _('Kein Spam – zurück in den Posteingang') }}</button>
+      </form>
+    {% endif %}
+  </div>
+</main>
+</body>
+</html>

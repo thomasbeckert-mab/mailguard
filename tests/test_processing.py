@@ -545,7 +545,7 @@ def test_scheduler_jobs(env):
     sched = JobScheduler(get_settings(), env.runner())
     s = sched.configure()
     jobs = {j.id: j for j in s.get_jobs()}
-    assert set(jobs) == {"poll", "cleanup", "subscriptions", "maintenance"}
+    assert set(jobs) == {"poll", "cleanup", "subscriptions", "maintenance", "digest"}
     assert jobs["poll"].trigger.interval == timedelta(minutes=7)
     assert "hour='3'" in str(jobs["cleanup"].trigger) and "minute='0'" in str(jobs["cleanup"].trigger)
     assert str(s.timezone) == "Europe/Berlin"

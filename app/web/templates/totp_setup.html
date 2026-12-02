@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, errors, field with context %}
+{% set active_nav = 'profile' %}
+{% block title %}{{ _("Zwei-Faktor-Anmeldung") }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ _("Zwei-Faktor-Anmeldung") }}</h1>
+  <p>{{ _("Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, 2FAS, Google Authenticator, 1Password).") }}</p></div></div>
+{{ errors(error) }}
+
+{% if codes %}
+<section class="card card-pad" aria-labelledby="h-codes" style="max-width:640px">
+  <h2 id="h-codes" style="margin-top:0;font-size:18px">{{ _("Wiederherstellungscodes") }}</h2>
+  <div class="alert alert-ok" role="status">{{ _("Zwei-Faktor-Anmeldung ist eingeschaltet.") }}</div>
+  <p>{{ _("Diese Codes jetzt sicher aufbewahren (z. B. im Passwortmanager). Jeder Code gilt einmal, falls das Telefon fehlt. Sie werden nur jetzt angezeigt.") }}</p>
+  <ul class="recovery-codes mono">{% for c in codes %}<li>{{ c }}</li>{% endfor %}</ul>
+  <a class="btn btn-primary" href="/profile">{{ _("Gespeichert – weiter") }}</a>
+</section>
+{% else %}
+{% if required %}<div class="alert alert-warn" role="status">{{ _("Der Administrator schreibt die Zwei-Faktor-Anmeldung vor. Bitte jetzt einrichten.") }}</div>{% endif %}
+<section class="card card-pad totp-setup" aria-labelledby="h-setup">
+  <div class="totp-qr" aria-hidden="true">{{ qr|safe }}</div>
+  <div>
+    <h2 id="h-setup" style="margin-top:0;font-size:18px">{{ _("1. QR-Code scannen") }}</h2>
+    <p class="muted">{{ _("Oder den Schlüssel von Hand eingeben:") }}</p>
+    <p class="mono totp-secret">{{ secret }}</p>
+    <h2 style="font-size:18px">{{ _("2. Code bestätigen") }}</h2>
+    <form method="post" action="/profile/2fa">{{ csrf() }}
+      {{ field("code", _("Aktueller Code aus der App"), '', required=True, mono=True,
+         attrs='inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="max-width:200px;font-size:20px;letter-spacing:.15em"') }}
+      <div class="gap">
+        <button class="btn btn-primary" type="submit">{{ _("Einschalten") }}</button>
+        {% if not required %}<a class="btn" href="/profile">{{ _("Abbrechen") }}</a>{% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

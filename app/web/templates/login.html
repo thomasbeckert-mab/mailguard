@@ -16,6 +16,25 @@
       <span class="brand-logo">{{ icon('logo') }}</span>
       <span><span class="brand-name">mailguard</span><br><span class="brand-sub">v{{ VERSION }}</span></span>
     </div>
+    {% if totp_step %}
+    <h1 style="font-size:22px;margin:0 0 8px">{{ _('Bestätigungscode') }}</h1>
+    <p class="muted" style="margin:0 0 16px">{{ _('Code aus der Authenticator-App eingeben – oder einen Wiederherstellungscode.') }}</p>
+    {% if error %}<div class="alert alert-err" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login/2fa">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="code">{{ _('Code') }}</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required autofocus
+               maxlength="20" class="mono" style="font-size:20px;letter-spacing:.15em">
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%">{{ _('Bestätigen') }}</button>
+    </form>
+    <p class="hint" style="text-align:center;margin:16px 0 0"><a href="/login">{{ _('Abbrechen') }}</a></p>
+  </div>
+</main>
+</body>
+</html>
+{%- else %}
     <h1 style="font-size:22px;margin:0 0 16px">{{ _('Konto anlegen') if register else _('Anmelden') }}</h1>
     {% if error %}<div class="alert alert-err" role="alert">{{ error }}</div>{% endif %}
     <form method="post" action="{{ '/register' if register else '/login' }}">
@@ -40,3 +59,4 @@
 </main>
 </body>
 </html>
+{%- endif %}

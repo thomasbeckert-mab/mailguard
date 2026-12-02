@@ -22,8 +22,29 @@ router = APIRouter(prefix="/admin")
 
 
 def _users(request, db, settings, admin, error=None, status=200, form=None):
+    svc = UserService(db, settings)
     return render(request, "admin_users.html", status_code=status, active_nav="users",
-                  stats=UserService(db, settings).user_stats(admin), error=error, form=form or {})
+                  stats=svc.user_stats(admin), error=error, form=form or {}, require_totp=svc.require_totp())
+
+
+@router.post("/users/require-totp", dependencies=write_guard)
+async def require_totp(request: Request, admin: User = Depends(admin_user), db: Session = Depends(get_db),
+                       settings: Settings = Depends(settings_dep)):
+    data = await form_dict(request)
+    on = data.get("enabled") == "1"
+    try:
+        UserService(db, settings).set_require_totp(admin, on)
+    except ValidationError as exc:
+        return redirect("/admin/users", exc.message, "err")
+    return redirect("/admin/users", "Zwei-Faktor-Anmeldung ist jetzt Pflicht." if on
+                    else "Zwei-Faktor-Anmeldung ist wieder freiwillig.")
+
+
+@router.post("/users/{uid}/totp-reset", dependencies=write_guard)
+async def reset_totp(uid: int, request: Request, admin: User = Depends(admin_user), db: Session = Depends(get_db),
+                     settings: Settings = Depends(settings_dep)):
+    u = UserService(db, settings).admin_reset_totp(admin, uid)
+    return redirect("/admin/users", f"Zwei-Faktor von {u.username} zurückgesetzt, Sitzungen beendet.")
 
 
 @router.get("/users")

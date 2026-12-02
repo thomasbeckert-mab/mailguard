@@ -7,12 +7,13 @@
 {{ errors(error) }}
 <section class="card">
   <div class="table-wrap"><table class="tbl">
-    <thead><tr><th>{{ _("Benutzer") }}</th><th>{{ _("Rolle") }}</th><th>{{ _("Status") }}</th><th class="right">{{ _("Postfächer") }}</th><th class="right">{{ _("Treffer 7 Tage") }}</th><th class="right">{{ _("Fehler") }}</th><th>{{ _("Letzte Anmeldung") }}</th><th><span class="sr-only">{{ _("Aktionen") }}</span></th></tr></thead>
+    <thead><tr><th>{{ _("Benutzer") }}</th><th>{{ _("Rolle") }}</th><th>{{ _("Status") }}</th><th>{{ _("2FA") }}</th><th class="right">{{ _("Postfächer") }}</th><th class="right">{{ _("Treffer 7 Tage") }}</th><th class="right">{{ _("Fehler") }}</th><th>{{ _("Letzte Anmeldung") }}</th><th><span class="sr-only">{{ _("Aktionen") }}</span></th></tr></thead>
     <tbody>{% for u in stats %}
       <tr>
         <td style="font-weight:600">{{ u.username }}{% if u.id == user.id %} <span class="muted">({{ _("du") }})</span>{% endif %}</td>
         <td>{{ pill(_("Admin"), 'purple') if u.role == 'admin' else pill(_("Benutzer"), 'muted') }}</td>
         <td>{% if not u.is_active %}{{ pill(_("Gesperrt"), 'err') }}{% elif u.locked %}{{ pill(_("Vorübergehend gesperrt"), 'warn') }}{% else %}{{ pill(_("Aktiv"), 'ok') }}{% endif %}</td>
+        <td>{% if u.sso %}<span class="muted">SSO</span>{% elif u.totp %}{{ pill(_("An"), 'ok') }}{% else %}{{ pill(_("Aus"), 'warn' if require_totp else 'muted') }}{% endif %}</td>
         <td class="num">{{ u.mailboxes }}</td><td class="num">{{ u.hits_7d }}</td><td class="num">{{ u.errors }}</td>
         <td class="nowrap">{{ u.last_login_at|relative }}</td>
         <td>{% if u.id != user.id %}
@@ -24,10 +25,19 @@
                 <label for="pw-{{ u.id }}" class="sr-only">{{ _("Neues Passwort") }}</label>
                 <input id="pw-{{ u.id }}" name="password" type="password" minlength="10" required placeholder="{{ _('Neues Passwort') }}" autocomplete="new-password">
                 <button class="btn btn-sm" type="submit">{{ _("Passwort setzen") }}</button></form>
+              {% if u.totp %}{{ post_button("/admin/users/" ~ u.id ~ "/totp-reset", _("2FA zurücksetzen"), "btn btn-sm", confirm=_("Zwei-Faktor-Anmeldung zurücksetzen? Der Benutzer richtet sie beim nächsten Login neu ein.")) }}{% endif %}
               {{ post_button("/admin/users/" ~ u.id ~ "/delete", _("Löschen"), "btn btn-sm btn-danger", confirm=_("Benutzer samt Postfächern, Listen und Protokoll löschen?")) }}
             </div></details>{% endif %}</td>
       </tr>
     {% endfor %}</tbody></table></div>
+</section>
+<section class="card card-pad mt" style="max-width:720px" aria-labelledby="h-2fa-policy">
+  <h2 id="h-2fa-policy" style="margin-top:0;font-size:18px">{{ _("Zwei-Faktor-Anmeldung") }}</h2>
+  <p class="muted">{{ _("Wenn vorgeschrieben, müssen alle Benutzer mit Passwort beim nächsten Seitenaufruf eine Authenticator-App einrichten. Anmeldungen über SSO oder den Reverse-Proxy sind ausgenommen.") }}</p>
+  <div class="gap">
+    {{ pill(_("Pflicht"), 'ok') if require_totp else pill(_("Freiwillig"), 'muted') }}
+    {{ post_button("/admin/users/require-totp", _("Wieder freiwillig machen") if require_totp else _("Für alle vorschreiben"), "btn btn-sm", extra={"enabled": "" if require_totp else "1"}) }}
+  </div>
 </section>
 <section class="card card-pad mt" style="max-width:720px" aria-labelledby="h-new">
   <h2 id="h-new" style="margin-top:0;font-size:18px">{{ _("Benutzer anlegen") }}</h2>

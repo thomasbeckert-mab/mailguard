@@ -20,6 +20,13 @@ class LoginRequired(Exception):
     """Wird in eine Weiterleitung zu /login übersetzt (HTML) bzw. 401 (HTMX/API)."""
 
 
+class TotpSetupRequired(Exception):
+    """Admin schreibt Zwei-Faktor vor, der Benutzer hat sie noch nicht eingerichtet -> /profile/2fa."""
+
+
+TOTP_SETUP_PATHS = ("/profile/2fa", "/logout")
+
+
 def get_db() -> Iterator[Session]:
     db = session_factory()()
     try:
@@ -80,9 +87,12 @@ def optional_user(
     return user
 
 
-def current_user(user: User | None = Depends(optional_user)) -> User:
+def current_user(request: Request, user: User | None = Depends(optional_user), db: Session = Depends(get_db),
+                 settings: Settings = Depends(settings_dep)) -> User:
     if user is None:
         raise LoginRequired()
+    if not request.url.path.startswith(TOTP_SETUP_PATHS) and UserService(db, settings).totp_setup_needed(user):
+        raise TotpSetupRequired()
     return user
 
 

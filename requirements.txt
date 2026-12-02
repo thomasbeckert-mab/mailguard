@@ -12,3 +12,4 @@ imapclient>=3.0
 apscheduler>=3.10,<4
 dnspython>=2.6
 apprise>=1.8
+segno>=1.6

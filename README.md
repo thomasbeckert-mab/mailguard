@@ -345,6 +345,7 @@ finishes running work cleanly (SIGTERM, up to 30 seconds).
 | `POLL_INTERVAL_MINUTES` | `5` | check interval |
 | `DRY_RUN` | `false` | simulate only, globally |
 | `LOG_RETENTION_DAYS` | `90` | log retention |
+| `DIGEST_HOUR` | `7` | hour (local `TZ`) of the daily spam digest; "Not spam" links need `BASE_URL` |
 | `ALLOW_REGISTRATION` | `false` | allow self-registration |
 | `ALLOW_USER_SUBSCRIPTIONS` | `true` | users may create their own subscriptions and DNSBLs |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | – | optional, Gmail via OAuth2 |

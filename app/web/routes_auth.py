@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import time
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -11,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth.crypto import get_secret_box
 from app.auth.oidc import OIDCClient, OIDCError
 from app.config import Settings
+from app.db.models import User
 from app.services.errors import AuthError, Forbidden, ValidationError
 from app.services.users import UserService
 from app.web.deps import PRELOGIN_CSRF_COOKIE, SESSION_COOKIE, get_db, optional_user, settings_dep
@@ -19,6 +21,8 @@ from app.web.templating import render
 router = APIRouter()
 
 OIDC_STATE_COOKIE = "mg_oidc"
+TOTP_PENDING_COOKIE = "mg_2fa"
+TOTP_PENDING_SECONDS = 300  # so lange gilt der erste Schritt (Passwort) für die Code-Eingabe
 
 
 def _set_session_cookie(resp, token: str, settings: Settings) -> None:
@@ -82,11 +86,47 @@ def login(
     except AuthError as exc:
         db.commit()  # Fehlversuch-Zähler speichern
         return _login_page(request, settings, error=exc.message, status=401, username=username)
+    if user.totp_enabled:  # zweiter Schritt: noch keine Session, nur ein kurzlebiger, verschlüsselter Merker
+        pending = get_secret_box().encrypt_json({"u": user.id, "exp": int(time.time()) + TOTP_PENDING_SECONDS})
+        resp = _login_page(request, settings, totp_step=True)
+        resp.set_cookie(TOTP_PENDING_COOKIE, pending, max_age=TOTP_PENDING_SECONDS, httponly=True,
+                        secure=settings.secure_cookies, samesite="strict", path="/login")
+        return resp
+    return _finish_login(request, svc, user, settings)
+
+
+def _finish_login(request: Request, svc: UserService, user, settings: Settings):
     info = svc.create_session(user, request.headers.get("user-agent"))
     resp = RedirectResponse("/", status_code=303)
     _set_session_cookie(resp, info.token, settings)
     resp.delete_cookie(PRELOGIN_CSRF_COOKIE)
+    resp.delete_cookie(TOTP_PENDING_COOKIE, path="/login")
     return resp
+
+
+@router.post("/login/2fa")
+def login_second_factor(
+    request: Request,
+    code: str = Form(""),
+    csrf_token: str = Form(""),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(settings_dep),
+):
+    _check_prelogin_csrf(request, csrf_token)
+    try:
+        pending = get_secret_box().decrypt_json(request.cookies.get(TOTP_PENDING_COOKIE))
+    except Exception:  # noqa: BLE001 – manipuliert oder alter Schlüssel
+        pending = {}
+    user = db.get(User, int(pending.get("u", 0) or 0)) if pending.get("exp", 0) > time.time() else None
+    if user is None:
+        return _login_page(request, settings, error="Die Anmeldung ist abgelaufen. Bitte erneut anmelden.", status=401)
+    svc = UserService(db, settings)
+    try:
+        svc.verify_second_factor(user, code)
+    except AuthError as exc:
+        db.commit()  # Fehlversuch-Zähler speichern
+        return _login_page(request, settings, error=exc.message, status=401, totp_step=True)
+    return _finish_login(request, svc, user, settings)
 
 
 @router.post("/logout")

@@ -59,6 +59,12 @@ class FakeRunner:
     async def execute(self, mailbox_id, task, ignore_backoff=False):
         return None
 
+    async def undo(self, owner_id, action_id, *, whitelist=False, via="Protokoll"):
+        from app.services.undo import UndoResult
+
+        self.calls.append(("undo", owner_id, action_id, whitelist, via))
+        return UndoResult(True, "Zurück in INBOX.", "INBOX")
+
     async def shutdown(self):
         pass
 
@@ -134,6 +140,34 @@ def test_dashboard_content(web, data):
                  "Jetzt ausführen", "Dry-Run"):
         assert text in html
     assert 'class="nav-badge"' in html  # Zähler offener Vorschläge
+
+
+def test_log_undo_button(web, data, db):
+    from app.db.models import MailAction
+
+    c, app = web
+    alice, mb = data["alice"], data["mb"]
+    act = MailAction(owner_id=alice.id, mailbox_id=mb.id, action="move_spam", message_id="<u1@x>",
+                     src_folder="INBOX", dst_folder="Spam", sender="u1@spam.test")
+    old = MailAction(owner_id=alice.id, mailbox_id=mb.id, action="move_spam", message_id="<u2@x>",
+                     src_folder="INBOX", dst_folder="Spam", sender="u2@spam.test",
+                     created_at=utcnow() - timedelta(days=8))
+    db.add_all([act, old])
+    db.flush()
+    db.add_all([LogEntry(owner_id=alice.id, mailbox_id=mb.id, action="move_spam", sender="u1@spam.test",
+                         action_id=act.id),
+                LogEntry(owner_id=alice.id, mailbox_id=mb.id, action="move_spam", sender="u2@spam.test",
+                         action_id=old.id)])
+    db.commit()
+    t = as_user(c, "alice", "alice-passwort")
+    html = c.get("/log").text
+    assert f"/log/actions/{act.id}/undo" in html and f"/log/actions/{old.id}/undo" not in html
+    assert f"/log/actions/{act.id}/undo" in c.get("/").text  # auch auf dem Dashboard
+    r = c.post(f"/log/actions/{act.id}/undo", data={"csrf_token": t}, follow_redirects=False)
+    assert r.status_code == 303 and ("undo", alice.id, act.id, False, "Protokoll") in app.state.runner.calls
+    # Bob sieht Alices Aktion nicht und bekommt für sie keinen Button
+    as_user(c, "bob", "bob-passwort-1")
+    assert f"/log/actions/{act.id}/undo" not in c.get("/log").text
 
 
 def test_favicon_without_login(web):

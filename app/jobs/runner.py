@@ -9,7 +9,7 @@ import asyncio
 import logging
 import threading
 import time
-from typing import Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -24,6 +24,9 @@ from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable
 from app.providers.oauth import OAuthError
 from app.services.cleanup import CleanupResult, CleanupService
 from app.services.processing import MailboxProcessor, RunResult
+
+if TYPE_CHECKING:
+    from app.services.undo import UndoResult
 
 log = logging.getLogger(__name__)
 
@@ -317,6 +320,27 @@ class MailboxRunner:
         for mid in ids:
             self._spawn(self.run_mailbox(mid, retro_days=max(1, min(int(days), 3650))))
         return ids
+
+    async def undo(self, owner_id: int, action_id: int, *, whitelist: bool = False,
+                   via: str = "Protokoll") -> "UndoResult":
+        """Aktion rückgängig machen – über die Verbindung des Postfachs (bei IDLE über den Wächter)."""
+        from app.services import undo as undo_svc
+
+        db = self.session_factory()
+        try:
+            act = undo_svc.load_for(db, owner_id, action_id)
+            if reason := undo_svc.blocker(act):
+                return undo_svc.UndoResult(False, reason)
+            mailbox_id = act.mailbox_id
+        finally:
+            db.close()
+
+        async def task(db: Session, mb: Mailbox, imap: AsyncImap) -> undo_svc.UndoResult:
+            act = undo_svc.load_for(db, owner_id, action_id)
+            return await undo_svc.undo_action(db, imap, mb, act, whitelist=whitelist, via=via)
+
+        res = await self.execute(mailbox_id, task, ignore_backoff=True)
+        return res if res is not None else undo_svc.UndoResult(False, "Postfach gerade nicht erreichbar – später erneut versuchen.")
 
     def retro_rule_now(self, user: User, rule_id: int, mailbox_ids: list[int] | None,
                        days: int = RETRO_RULE_DAYS) -> list[int]:

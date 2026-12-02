@@ -53,9 +53,11 @@ SOURCE_LABELS = {"manual": "Manuell", "sent": "Gesendet", "control": "Steuerordn
                  "import": "Import", "global": "Global (Admin)", "subscription": "Abo"}
 ACTION_LABELS = {"move_spam": "In Spam", "dry_run": "Dry-Run", "trash": "Papierkorb", "delete": "Gelöscht",
                  "learned": "Gelernt", "rescued": "Zurückgeholt", "error": "Fehler", "safety_limit": "Sicherheitsgrenze",
-                 "folder_created": "Ordner angelegt", "move_inbox": "In INBOX"}
+                 "folder_created": "Ordner angelegt", "move_inbox": "In INBOX", "security": "Sicherheit",
+                 "undone": "Rückgängig", "digest": "Zusammenfassung"}
 ACTION_PILL = {"move_spam": "err", "dry_run": "warn", "trash": "muted", "delete": "muted", "learned": "info",
-               "rescued": "ok", "error": "err", "safety_limit": "warn", "folder_created": "muted", "move_inbox": "ok"}
+               "rescued": "ok", "error": "err", "safety_limit": "warn", "folder_created": "muted", "move_inbox": "ok",
+               "security": "info", "undone": "ok", "digest": "muted"}
 
 
 def _local(dt: datetime | None) -> datetime | None:

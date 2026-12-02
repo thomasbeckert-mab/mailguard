@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import Mailbox, User
-from app.services import stats
+from app.services import stats, undo
 from app.services.suggestions import SuggestionService
 from app.web.deps import current_user, get_db, settings_dep
 from app.db.scoping import NotFound
@@ -25,7 +25,8 @@ def dashboard(request: Request, user: User = Depends(current_user), db: Session 
     return render(request, "dashboard.html", active_nav="dashboard", d=data,
                   suggestions=SuggestionService(db).list_open(user, limit=3),
                   all_dry=bool(boxes) and all(b.dry_run for b in boxes), mailbox_count=len(boxes),
-                  scheduler=getattr(request.app.state, "scheduler", None))
+                  scheduler=getattr(request.app.state, "scheduler", None),
+                  undoable=undo.undoable_ids(db, user.id, [e.action_id for e in data.recent if e.action != "undone"]))
 
 
 @router.post("/run", dependencies=write_guard)

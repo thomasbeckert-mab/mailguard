@@ -1,6 +1,7 @@
 """Zeitgesteuerte Jobs (APScheduler)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -9,7 +10,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from app.config import Settings
 from app.jobs.runner import MailboxRunner
-from app.services import actions
+from app.services import actions, digest
 from app.services.subscriptions import SubscriptionService
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,8 @@ class JobScheduler:
                   name="Abos aktualisieren", **common)
         s.add_job(self.maintenance, CronTrigger(hour=4, minute=30), id="maintenance",
                   name="Protokoll bereinigen", **common)
+        s.add_job(self.digest, CronTrigger(hour=self.settings.digest_hour, minute=0), id="digest",
+                  name="Tägliche Zusammenfassung", **common)
         return s
 
     def start(self) -> None:
@@ -69,6 +72,17 @@ class JobScheduler:
         except Exception:  # noqa: BLE001
             db.rollback()
             log.exception("Abo-Aktualisierung fehlgeschlagen")
+        finally:
+            db.close()
+
+    async def digest(self) -> None:
+        db = self.runner.session_factory()
+        try:
+            n = await asyncio.to_thread(digest.send_due, db, self.settings)  # Apprise blockiert
+            log.info("Zusammenfassung an %d Benutzer gesendet", n)
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            log.exception("Tägliche Zusammenfassung fehlgeschlagen")
         finally:
             db.close()
 
