@@ -108,6 +108,26 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
         return FileResponse(static_dir / "favicon.ico", media_type="image/x-icon",
                             headers={"Cache-Control": "public, max-age=604800"})
 
+    def _touch_icon():  # iOS sucht das Symbol auch ohne <link> im Wurzelverzeichnis
+        return FileResponse(static_dir / "apple-touch-icon.png", media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=604800"})
+
+    app.add_api_route("/apple-touch-icon.png", _touch_icon, include_in_schema=False)
+    app.add_api_route("/apple-touch-icon-precomposed.png", _touch_icon, include_in_schema=False)
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    async def _manifest():  # Homebildschirm-App (Android/iOS): Name, Symbole, eigenes Fenster
+        return JSONResponse({
+            "name": "mailguard", "short_name": "mailguard", "start_url": "/", "scope": "/", "display": "standalone",
+            "background_color": "#0f1420", "theme_color": "#111827", "lang": "de",
+            "icons": [
+                {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+                {"src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
+            ],
+        }, media_type="application/manifest+json", headers={"Cache-Control": "public, max-age=86400"})
+
     @app.exception_handler(TotpSetupRequired)
     async def _totp_required(request: Request, _exc: TotpSetupRequired):
         if request.headers.get("hx-request"):

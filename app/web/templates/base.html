@@ -7,7 +7,13 @@
   <link rel="stylesheet" href="/static/mailguard.css?v={{ VERSION }}-{{ css_rev }}">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="mailguard">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <script src="/static/htmx.min.js" defer></script>
   <meta name="csrf-token" content="{{ csrf_token }}">
 </head>
@@ -63,7 +69,41 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<div class="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></div>
 <script>
+// Homebildschirm-App: Herunterziehen am Seitenanfang lädt neu (im eigenen Fenster gibt es das sonst nicht)
+(function () {
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  var ptr = document.querySelector(".ptr");
+  if (!standalone || !ptr || !("ontouchstart" in window)) return;
+  var start = null, dist = 0, THRESHOLD = 80;
+  function busy() {
+    var a = document.activeElement;
+    return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector(".sidebar.open, .popover[open]");
+  }
+  window.addEventListener("touchstart", function (e) {
+    start = (window.scrollY <= 0 && e.touches.length === 1 && !busy()) ? e.touches[0].clientY : null;
+    dist = 0;
+  }, {passive: true});
+  window.addEventListener("touchmove", function (e) {
+    if (start === null) return;
+    dist = e.touches[0].clientY - start;
+    var d = Math.max(0, Math.min(dist, 130));
+    ptr.style.opacity = Math.min(1, d / 60);
+    ptr.style.transform = "translate(-50%, " + (d * 0.7) + "px) rotate(" + (d * 2.5) + "deg)";
+    ptr.classList.toggle("ready", dist > THRESHOLD);
+  }, {passive: true});
+  window.addEventListener("touchend", function () {
+    if (start !== null && dist > THRESHOLD) {
+      ptr.classList.add("loading");
+      window.location.reload();
+    } else {
+      ptr.style.opacity = 0; ptr.style.transform = ""; ptr.classList.remove("ready");
+    }
+    start = null;
+  });
+})();
 // Handy: Menü auf- und zuklappen
 (function () {
   var nav = document.querySelector(".sidebar"), btn = document.querySelector(".nav-toggle");

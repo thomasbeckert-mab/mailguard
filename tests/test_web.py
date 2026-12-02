@@ -570,3 +570,40 @@ def test_mobile_navigation_and_table_labels(web, data):
     assert "@media (max-width: 700px)" in css and "content: attr(data-label)" in css
     # Handy-Regeln stehen am Ende, damit sie die allgemeinen überschreiben
     assert css.rindex("@media (max-width: 700px)") > css.index(".popover[open] > .popover-body { position: absolute")
+
+
+def test_home_screen_icon_and_manifest_without_login(web):
+    """Homebildschirm: iOS holt das Symbol ohne Cookies (auch im Wurzelverzeichnis), Android liest das Manifest."""
+    import struct
+
+    def png_info(raw: bytes) -> tuple[int, int, int]:
+        """(Breite, Höhe, Farbtyp) aus dem IHDR-Block; Farbtyp 2 = RGB ohne Alphakanal."""
+        assert raw[:8] == b"\x89PNG\r\n\x1a\n" and raw[12:16] == b"IHDR"
+        w, h, _depth, ctype = struct.unpack(">IIBB", raw[16:26])
+        return w, h, ctype
+
+    c, _ = web
+    c.cookies.clear()
+    for path in ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"):
+        r = c.get(path)
+        assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+        assert png_info(r.content)[:2] == (180, 180)
+    m = c.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json")
+    data = m.json()
+    assert data["display"] == "standalone" and data["start_url"] == "/"
+    for icon in data["icons"]:
+        r = c.get(icon["src"])
+        assert r.status_code == 200, icon["src"]
+        w, h, ctype = png_info(r.content)
+        assert f"{w}x{h}" == icon["sizes"]
+        assert ctype == 2  # RGB, deckend – iOS füllt durchsichtige Ecken sonst schwarz
+    html = c.get("/login").text
+    assert 'rel="manifest"' in html and 'rel="apple-touch-icon"' in html and "apple-mobile-web-app-title" in html
+
+
+def test_pull_to_refresh_only_in_home_screen_app(web, data):
+    c, _ = web
+    as_user(c, "alice", "alice-passwort")
+    html = c.get("/").text
+    assert 'class="ptr"' in html and "display-mode: standalone" in html and "navigator.standalone" in html
