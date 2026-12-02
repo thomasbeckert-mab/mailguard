@@ -23,8 +23,9 @@ def local_day_start_utc(settings: Settings, days_ago: int = 0) -> datetime:
 @dataclass
 class MailboxRow:
     mailbox: Mailbox
-    hits_today: int
+    hits_today: int  # wirklich verschoben – zählt wie die Kachel "Heute in Spam verschoben"
     retention: int
+    dry_today: int = 0  # Treffer im Dry-Run (nichts verschoben), getrennt ausgewiesen
 
 
 @dataclass
@@ -80,13 +81,19 @@ def dashboard(db: Session, settings: Settings, user: User) -> Dashboard:
     boxes = list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id).order_by(Mailbox.created_at)))
     hits = dict(db.execute(
         select(LogEntry.mailbox_id, func.count(LogEntry.id)).where(
-            LogEntry.owner_id == user.id, LogEntry.action.in_(["move_spam", "dry_run"]),
-            LogEntry.created_at >= today, LogEntry.subject != "Täglicher Aufräumlauf").group_by(LogEntry.mailbox_id)
+            LogEntry.owner_id == user.id, LogEntry.action == "move_spam", LogEntry.dry_run.is_(False),
+            LogEntry.created_at >= today).group_by(LogEntry.mailbox_id)
+    ).all())
+    dry_hits = dict(db.execute(
+        select(LogEntry.mailbox_id, func.count(LogEntry.id)).where(
+            LogEntry.owner_id == user.id, LogEntry.action == "dry_run", LogEntry.created_at >= today,
+            LogEntry.source != "System")  # nicht der Aufräumlauf im Dry-Run
+        .group_by(LogEntry.mailbox_id)
     ).all())
     now = utcnow()
     for mb in boxes:
         days = settings.effective_retention(mb.retention_days)
-        d.mailboxes.append(MailboxRow(mb, hits.get(mb.id, 0), days))
+        d.mailboxes.append(MailboxRow(mb, hits.get(mb.id, 0), days, dry_hits.get(mb.id, 0)))
         # Löschung in den nächsten 24 h: Frist läuft bis morgen ab (inkl. schon fälliger Mails)
         due_before = now - timedelta(days=days) + timedelta(hours=24)
         d.deletions_24h += db.scalar(select(func.count(MovedMail.id)).where(

@@ -136,6 +136,24 @@ def test_dashboard_content(web, data):
     assert 'class="nav-badge"' in html  # Zähler offener Vorschläge
 
 
+def test_dashboard_mailbox_counts_add_up(db, data):
+    """Die Spalte "Heute" je Postfach ergibt in Summe die Kachel – Dry-Run-Treffer zählen nicht mit."""
+    from app.services import stats
+
+    alice, mb = data["alice"], data["mb"]
+    for _ in range(2):
+        db.add(LogEntry(owner_id=alice.id, mailbox_id=mb.id, action="move_spam", source="DNSBL", subject=None))
+    for src in ("Heuristik", "DNSBL", "Heuristik"):
+        db.add(LogEntry(owner_id=alice.id, mailbox_id=mb.id, action="dry_run", source=src, dry_run=True))
+    db.add(LogEntry(owner_id=alice.id, mailbox_id=mb.id, action="dry_run", source="System", dry_run=True,
+                    subject="Täglicher Aufräumlauf"))
+    db.commit()
+    d = stats.dashboard(db, get_settings(), alice)
+    (row,) = d.mailboxes
+    assert d.today == row.hits_today == 3  # 1 aus den Testdaten + 2 (auch ohne Betreff)
+    assert row.dry_today == 3
+
+
 @pytest.mark.parametrize("path", ["/admin/users", "/admin/lists", "/admin/system"])
 def test_admin_pages(web, data, path):
     c, _ = web

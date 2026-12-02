@@ -63,7 +63,7 @@
           <td><div class="who">{{ provider_icon(mb.provider) }}<div class="who-text"><div>{{ mb.email }}</div><div class="sub">{{ mb.provider|provider }} · {{ mb.auth_type|auth }}</div></div></div></td>
           <td>{{ status_pill(mb, settings) }}</td>
           <td class="nowrap">{{ mb.last_run_at|relative }}</td>
-          <td class="num">{{ row.hits_today }}</td>
+          <td class="num">{{ row.hits_today }}{% if row.dry_today %}<div class="sub">+{{ row.dry_today }} {{ _("Dry-Run") }}</div>{% endif %}</td>
           <td class="nowrap">{{ row.retention }} {{ _("Tage") }}</td>
         </tr>
       {% endfor %}
