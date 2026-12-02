@@ -58,6 +58,7 @@ async def process_control_folders(db: Session, imap: AsyncImap, mailbox: Mailbox
             res.created.append(name)
             actions.log(db, user.id, "folder_created", mailbox=mailbox, source=SOURCE,
                         message=f"Steuerordner {name} angelegt")
+            db.commit()  # sofort festhalten – nicht über die folgenden IMAP-Wartezeiten offen halten
     await _handle(db, imap, mailbox, user, black_folder, LIST_BLACK, res)
     await _handle(db, imap, mailbox, user, white_folder, LIST_WHITE, res)
     return res

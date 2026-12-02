@@ -61,6 +61,21 @@ class ListStats:
     successes: int = 0
     last_ms: int | None = None
 
+    def merge(self, other: "ListStats") -> None:
+        self.queries += other.queries
+        self.hits += other.hits
+        self.errors += other.errors
+        self.error_codes += other.error_codes
+        self.successes += other.successes
+        if other.last_ms is not None:
+            self.last_ms = other.last_ms
+
+
+def merge_stats(into: dict[int, ListStats], more: dict[int, ListStats]) -> None:
+    """Zähler mehrerer Prüfungen zusammenfassen (in place)."""
+    for list_id, s in more.items():
+        into.setdefault(list_id, ListStats()).merge(s)
+
 
 @dataclass
 class CheckResult:

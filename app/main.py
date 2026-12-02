@@ -115,6 +115,16 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
     @app.middleware("http")
     async def _security_headers(request: Request, call_next):
         response = await call_next(request)
+        if request.headers.get("hx-request") == "true" and 300 <= response.status_code < 400 \
+                and "location" in response.headers:
+            # htmx folgt Weiterleitungen still und setzt die ganze Zielseite in das kleine Ziel-Element
+            # (z. B. einen Schalter). Stattdessen echt navigieren – Flash-Cookie bleibt erhalten.
+            response.headers["HX-Redirect"] = response.headers["location"]
+            del response.headers["location"]
+            response.status_code = 200
+        if response.headers.get("content-type", "").startswith("text/html"):
+            # Seiten zeigen Live-Daten – nie aus dem Browser-Cache (auch nicht per Zurück-Taste)
+            response.headers.setdefault("Cache-Control", "no-store")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")

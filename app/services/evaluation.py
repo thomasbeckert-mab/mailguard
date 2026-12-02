@@ -30,7 +30,10 @@ async def evaluate_message(
     skip_dnsbl_if_whitelisted: bool = True,
     body_loader: Callable[[], Awaitable[str]] | None = None,
     dnsbl_service: DnsblService | None = None,
+    record_stats: bool = True,
 ) -> tuple[Evaluation, CheckResult | None]:
+    """Bewertet eine Mail. ``record_stats=False``: DNSBL-Zähler nicht sofort schreiben – der Aufrufer
+    sammelt ``check.stats`` und schreibt sie gesammelt (keine Schreibtransaktion während IMAP-Wartezeiten)."""
     ruleset = ruleset_cache.get(db, user)
     engine = RuleEngine(ruleset)
     patterns: tuple[str, ...] = ()
@@ -50,5 +53,6 @@ async def evaluate_message(
                 body_loader=body_loader, sender=sender,
             )
             ctx.dnsbl = check.outcomes
-            svc.record_stats(check.stats)
+            if record_stats:
+                svc.record_stats(check.stats)
     return engine.evaluate(message, ctx), check

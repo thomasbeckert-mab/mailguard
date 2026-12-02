@@ -254,6 +254,63 @@ async def test_uribl_loads_body_with_peek_only(env, db, monkeypatch):
     assert db.scalar(select(MovedMail.rule_label)) == "SURBL (127.0.0.8)"
 
 
+async def test_no_write_lock_held_during_imap_waits(env, db, monkeypatch):
+    """SQLite hat nur einen Schreiber. Hält ein Lauf während IMAP/DNS eine Schreibtransaktion offen,
+    scheitern andere Postfächer und die Weboberfläche mit "database is locked" (Fehler auf Unraid)."""
+    import sqlite3
+
+    import app.services.dnsbl as dnsbl_mod
+    from app.db.models import Dnsbl
+    from app.services.dnsbl import DnsblService
+    from tests.test_dnsbl import FakeResolver
+
+    fake = FakeResolver()
+    fake.set("phish-link.test.multi.surbl.org", "127.0.0.8")
+    monkeypatch.setattr(dnsbl_mod, "_resolver", fake)
+    svc = DnsblService(db, get_settings(), resolver=fake)
+    admin = UserService(db, get_settings()).by_username("admin")
+    d = svc.create_from_template(admin, "surbl", global_=True)
+    svc.set_enabled(admin, d.id, True)
+    d2 = svc.create_from_template(admin, "spamhaus_dbl", global_=True)  # zwei Listen wie auf Unraid
+    svc.set_enabled(admin, d2.id, True)
+    db.commit()
+    db.expunge_all()
+
+    db_file = get_settings().database_url.removeprefix("sqlite:///")
+    blocked: list[str] = []
+
+    def probe(where: str) -> None:
+        con = sqlite3.connect(db_file, timeout=0.05)
+        try:
+            con.execute("BEGIN IMMEDIATE")
+            con.rollback()
+        except sqlite3.OperationalError:
+            blocked.append(where)
+        finally:
+            con.close()
+
+    for name in ("select", "fetch_headers", "fetch_text", "move", "ensure_folder"):
+        orig = getattr(ImapConnection, name)
+
+        def wrapped(self, *a, _orig=orig, _name=name, **kw):
+            probe(_name)
+            return _orig(self, *a, **kw)
+
+        monkeypatch.setattr(ImapConnection, name, wrapped)
+
+    mb, srv = env.mailbox()
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)  # Startpunkt, legt Steuerordner an
+    for i in range(12):  # mehrere Mails parallel – wie beim rückwirkenden Lauf mit 88 Mails
+        srv.add("INBOX", mail(f"info{i}@harmlos{i}.test", body=f"Link {i}: https://login.phish-link.test/k{i}"))
+    srv.add("INBOX", mail("x@spam.test"))
+    res = await runner.run_mailbox(mb.id)
+    assert res.moved == 13
+    assert blocked == []
+    db.expire_all()
+    assert db.get(Dnsbl, d.id).queries > 0  # Zähler werden trotzdem geschrieben (gesammelt nach dem IMAP-Teil)
+
+
 # ------------------------------------------------------------------ Runner
 
 

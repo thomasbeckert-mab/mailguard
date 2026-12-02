@@ -54,5 +54,23 @@
     {% block content %}{% endblock %}
   </main>
 </div>
+<script>
+// Schlägt eine htmx-Aktion fehl, tauscht htmx nichts aus – ohne Hinweis sähe es aus, als passiere nichts.
+document.addEventListener("htmx:responseError", function (e) { mgError(e.detail.xhr.status); });
+document.addEventListener("htmx:sendError", function () { mgError(0); });
+function mgError(status) {
+  var main = document.getElementById("main"), box = document.getElementById("mg-htmx-error");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "mg-htmx-error"; box.className = "alert alert-err"; box.setAttribute("role", "alert");
+    main.insertBefore(box, main.firstChild);
+  }
+  box.textContent = status === 403
+    ? {{ _("Sitzung abgelaufen oder Seite veraltet – bitte Seite neu laden.")|tojson }}
+    : status ? {{ _("Aktion fehlgeschlagen (HTTP %(code)s) – bitte Seite neu laden und erneut versuchen.", code="__C__")|tojson }}.replace("__C__", status)
+             : {{ _("Server nicht erreichbar – bitte Seite neu laden.")|tojson }};
+  box.scrollIntoView({block: "nearest"});
+}
+</script>
 </body>
 </html>

@@ -215,6 +215,33 @@ def test_htmx_header_csrf(web, data, db):
     assert db.get(Rule, rid).enabled is False
 
 
+def test_htmx_redirect_navigates_instead_of_swapping(web, data, db):
+    """Regression: Antwortet eine htmx-Aktion mit Weiterleitung (z. B. globaler Schalter im Admin), setzte htmx
+    die ganze Seite in den Schalter ein – die Seite wirkte, als aktualisiere sie nicht."""
+    c, _ = web
+    t = as_user(c, "admin", ADMIN_PW)
+    admin = UserService(db, get_settings()).by_username("admin")
+    rule = RuleService(db).add_rule(admin, "black", "domain", "global-spam.test", global_=True)
+    assert rule.owner_id is None
+    db.commit()
+    r = c.post(f"/admin/lists/rules/{rule.id}/toggle", data={"enabled": "0"},
+               headers={"HX-Request": "true", "X-CSRF-Token": t}, follow_redirects=False)
+    assert r.status_code == 200 and r.headers["HX-Redirect"] == "/admin/lists"
+    assert "location" not in r.headers
+    # ohne htmx bleibt es eine normale Weiterleitung
+    r = c.post(f"/admin/lists/rules/{rule.id}/toggle", data={"enabled": "1", "csrf_token": t}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/admin/lists"
+
+
+def test_pages_are_not_cached_and_htmx_errors_are_shown(web, data):
+    c, _ = web
+    as_user(c, "alice", "alice-passwort")
+    r = c.get("/lists")
+    assert r.headers["cache-control"] == "no-store"
+    assert "htmx:responseError" in r.text  # fehlgeschlagene htmx-Aktionen bekommen einen sichtbaren Hinweis
+    assert "no-store" not in c.get("/static/mailguard.css").headers.get("cache-control", "")
+
+
 # ------------------------------------------------------------------ Mandantentrennung über URLs
 
 

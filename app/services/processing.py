@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.base import utcnow
 from app.db.models import FolderState, Mailbox, MovedMail, User
+from app.dnsbl.checker import ListStats, merge_stats
 from app.events.bus import MAIL_MOVED, MAIL_RESCUED, bus
 from app.imap.connection import FetchedHeader, ImapError
 from app.imap.manager import AsyncImap
@@ -174,7 +175,8 @@ class MailboxProcessor:
 
         headers = await imap.fetch_headers(uids)
         fr.checked = len(headers)
-        candidates = await self._evaluate_all(imap, mailbox, user, headers, folder, fr)
+        stats: dict[int, ListStats] = {}
+        candidates = await self._evaluate_all(imap, mailbox, user, headers, folder, fr, stats)
         spam = [c for c in candidates if c.evaluation.is_spam]
         fr.spam = len(spam)
 
@@ -185,6 +187,11 @@ class MailboxProcessor:
             await imap.add_keyword(spam_uids)
             await imap.move(spam_uids, mailbox.spam_folder)
             fr.moved = len(spam)
+        # Ab hier wird geschrieben – danach keine IMAP-Wartezeit mehr bis zum Commit im Aufrufer.
+        # (SQLite kennt nur einen Schreiber: eine offene Schreibtransaktion während IMAP/DNS würde
+        # andere Postfächer und die Weboberfläche bis zum Timeout blockieren.)
+        if stats:
+            self.dnsbl.record_stats(stats)
         for c in spam:
             self._record(mailbox, c, folder, dry)
 
@@ -196,15 +203,17 @@ class MailboxProcessor:
     # ------------------------------------------------------------------ Bewertung
 
     async def _evaluate_all(self, imap: AsyncImap, mailbox: Mailbox, user: User, headers: list[FetchedHeader],
-                            folder: str, fr: FolderResult) -> list[_Candidate]:
+                            folder: str, fr: FolderResult,
+                            stats: dict[int, ListStats] | None = None) -> list[_Candidate]:
+        """Bewertet parallel. Schreibt währenddessen nichts in die Datenbank (siehe _process_folder)."""
         sem = asyncio.Semaphore(EVAL_CONCURRENCY)
         rescued_ids = self._known_moved_ids(mailbox, [parse_headers(h.header).message_id for h in headers])
+        rescued: list[ParsedMessage] = []
 
         async def one(h: FetchedHeader) -> _Candidate | None:
             msg = parse_headers(h.header, uid=h.uid, folder=folder)
             if msg.message_id and msg.message_id in rescued_ids:
-                self._mark_rescued(mailbox, msg, folder)
-                fr.rescued += 1
+                rescued.append(msg)
                 return None
 
             async def body_loader() -> str:
@@ -212,11 +221,17 @@ class MailboxProcessor:
                 return decode_text(h.header, raw)
 
             async with sem:
-                ev, _ = await evaluate_message(self.db, self.settings, user, msg, mailbox,
-                                               body_loader=body_loader, dnsbl_service=self.dnsbl)
+                ev, check = await evaluate_message(self.db, self.settings, user, msg, mailbox,
+                                                   body_loader=body_loader, dnsbl_service=self.dnsbl,
+                                                   record_stats=False)
+            if check is not None and stats is not None:
+                merge_stats(stats, check.stats)
             return _Candidate(h, msg, ev)
 
         results = await asyncio.gather(*(one(h) for h in headers))
+        for msg in rescued:
+            self._mark_rescued(mailbox, msg, folder)
+            fr.rescued += 1
         return [r for r in results if r is not None]
 
     def _known_moved_ids(self, mailbox: Mailbox, message_ids: list[str]) -> set[str]:
