@@ -9,6 +9,7 @@ from app.config import Settings
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned
 from app.dnsbl.checker import CheckResult
+from app.imap import bodystructure
 from app.providers.base import get_profile
 from app.rules.engine import Evaluation
 from app.rules.message import parse_headers
@@ -53,6 +54,8 @@ async def run_test(db: Session, settings: Settings, user: User, raw: str, choice
         raise ValidationError("Das sieht nicht nach Mail-Headern aus (erwartet z. B. „From: …“).", "headers")
     mailbox, label = context_mailbox(db, user, choice)
     message = parse_headers(data if b"\n\n" in data else data + b"\n\n")
+    if b"\n\n" in data.strip():  # ganze Mail eingefügt: Anhänge wie aus der BODYSTRUCTURE ermitteln
+        message.attachments = bodystructure.attachments(bodystructure.from_message(data))
     ev, check = await evaluate_message(db, settings, user, message, mailbox, query_dnsbl=live_dnsbl,
                                        skip_dnsbl_if_whitelisted=False, dnsbl_service=dnsbl_service)
     if mailbox is not None and mailbox.id is None and mailbox in db:

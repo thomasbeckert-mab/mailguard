@@ -18,6 +18,7 @@ from typing import Any, Callable, Iterable
 from imapclient import IMAPClient
 from imapclient.exceptions import IMAPClientError, LoginError
 
+from app.imap import bodystructure
 from app.imap.folders import FolderInfo, normalize_folders
 
 KEYWORD = "$MailguardSpam"
@@ -95,6 +96,7 @@ class FetchedHeader:
     internal_date: datetime | None
     flags: tuple[str, ...] = ()
     size: int | None = None
+    structure: list | None = None  # Teile aus BODYSTRUCTURE (app.imap.bodystructure.Attachment), None = unbekannt
 
 
 @dataclass
@@ -273,18 +275,34 @@ class ImapConnection:
         out: list[FetchedHeader] = []
         for start in range(0, len(uids), FETCH_CHUNK):
             chunk = uids[start : start + FETCH_CHUNK]
-            data = self._call(self.client.fetch, chunk, ["BODY.PEEK[HEADER]", "INTERNALDATE", "FLAGS", "RFC822.SIZE"])
+            data = self._call(self.client.fetch, chunk, ["BODY.PEEK[HEADER]", "INTERNALDATE", "FLAGS", "RFC822.SIZE",
+                                                         "BODYSTRUCTURE"])
             for uid, item in data.items():
                 header = item.get(b"BODY[HEADER]") or b""
+                raw_structure = item.get(b"BODYSTRUCTURE")
                 out.append(FetchedHeader(
                     uid=int(uid),
                     header=header if isinstance(header, bytes) else str(header).encode(),
                     internal_date=item.get(b"INTERNALDATE"),
                     flags=tuple(_s(f) for f in item.get(b"FLAGS", ())),
                     size=item.get(b"RFC822.SIZE"),
+                    structure=bodystructure.parse(raw_structure) if raw_structure is not None else None,
                 ))
         out.sort(key=lambda f: f.uid)
         return out
+
+    def fetch_part_head(self, uid: int, part: str, max_bytes: int = 400) -> bytes:
+        """Die ersten Bytes eines Teils (noch kodiert) per PEEK – z. B. um ein verschlüsseltes ZIP zu erkennen."""
+        if not all(p.isdigit() for p in part.split(".")):
+            return b""
+        try:
+            data = self._call(self.client.fetch, [uid], [f"BODY.PEEK[{part}]<0.{max_bytes}>"])
+        except ImapError:
+            return b""
+        for k, v in (data.get(uid) or {}).items():
+            if _s(k).upper().startswith(f"BODY[{part}]"):
+                return (v if isinstance(v, bytes) else str(v).encode())[:max_bytes]
+        return b""
 
     def fetch_message_ids(self, uids: Iterable[int]) -> dict[int, str]:
         """Message-IDs per PEEK auf das einzelne Header-Feld (schnell, auch für große Ordner)."""

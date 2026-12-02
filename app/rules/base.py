@@ -211,6 +211,7 @@ def load_plugins() -> None:
     """Importiert alle mitgelieferten Regelmodule (registriert sie)."""
     from app.rules import (  # noqa: F401
         address,
+        attachments,
         auth,
         display_name,
         domain,

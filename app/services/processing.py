@@ -26,6 +26,7 @@ from app.db.base import utcnow
 from app.db.models import FolderState, MailAction, Mailbox, MovedMail, User
 from app.dnsbl.checker import ListStats, merge_stats
 from app.events.bus import MAIL_MOVED, MAIL_RESCUED, bus
+from app.imap import bodystructure
 from app.imap.connection import FetchedHeader, ImapError
 from app.imap.manager import AsyncImap
 from app.learning.control import process_control_folders
@@ -278,6 +279,12 @@ class MailboxProcessor:
             if msg.message_id and msg.message_id in rescued_ids:
                 rescued.append(msg)
                 return None
+            if h.structure is not None:
+                msg.attachments = bodystructure.attachments(h.structure)
+                for att in msg.attachments:  # verschlüsseltes ZIP? Nur den Kopf des Anhangs lesen
+                    if att.extension == "zip" or att.ctype in ("application/zip", "application/x-zip-compressed"):
+                        att.encrypted = bodystructure.zip_encrypted(
+                            await imap.fetch_part_head(h.uid, att.part), att.encoding)
 
             async def body_loader() -> str:
                 raw = await imap.fetch_text(h.uid)

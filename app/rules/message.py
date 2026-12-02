@@ -63,6 +63,7 @@ class ParsedMessage:
     uid: int | None = None
     folder: str | None = None
     internal_date: object | None = None
+    attachments: list | None = None  # app.imap.bodystructure.Attachment; None = Struktur unbekannt
     _decoded: dict[str, list[str]] = field(default_factory=dict, repr=False)
     body_loader: Callable[[], Awaitable[str]] | None = field(default=None, repr=False)
 

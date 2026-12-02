@@ -221,6 +221,17 @@ class FakeClient:
                         if keep:
                             lines.append(ln)
                     d[f"BODY[HEADER.FIELDS ({' '.join(names)})]".encode()] = b"".join(lines) + b"\r\n"
+                elif up == "BODYSTRUCTURE":
+                    from app.imap.bodystructure import to_bodydata
+
+                    d[b"BODYSTRUCTURE"] = to_bodydata(m.raw)
+                elif up.startswith("BODY.PEEK[") and up[10:11].isdigit():
+                    from app.imap.bodystructure import part_payload
+
+                    part = up[10:up.index("]")]
+                    n = int(up.split("<0.")[1].rstrip(">")) if "<0." in up else None
+                    payload = part_payload(m.raw, part)
+                    d[f"BODY[{part}]<0>".encode()] = payload[:n] if n else payload
                 elif up.startswith("BODY.PEEK[TEXT]"):
                     d[b"BODY[TEXT]<0>"] = m.text
                 elif up.startswith("BODY[") or up in ("RFC822", "RFC822.TEXT"):
