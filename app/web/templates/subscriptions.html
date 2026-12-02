@@ -17,7 +17,7 @@
     <tbody>{% for s in subs %}
       {% set mine = s.owner_id == user.id or (s.owner_id is none and user.is_admin) %}
       <tr>
-        <td><div style="font-weight:600">{{ s.name }}</div><div class="sub mono truncate" title="{{ s.url }}">{{ s.url }}</div></td>
+        <td><div style="font-weight:600">{{ s.name }}{% if s.format == 'carddav' %} {{ pill(_("Kontakte"), 'info') }}{% endif %}</div><div class="sub mono truncate" title="{{ s.url }}">{{ s.url }}</div></td>
         <td>{{ pill(_("Whitelist"), 'ok') if s.kind == 'white' else pill(_("Blacklist"), 'err') }}</td>
         <td>{{ _("Global") if s.owner_id is none else _("Persönlich") }}</td>
         <td class="num">{{ s.entry_count|number if s.entry_count else '–' }}</td>
@@ -66,6 +66,20 @@
       </div>
       <div class="gap">{% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), False) }}{% endif %}
         <button class="btn btn-primary" type="submit">{{ _("Abo hinzufügen") }}</button></div>
+    </form>
+    <form method="post" action="/subscriptions/carddav" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">{{ csrf() }}
+      <p style="font-weight:600;margin:0 0 6px">{{ _("Kontakte als Whitelist (CardDAV)") }}</p>
+      <p class="hint" style="margin:0 0 10px">{{ _("Alle E-Mail-Adressen deiner Kontakte kommen auf deine Whitelist und werden regelmäßig aktualisiert. iCloud: https://contacts.icloud.com mit App-Passwort · Nextcloud: https://cloud.example/remote.php/dav · Google wird nicht unterstützt (nur OAuth).") }}</p>
+      <div class="form-row">
+        {{ field("name", _("Name"), form.get('name', '') or 'Kontakte') }}
+        {{ field("url", _("Server- oder Adressbuch-Adresse"), form.get('url', '') if form.get('username') else '', type="url", required=True, mono=True, placeholder="https://contacts.icloud.com") }}
+      </div>
+      <div class="form-row">
+        {{ field("username", _("Benutzername"), form.get('username', ''), required=True, attrs='autocomplete="off"') }}
+        {{ field("password", _("Passwort / App-Passwort"), '', type="password", required=True, attrs='autocomplete="new-password"') }}
+        {{ field("interval_hours", _("Intervall (Stunden)"), form.get('interval_hours', 12), type="number", attrs='min="1"') }}
+      </div>
+      <button class="btn btn-primary" type="submit">{{ _("Kontakte abonnieren") }}</button>
     </form>
   </div></details>
   {% endif %}

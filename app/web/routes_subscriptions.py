@@ -63,6 +63,26 @@ async def add(request: Request, user: User = Depends(current_user), db: Session 
     return redirect("/subscriptions", f"Abo „{sub.name}“ angelegt: {out.message}", "ok" if out.status == "ok" else "warn")
 
 
+@router.post("/carddav", dependencies=write_guard)
+async def add_carddav(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db),
+                      settings: Settings = Depends(settings_dep)):
+    data = await form_dict(request)
+    svc = SubscriptionService(db, settings)
+    try:
+        sub = svc.create_carddav(user, name=data.get("name", "") or "Kontakte", url=data.get("url", ""),
+                                 username=data.get("username", ""), password=data.get("password", ""),
+                                 interval_hours=int(data.get("interval_hours") or 12))
+    except (ValidationError, ValueError) as exc:
+        data.pop("password", None)  # nie ins Formular zurückschreiben
+        return render(request, "subscriptions.html", status_code=400, active_nav="subscriptions",
+                      **_ctx(db, settings, user), error=getattr(exc, "message", str(exc)), form=data)
+    db.commit()
+    out = await svc.refresh(sub)
+    db.commit()
+    return redirect("/subscriptions", f"Kontakte „{sub.name}“ abonniert: {out.message}",
+                    "ok" if out.status == "ok" else "warn")
+
+
 @router.post("/{sub_id}/refresh", dependencies=write_guard)
 async def refresh(sub_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db),
                   settings: Settings = Depends(settings_dep)):

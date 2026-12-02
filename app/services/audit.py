@@ -35,7 +35,7 @@ IGNORED = {
     "digest_sent_at", "etag", "last_modified", "last_fetch_at", "last_success_at", "entry_count", "status",
     "status_reason", "consecutive_errors", "queries", "errors", "last_response_ms", "paused_reason", "locked_until",
 }
-SECRETS = {"password_hash", "totp_secret_enc", "apprise_url_enc", "key_enc", "oidc_sub"}
+SECRETS = {"password_hash", "totp_secret_enc", "apprise_url_enc", "key_enc", "oidc_sub", "auth_enc"}
 TYPE_LABELS = {"User": "Benutzer", "Rule": "Globale Regel", "Brand": "Marke", "HeuristicConfig": "Heuristik",
                "Subscription": "Globales Abo", "Dnsbl": "Globale DNSBL", "SystemSetting": "Einstellung"}
 

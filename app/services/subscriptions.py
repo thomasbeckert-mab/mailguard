@@ -19,6 +19,8 @@ from app.db.base import utcnow
 from app.db.models import LIST_BLACK, LIST_WHITE, Subscription, SubscriptionEntry, User
 from app.db.scoping import get_editable, visible
 from app.events.bus import LIST_UPDATED, SUBSCRIPTION_ERROR, bus
+from app.auth.crypto import get_secret_box
+from app.lists import carddav
 from app.lists.fetch import FetchError, check_url, fetch_list
 from app.lists.parsers import FORMATS, ParseError, parse
 from app.lists.templates import TEMPLATES
@@ -45,7 +47,7 @@ def _validate(name: str, url: str, fmt: str, kind: str, rule_type: str, interval
         check_url(url)
     except FetchError as exc:
         raise ValidationError(str(exc), "url") from None
-    if fmt not in FORMATS:
+    if fmt not in FORMATS and fmt != CARDDAV:
         raise ValidationError("Unbekanntes Format.", "format")
     if kind not in (LIST_WHITE, LIST_BLACK):
         raise ValidationError("Bitte Whitelist oder Blacklist wählen.", "kind")
@@ -53,6 +55,9 @@ def _validate(name: str, url: str, fmt: str, kind: str, rule_type: str, interval
         raise ValidationError("Abos enthalten Adressen oder Domains.", "rule_type")
     if interval_hours < MIN_INTERVAL_HOURS:
         raise ValidationError("Das Intervall muss mindestens 1 Stunde betragen.", "interval_hours")
+
+
+CARDDAV = "carddav"
 
 
 class SubscriptionService:
@@ -107,6 +112,17 @@ class SubscriptionService:
         self.db.flush()
         return sub
 
+    def create_carddav(self, actor: User, *, name: str, url: str, username: str, password: str,
+                       interval_hours: int = 12) -> Subscription:
+        """Kontakte eines CardDAV-Adressbuchs als persönliche Whitelist (Adressen)."""
+        self._check_create(actor, False)
+        if not (username or "").strip() or not password:
+            raise ValidationError("Bitte Benutzername und (App-)Passwort angeben.", "username")
+        sub = self.create(actor, name=name or "Kontakte", url=url, fmt=CARDDAV, kind=LIST_WHITE,
+                          rule_type="address", interval_hours=interval_hours)
+        sub.auth_enc = get_secret_box().encrypt_json({"username": username.strip(), "password": password})
+        return sub
+
     def create_from_template(self, actor: User, key: str, global_: bool = False) -> Subscription:
         t = TEMPLATES.get(key)
         if t is None:
@@ -157,6 +173,8 @@ class SubscriptionService:
 
     async def refresh(self, sub: Subscription) -> RefreshOutcome:
         sub.last_fetch_at = utcnow()
+        if sub.format == CARDDAV:
+            return await self._refresh_carddav(sub)
         try:
             fetched = await fetch_list(sub.url, sub.etag, sub.last_modified, client=self.http)
         except FetchError as exc:
@@ -170,11 +188,17 @@ class SubscriptionService:
         except ParseError as exc:
             return self._fail(sub, f"Liste nicht lesbar: {exc}")
 
+        sub_etag, sub_lm = fetched.etag, fetched.last_modified
+        out = self._apply(sub, [e.value for e in parsed.entries], parsed.skipped)
+        if out.status == "ok":
+            sub.etag, sub.last_modified = sub_etag, sub_lm
+        return out
+
+    def _apply(self, sub: Subscription, raw_values: list[str], invalid: int, where: str = "") -> RefreshOutcome:
         values: list[str] = []
         seen: set[str] = set()
-        invalid = parsed.skipped
-        for e in parsed.entries:
-            v = normalize_subscription_value(sub.rule_type, e.value)
+        for raw in raw_values:
+            v = normalize_subscription_value(sub.rule_type, raw)
             if v is None:
                 invalid += 1
                 continue
@@ -190,13 +214,21 @@ class SubscriptionService:
             return self._reject(sub, f"Neue Version {pct} % kleiner, alte bleibt aktiv.")
 
         self._replace_entries(sub, values)
-        sub.etag, sub.last_modified = fetched.etag, fetched.last_modified
         sub.last_success_at = utcnow()
         sub.status = "ok"
         sub.status_reason = f"{invalid} ungültige Zeilen übersprungen" if invalid else None
         bus.publish(LIST_UPDATED, owner_id=sub.owner_id, subscription_id=sub.id)
         log.info("Abo %s aktualisiert: %d Einträge", sub.id, len(values))
-        return RefreshOutcome("ok", f"{len(values)} Einträge geladen.", len(values))
+        return RefreshOutcome("ok", f"{len(values)} Einträge geladen{where}.", len(values))
+
+    async def _refresh_carddav(self, sub: Subscription) -> RefreshOutcome:
+        creds = get_secret_box().decrypt_json(sub.auth_enc) if sub.auth_enc else {}
+        try:
+            res = await carddav.fetch_contacts(sub.url, creds.get("username", ""), creds.get("password", ""),
+                                               client=self.http)
+        except FetchError as exc:
+            return self._fail(sub, str(exc))
+        return self._apply(sub, res.emails, 0, (" aus 1 Adressbuch" if res.books == 1 else f" aus {res.books} Adressbüchern"))
 
     async def refresh_due(self) -> dict[int, RefreshOutcome]:
         out = {}

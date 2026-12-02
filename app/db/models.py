@@ -295,7 +295,8 @@ class Subscription(TimestampMixin, Base):
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     url: Mapped[str] = mapped_column(String(2000), nullable=False)
-    format: Mapped[str] = mapped_column(String(20), default="txt", nullable=False)  # txt|csv|json|mailguard
+    format: Mapped[str] = mapped_column(String(20), default="txt", nullable=False)  # txt|csv|json|mailguard|carddav
+    auth_enc: Mapped[str | None] = mapped_column(Text)  # CardDAV: Fernet-JSON {username, password}
     kind: Mapped[str] = mapped_column(String(10), nullable=False)  # white|black
     rule_type: Mapped[str] = mapped_column(String(20), default="domain", nullable=False)  # address|domain
     interval_hours: Mapped[int] = mapped_column(Integer, default=24, nullable=False)

@@ -257,6 +257,19 @@ The sender IP is taken from the first `Received` header of your own provider; if
 reliably, the IP check is skipped for that mail instead of guessing.
 
 
+### Contacts as whitelist (CardDAV)
+
+Under **Abos & DNSBL → Abo hinzufügen** (Subscriptions & DNSBL → Add subscription), "Kontakte als Whitelist
+(CardDAV)" (contacts as whitelist) puts every e-mail address from your address book on your personal
+whitelist and refreshes the list regularly. You can enter the server (mailguard finds the address books) or
+an address book URL directly:
+
+- iCloud: `https://contacts.icloud.com` with your Apple ID and an app-specific password
+- Nextcloud: `https://cloud.example.org/remote.php/dav` (an app password is recommended)
+
+Google only offers CardDAV with OAuth and is not supported. The password is stored encrypted. The shrink
+protection of subscriptions applies here too.
+
 ### Newsletters
 
 mailguard recognizes newsletters by `List-Unsubscribe`, `List-Id` and `Precedence: bulk` and lists them
