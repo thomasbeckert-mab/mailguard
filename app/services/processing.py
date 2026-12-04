@@ -127,8 +127,9 @@ class MailboxProcessor:
                 await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days, only_rule_ids)
             except ImapError as exc:
                 fr.error = exc.message
-                actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source="System", level="error",
-                            message=f"Ordner {folder}: {exc.message}")
+                if exc.kind != "network":  # Netzaussetzer zeigt der Postfachstatus (ab dem 3. Mal als Fehler)
+                    actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source="System", level="error",
+                                message=f"Ordner {folder}: {exc.message}")
                 if exc.kind in ("network", "auth", "throttle"):
                     result.folders.append(fr)
                     raise  # Verbindung unbrauchbar – der Connector setzt Status und Pause
@@ -159,9 +160,10 @@ class MailboxProcessor:
             return res
         except ImapError as exc:
             self.db.rollback()
-            actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source=what, level="error",
-                        message=f"{what}: {exc.message}")
-            self.db.commit()
+            if exc.kind != "network":  # Netzaussetzer: Postfachstatus und Neuverbinden regeln das, kein Eintrag
+                actions.log(self.db, mailbox.owner_id, "error", mailbox=mailbox, source=what, level="error",
+                            message=f"{what}: {exc.message}")
+                self.db.commit()
             if exc.kind in ("network", "auth", "throttle"):
                 raise
 

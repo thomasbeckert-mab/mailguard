@@ -176,6 +176,8 @@ def test_ensure_folder_and_server_info():
         (Exception("Request is throttled. Suggested Backoff Time: 60000 milliseconds"), "throttle"),
         (Exception("[AUTHENTICATIONFAILED] Invalid credentials (Failure)"), "auth"),
         (TimeoutError(), "network"),
+        (BrokenPipeError(32, "Broken pipe"), "network"),
+        (ConnectionResetError(), "network"),
         (ConnectionRefusedError(), "network"),
         (Exception("BAD command"), "protocol"),
         (IMAPClientAbortError("socket error: EOF occurred in violation of protocol (_ssl.c:2428)"), "network"),

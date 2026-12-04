@@ -68,6 +68,9 @@ def classify_error(exc: BaseException) -> ImapError:
         # Verbindung ist weg (z. B. Server trennt während IDLE: "socket error: EOF occurred in violation
         # of protocol") – vorübergehend, beim nächsten Verbinden meist wieder in Ordnung
         return ImapNetworkError(f"Verbindung vom Server getrennt: {text[:200]}")
+    if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+        # Schreiben auf eine Verbindung, die der Server schon geschlossen hat (imapclient sendet teils direkt)
+        return ImapNetworkError(f"Verbindung vom Server getrennt: {type(exc).__name__}")
     if isinstance(exc, socket.gaierror):
         return ImapNetworkError("Servername nicht gefunden.")
     if isinstance(exc, (ConnectionError, OSError, ssl.SSLError)):

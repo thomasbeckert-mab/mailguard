@@ -48,7 +48,8 @@ class IdleWatcher:
         self.stopped = False
         self.unsupported = False
         self._wake = threading.Event()
-        self._queue: asyncio.Queue[tuple[Task, asyncio.Future]] = asyncio.Queue()
+        # (Aufgabe, Future, schon wiederholt) – nach einem Verbindungsabriss läuft eine Aufgabe einmal neu
+        self._queue: asyncio.Queue[tuple[Task, asyncio.Future, bool]] = asyncio.Queue()
         self._task: asyncio.Task | None = None
 
     def start(self) -> None:
@@ -65,13 +66,13 @@ class IdleWatcher:
             except (asyncio.TimeoutError, asyncio.CancelledError):
                 self._task.cancel()
         while not self._queue.empty():
-            _, fut = self._queue.get_nowait()
+            _, fut, _ = self._queue.get_nowait()
             if not fut.done():
                 fut.set_exception(MailboxUnavailable("IDLE beendet.", "stopped"))
 
     async def submit(self, task: Task) -> Any:
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
-        await self._queue.put((task, fut))
+        await self._queue.put((task, fut, False))
         self._wake.set()
         return await fut
 
@@ -103,7 +104,7 @@ class IdleWatcher:
         # in der Warteschlange und laufen auf der neuen Verbindung (statt als Fehler im Protokoll).
         await imap.noop()
         while not self._queue.empty():
-            task, fut = self._queue.get_nowait()
+            task, fut, retried = self._queue.get_nowait()
             try:
                 res = await task(db, mb, imap)
                 db.commit()
@@ -111,6 +112,12 @@ class IdleWatcher:
                     fut.set_result(res)
             except Exception as exc:  # noqa: BLE001
                 db.rollback()
+                network = isinstance(exc, ImapError) and exc.kind == "network"
+                if network and not retried and not fut.done():
+                    # Verbindung mitten in der Aufgabe abgerissen (iCloud: NOOP geht noch, danach Broken pipe):
+                    # einmal auf der neuen Verbindung wiederholen statt als Fehler zurückzugeben
+                    self._queue.put_nowait((task, fut, True))
+                    raise
                 if not fut.done():
                     fut.set_exception(exc)
                 if isinstance(exc, ImapError) and exc.kind in ("network", "auth", "throttle"):
@@ -148,7 +155,7 @@ class IdleWatcher:
 
     def _reject_queued(self, exc: Exception) -> None:
         while not self._queue.empty():
-            _, fut = self._queue.get_nowait()
+            _, fut, _ = self._queue.get_nowait()
             if not fut.done():
                 fut.set_exception(exc)
 

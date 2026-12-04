@@ -66,6 +66,7 @@ class FakeServer:
         self.fail_with: Exception | None = None
         self.idle_responses: list = []
         self.cut_generation = 0  # drop_connections(): bestehende Verbindungen sind danach tot
+        self.break_after_noop = 0  # so viele Verbindungen beantworten das nächste NOOP noch, dann Broken pipe
         self._uv = itertools.count(100)
 
     def add(self, folder: str, raw: bytes, flags=(), date: datetime | None = None) -> int:
@@ -96,6 +97,7 @@ class FakeClient:
         self.folder: FakeFolder | None = None
         self.readonly = False
         self.generation = server.cut_generation
+        self.broken = False
         with server.lock:
             server.active += 1
             server.max_active = max(server.max_active, server.active)
@@ -131,12 +133,17 @@ class FakeClient:
             self.s = None  # type: ignore[assignment]
 
     def _check_alive(self):
+        if self.broken:
+            raise BrokenPipeError(32, "Broken pipe")  # wie imapclient, das teils direkt auf den Socket schreibt
         if self.generation < self.s.cut_generation:
             raise IMAPClientAbortError("socket error: EOF")
 
     def noop(self):
         self._check_alive()
         self.s.commands.append("NOOP")
+        if self.s.break_after_noop > 0:
+            self.s.break_after_noop -= 1
+            self.broken = True
         return (b"OK", [])
 
     def _need_auth(self):

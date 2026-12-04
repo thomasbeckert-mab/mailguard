@@ -549,6 +549,52 @@ async def test_idle_task_after_silent_drop_runs_on_new_connection(env, db, monke
     await runner.shutdown()
 
 
+async def test_idle_task_retried_after_broken_pipe_mid_task(env, db, monkeypatch):
+    """iCloud: NOOP nach dem Aufwecken klappt noch, der nächste Befehl scheitert mit Broken pipe. Der Abruf läuft
+    einmal auf einer neuen Verbindung nach – ohne "Steuerordner: Verbindung fehlgeschlagen" im Protokoll."""
+    import app.jobs.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod, "IDLE_RETRY", 30)  # darf nicht abgewartet werden
+    mb, srv = env.mailbox(use_idle=True, control_folders=True)
+    runner = env.runner()
+    await runner.sync_watchers()
+    for _ in range(100):
+        if runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    assert len(srv.logins) == 1
+    srv.break_after_noop = 1
+    srv.add("INBOX", mail("nachher@spam.test"))
+    res = await asyncio.wait_for(runner.run_mailbox(mb.id), timeout=5)
+    assert res is not None and len(srv.logins) == 2
+    assert len(srv.folders["Spam"].messages) == 1
+    db.expire_all()
+    assert db.scalar(select(func.count(LogEntry.id)).where(LogEntry.level == "error")) == 0
+    m = fresh(db, Mailbox, mb.id)
+    assert m.status == "ok" and m.error_count == 0
+    await runner.shutdown()
+
+
+async def test_idle_task_fails_once_retry_also_breaks(env, db, monkeypatch):
+    """Bricht auch die neue Verbindung ab, wird nicht endlos wiederholt: der Auftrag endet ohne Ergebnis."""
+    import app.imap.manager as manager_mod
+    import app.jobs.runner as runner_mod
+
+    monkeypatch.setattr(runner_mod, "IDLE_RETRY", 0.05)
+    monkeypatch.setattr(manager_mod, "BACKOFF_BASE", 0)
+    mb, srv = env.mailbox(use_idle=True)
+    runner = env.runner()
+    await runner.sync_watchers()
+    for _ in range(100):
+        if runner.watchers[mb.id].active:
+            break
+        await asyncio.sleep(0.02)
+    srv.break_after_noop = 2
+    res = await asyncio.wait_for(runner.run_mailbox(mb.id), timeout=5)
+    assert res is None
+    await runner.shutdown()
+
+
 async def test_idle_unsupported_falls_back(env, db):
     mb, srv = env.mailbox(use_idle=True)
     srv.capabilities = ("IMAP4REV1", "MOVE", "UIDPLUS")
