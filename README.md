@@ -294,6 +294,11 @@ created if needed. Senders on your whitelist always stay in the inbox. If you mo
 inbox, or undo the move in the log, that list stays in the inbox from then on. You can also switch this per
 newsletter on the overview page.
 
+**Als Spam** (mark as spam) puts the newsletter's sender on your blacklist and moves the mails from that sender
+that are already in the inbox, in the other checked folders and in the newsletter folder to the spam folder.
+mailguard finds them with a search on the mail server. Your whitelist still takes priority. Every move shows
+up in the log and can be undone there. New issues go straight to spam.
+
 **Unsubscribe with one click** uses the standard from RFC 8058. mailguard sends a single `POST` to the
 newsletter's https address. This works only when the newsletter offers it, when your mail server confirmed
 the sender (DMARC, or SPF/DKIM without DMARC) and after you confirm. As a safeguard against addresses in

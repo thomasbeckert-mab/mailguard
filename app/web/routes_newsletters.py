@@ -1,4 +1,4 @@
-"""Newsletter: Übersicht, im Posteingang lassen, Abmelden per Klick (mit Bestätigung)."""
+"""Newsletter: Übersicht, im Posteingang lassen, als Spam behandeln, Abmelden per Klick (mit Bestätigung)."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Mailbox, User
 from app.services.errors import ValidationError
+from app.services.newsletter_spam import blacklist_newsletter, move_existing
 from app.services.newsletters import NewsletterService, can_unsubscribe
 from app.web.deps import current_user, get_db
 from app.web.helpers import form_dict, write_guard
@@ -33,6 +34,29 @@ async def keep(nid: int, request: Request, user: User = Depends(current_user), d
     label = n.name or n.sender or n.list_key
     return redirect("/newsletters", f"„{label}“ bleibt künftig im Posteingang." if n.keep_inbox
                     else f"„{label}“ kommt künftig in den Newsletter-Ordner.")
+
+
+@router.post("/{nid}/spam", dependencies=write_guard)
+async def mark_spam(nid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    n = NewsletterService(db).get(user, nid)
+    label = n.name or n.sender or n.list_key
+    try:
+        rule, new = blacklist_newsletter(db, user, n)
+    except ValidationError as exc:
+        return redirect("/newsletters", exc.message, "warn")
+    rule_id, sender = rule.id, n.sender
+    db.commit()  # Eintrag muss feststehen, bevor die Hintergrundaufgabe ihn liest
+    runner = request.app.state.runner
+    ids = list(db.scalars(select(Mailbox.id).where(Mailbox.owner_id == user.id, Mailbox.enabled.is_(True))))
+    for mid in ids:
+        async def task(tdb, mb, imap, _rule_id=rule_id, _sender=sender):
+            return await move_existing(tdb, runner.settings, imap, mb, _rule_id, _sender)
+
+        runner._spawn(runner.execute(mid, task, ignore_backoff=True))
+    text = f"„{label}“ gilt jetzt als Spam: {sender} steht {'jetzt' if new else 'schon'} auf der Blacklist."
+    if ids:
+        text += " Vorhandene Mails im Posteingang und im Newsletter-Ordner werden in den Spam verschoben."
+    return redirect("/newsletters", text)
 
 
 @router.get("/{nid}/unsubscribe")

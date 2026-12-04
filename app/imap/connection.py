@@ -270,6 +270,10 @@ class ImapConnection:
     def uids_since(self, date) -> list[int]:
         return sorted(int(u) for u in self._call(self.client.search, ["SINCE", date]))
 
+    def uids_from(self, address: str) -> list[int]:
+        """UIDs im ausgewählten Ordner, deren From die Adresse enthält (Suche auf dem Server)."""
+        return sorted(int(u) for u in self._call(self.client.search, ["FROM", address]))
+
     def search_message_id(self, message_id: str) -> list[int]:
         return sorted(int(u) for u in self._call(self.client.search, ["HEADER", "Message-ID", message_id]))
 

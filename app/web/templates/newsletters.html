@@ -23,13 +23,15 @@
         <td class="nowrap">{{ n.last_seen_at|relative }}</td>
         <td>{{ pill(_("geprüft"), 'ok') if n.auth_ok else pill(_("nicht geprüft"), 'warn') }}</td>
         <td>{% if n.status == 'unsubscribed' %}{{ pill(_("abgemeldet"), 'ok') }}<div class="sub">{{ n.unsubscribed_at|relative }}</div>
+            {% elif n.status == 'spam' %}{{ pill(_("Spam"), 'err') }}
             {% elif n.status == 'failed' %}{{ pill(_("Abmelden fehlgeschlagen"), 'err') }}<div class="sub">{{ n.unsubscribe_error }}</div>
             {% else %}{{ pill(_("aktiv"), 'info') }}{% endif %}</td>
-        {% if any_folder %}<td class="nowrap">{% if n.keep_inbox %}{{ pill(_("Posteingang"), 'muted') }}{% else %}{{ pill(_("Newsletter-Ordner"), 'info') }}{% endif %}</td>{% endif %}
+        {% if any_folder %}<td class="nowrap">{% if n.status == 'spam' %}{{ pill(_("Spam-Ordner"), 'err') }}{% elif n.keep_inbox %}{{ pill(_("Posteingang"), 'muted') }}{% else %}{{ pill(_("Newsletter-Ordner"), 'info') }}{% endif %}</td>{% endif %}
         <td><div class="gap" style="flex-wrap:nowrap">
           {% if not blockers[n.id] %}<a class="btn btn-sm btn-danger" href="/newsletters/{{ n.id }}/unsubscribe">{{ _("Abmelden") }}</a>
           {% elif n.status != 'unsubscribed' and n.unsubscribe_mailto %}<a class="btn btn-sm" href="{{ n.unsubscribe_mailto }}" title="{{ _('Öffnet dein Mailprogramm mit der Abmelde-Mail') }}">{{ _("Per Mail abmelden") }}</a>{% endif %}
-          {% if any_folder %}{{ post_button("/newsletters/" ~ n.id ~ "/keep", _("In Ordner") if n.keep_inbox else _("Im Posteingang lassen"), cls="btn btn-sm", extra={"keep": "" if n.keep_inbox else "1"}) }}{% endif %}
+          {% if n.status != 'spam' and n.sender %}{{ post_button("/newsletters/" ~ n.id ~ "/spam", _("Als Spam"), cls="btn btn-sm nowrap", confirm=_("Absender %(s)s auf die Blacklist setzen und vorhandene Mails in den Spam verschieben?", s=n.sender), title=_("Absender auf die Blacklist, vorhandene Mails in den Spam")) }}{% endif %}
+          {% if any_folder and n.status != 'spam' %}{{ post_button("/newsletters/" ~ n.id ~ "/keep", _("In Ordner") if n.keep_inbox else _("Im Posteingang lassen"), cls="btn btn-sm", extra={"keep": "" if n.keep_inbox else "1"}) }}{% endif %}
           {{ post_button("/newsletters/" ~ n.id ~ "/delete", "×", cls="btn btn-sm", title=_("Aus der Übersicht entfernen")) }}
         </div>{% if blockers[n.id] and n.status == 'active' and not n.unsubscribe_mailto %}<div class="sub">{{ blockers[n.id] }}</div>{% endif %}</td>
       </tr>{% endfor %}</tbody></table></div>
