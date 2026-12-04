@@ -23,7 +23,7 @@ from app.imap.folders import control_folder_names
 from app.imap.manager import AsyncImap, MailboxConnector, MailboxUnavailable
 from app.providers.oauth import OAuthError
 from app.services.cleanup import CleanupResult, CleanupService
-from app.services.processing import MailboxProcessor, RunResult
+from app.services.processing import MailboxProcessor, RetroProgress, RunResult
 
 if TYPE_CHECKING:
     from app.services.undo import UndoResult
@@ -38,6 +38,8 @@ IDLE_RECONNECT = 25 * 60  # danach neu verbinden (frische Tokens, Server-Timeout
 IDLE_RETRY = 60
 CONTROL_CHECK = 30  # Sekunden: so oft schaut der IDLE-Wächter per STATUS in die Steuerordner
 RETRO_RULE_DAYS = 30  # neue Blacklist-Einträge rückwirkend auf so viele Tage anwenden
+RETRO_ATTEMPTS = 5  # rückwirkender Lauf: so viele Versuche insgesamt, solange jeder weiterkommt
+RETRO_PAUSE = 5  # Sekunden vor dem erneuten Verbinden nach einem Abbruch
 
 
 class IdleWatcher:
@@ -296,9 +298,20 @@ class MailboxRunner:
 
     # ------------------------------------------------------------------ Aufgaben
 
-    def _process_task(self, retro_days: int | None = None, only_rule_ids: list[int] | None = None) -> Task:
+    def _process_task(self, retro_days: int | None = None, only_rule_ids: list[int] | None = None,
+                      progress: RetroProgress | None = None) -> Task:
         async def task(db: Session, mb: Mailbox, imap: AsyncImap) -> RunResult:
-            res = await self.processor(db).run(imap, mb, retro_days=retro_days, only_rule_ids=only_rule_ids)
+            if progress is not None:
+                progress.runs += 1
+            try:
+                res = await self.processor(db).run(imap, mb, retro_days=retro_days, only_rule_ids=only_rule_ids,
+                                                   progress=progress)
+            except Exception as exc:
+                if progress is not None:
+                    progress.failed(exc)
+                raise
+            if progress is not None:
+                progress.merge_into(res)
             if res.new_black_rule_ids:  # aus dem Blacklist-Steuerordner gelernt -> rückwirkend anwenden
                 self._spawn_retro_rules(db, mb.owner_id, res.new_black_rule_ids, None)
             return res
@@ -317,7 +330,25 @@ class MailboxRunner:
 
     async def run_mailbox(self, mailbox_id: int, *, retro_days: int | None = None,
                           only_rule_ids: list[int] | None = None) -> RunResult | None:
-        return await self.execute(mailbox_id, self._process_task(retro_days, only_rule_ids), ignore_backoff=True)
+        if retro_days is None:
+            return await self.execute(mailbox_id, self._process_task(None, only_rule_ids), ignore_backoff=True)
+        # Rückwirkend (bis zu alle Mails) dauert lange; manche Server trennen zwischendurch. Dann neu verbinden
+        # und unterhalb des letzten fertigen Blocks weitermachen – höchstens RETRO_ATTEMPTS Versuche insgesamt
+        # (auch die einmalige Wiederholung im IDLE-Wächter zählt mit) und nur, solange es vorangeht.
+        progress = RetroProgress()
+        task = self._process_task(retro_days, only_rule_ids, progress)
+        while True:
+            blocks = progress.blocks
+            res = await self.execute(mailbox_id, task, ignore_backoff=True)
+            if res is not None:
+                return res
+            err, progress.error = progress.error, None
+            if not (isinstance(err, ImapError) and err.kind == "network") or progress.runs >= RETRO_ATTEMPTS \
+                    or progress.blocks == blocks:
+                return None
+            log.info("Postfach %s: rückwirkender Lauf nach Verbindungsabbruch fortgesetzt (%d Blöcke fertig)",
+                     mailbox_id, progress.blocks)
+            await asyncio.sleep(RETRO_PAUSE)
 
     async def cleanup_mailbox(self, mailbox_id: int) -> CleanupResult | None:
         return await self.execute(mailbox_id, self._cleanup_task, ignore_backoff=True)

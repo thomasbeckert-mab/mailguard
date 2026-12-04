@@ -67,6 +67,8 @@ class FakeServer:
         self.idle_responses: list = []
         self.cut_generation = 0  # drop_connections(): bestehende Verbindungen sind danach tot
         self.break_after_noop = 0  # so viele Verbindungen beantworten das nächste NOOP noch, dann Broken pipe
+        self.break_after_moves: list[int] = []  # je Abbruch: nach so vielen MOVEs reißt die Verbindung ab
+        self.fail_header_fetches = 0  # so oft scheitert das Abholen der Mailköpfe mit Broken pipe
         self._uv = itertools.count(100)
 
     def add(self, folder: str, raw: bytes, flags=(), date: datetime | None = None) -> int:
@@ -204,7 +206,12 @@ class FakeClient:
         raise IMAPClientError(f"unsupported search {criteria}")
 
     def fetch(self, uids, items):
+        self._check_alive()
         self.s.commands.append(f"FETCH {' '.join(items)}")
+        if self.s.fail_header_fetches > 0 and any("HEADER" in str(i).upper() for i in items):
+            self.s.fail_header_fetches -= 1
+            self.broken = True
+            raise BrokenPipeError(32, "Broken pipe")
         out = {}
         for uid in uids:
             m = self.folder.messages.get(int(uid))
@@ -293,6 +300,11 @@ class FakeClient:
         self._copy_to(uids, dest)
         for u in uids:
             self.folder.messages.pop(u, None)
+        if self.s.break_after_moves:
+            self.s.break_after_moves[0] -= 1
+            if self.s.break_after_moves[0] <= 0:
+                self.s.break_after_moves.pop(0)
+                self.broken = True
 
     def copy(self, uids, dest):
         self.s.commands.append(f"COPY {dest}")

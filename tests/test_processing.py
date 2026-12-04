@@ -230,6 +230,31 @@ async def test_spam_and_trash_folders_are_not_checked(env, db):
     assert [f.folder for f in res.folders] == ["INBOX"]
 
 
+async def test_fixed_blacklist_hit_skips_body_lookups(env, db, monkeypatch):
+    """Steht der Absender fest auf der Blacklist, ist die Mail Spam – kein Mailtext mehr für URIBL laden
+    (rückwirkende Läufe über tausende Mails werden dadurch viel schneller)."""
+    import app.services.dnsbl as dnsbl_mod
+    from app.services.dnsbl import DnsblService
+    from tests.test_dnsbl import FakeResolver
+
+    fake = FakeResolver()
+    monkeypatch.setattr(dnsbl_mod, "_resolver", fake)
+    svc = DnsblService(db, get_settings(), resolver=fake)
+    admin = UserService(db, get_settings()).by_username("admin")
+    d = svc.create_from_template(admin, "surbl", global_=True)
+    svc.set_enabled(admin, d.id, True)
+    db.commit()
+    mb, srv = env.mailbox()
+    runner = env.runner()
+    await runner.run_mailbox(mb.id)
+    srv.add("INBOX", mail("alt@spam.test", body="Link: https://irgendwo.test/x"))
+    srv.add("INBOX", mail("info@harmlos.test", body="Link: https://irgendwo.test/y"))
+    srv.commands.clear()
+    res = await runner.run_mailbox(mb.id)
+    assert res.moved == 1
+    assert len([c for c in srv.commands if "BODY.PEEK[TEXT]" in c]) == 1  # nur die nicht gelistete Mail
+
+
 async def test_uribl_loads_body_with_peek_only(env, db, monkeypatch):
     import app.services.dnsbl as dnsbl_mod
     from app.services.dnsbl import DnsblService

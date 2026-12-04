@@ -33,9 +33,12 @@ async def evaluate_message(
     dnsbl_service: DnsblService | None = None,
     record_stats: bool = True,
     raw_loader: Callable[[], Awaitable[bytes | None]] | None = None,
+    skip_if_blacklisted: bool = False,
 ) -> tuple[Evaluation, CheckResult | None]:
     """Bewertet eine Mail. ``record_stats=False``: DNSBL-Zähler nicht sofort schreiben – der Aufrufer
-    sammelt ``check.stats`` und schreibt sie gesammelt (keine Schreibtransaktion während IMAP-Wartezeiten)."""
+    sammelt ``check.stats`` und schreibt sie gesammelt (keine Schreibtransaktion während IMAP-Wartezeiten).
+    ``skip_if_blacklisted``: bei festem Blacklist-Treffer nur noch DNSWL prüfen (Verarbeitung; der Regeltester
+    zeigt weiter alle Prüfungen)."""
     ruleset = ruleset_cache.get(db, user)
     engine = RuleEngine(ruleset, ScoreStrategy(mailbox.score_threshold if mailbox is not None else None))
     patterns: tuple[str, ...] = ()
@@ -47,18 +50,27 @@ async def evaluate_message(
     ctx = context_for(mailbox, ruleset, sender_ip=sender.ip, sender_ip_source=sender.source_text)
 
     check: CheckResult | None = None
-    if query_dnsbl and ruleset.dnsbls:
+    # Fester Blacklist-Treffer: Spam steht fest, nur eine Online-Whitelist (DNSWL, Vorrang vor der Blacklist)
+    # könnte das noch ändern. Weitere DNSBL/URIBL-Abfragen (mit Mailtext) und rspamd sparen.
+    decided = skip_if_blacklisted and _absolute_spam(engine, message, ctx)
+    dnsbls = [d for d in ruleset.dnsbls if d.type == "dnswl"] if decided else list(ruleset.dnsbls)
+    if query_dnsbl and dnsbls:
         if not (skip_dnsbl_if_whitelisted and engine.whitelisted(message, ctx)):
             svc = dnsbl_service or DnsblService(db, settings)
             check = await svc.checker().check(
-                message, list(ruleset.dnsbls), received_patterns=patterns, own_networks=own_nets,
+                message, dnsbls, received_patterns=patterns, own_networks=own_nets,
                 body_loader=body_loader, sender=sender,
             )
             ctx.dnsbl = check.outcomes
             if record_stats:
                 svc.record_stats(check.stats)
     if settings.rspamd_url and raw_loader is not None and "rspamd" in {h.key for h in ruleset.heuristics} \
-            and not engine.whitelisted(message, ctx):
+            and not decided and not engine.whitelisted(message, ctx):
         ctx.rspamd = await rspamd.check(settings, await raw_loader(), ip=sender.ip,
                                         sender=message.envelope_from or message.from_addr or None)
     return engine.evaluate(message, ctx), check
+
+
+def _absolute_spam(engine: RuleEngine, message: ParsedMessage, ctx) -> bool:
+    ev = engine.evaluate(message, ctx)
+    return ev.is_spam and ev.absolute

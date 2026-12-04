@@ -46,7 +46,8 @@ log = logging.getLogger(__name__)
 
 MAX_PER_RUN = 500  # neue Mails je Ordner und Lauf (Rest folgt im nächsten Lauf)
 MAX_RETRO = 5000
-MAX_ALL = 100_000  # „alle Mails“: in Blöcken zu MAX_PER_RUN, neueste zuerst begrenzt
+MAX_ALL = 100_000  # „alle Mails“: höchstens so viele je Ordner, neueste zuerst
+RETRO_CHUNK = 100  # rückwirkend: kleine Blöcke, jeder wird sofort verschoben und festgehalten
 EVAL_CONCURRENCY = 8
 
 
@@ -84,6 +85,52 @@ class RunResult:
 
 
 @dataclass
+class RetroProgress:
+    """Fortschritt eines rückwirkenden Laufs über Neuverbindungen hinweg.
+
+    Rückwirkende Läufe gehen die Mails von neu nach alt in Blöcken zu RETRO_CHUNK durch. Reißt die
+    Verbindung ab (iCloud trennt bei langen Läufen), macht der nächste Versuch unterhalb des letzten
+    fertigen Blocks weiter, statt von vorn zu beginnen."""
+
+    done_below: dict[str, tuple[int | None, int]] = field(default_factory=dict)  # Ordner -> (UIDVALIDITY, UID)
+    blocks: int = 0  # fertig festgehaltene Blöcke (Maß für Fortschritt)
+    runs: int = 0  # gestartete Versuche
+    error: Exception | None = None  # Fehler des letzten Versuchs
+    _carry: dict[str, FolderResult] = field(default_factory=dict)  # Zählung abgebrochener Versuche
+    _live: dict[str, FolderResult] = field(default_factory=dict)  # festgehaltene Zählung des laufenden Versuchs
+
+    def block_done(self, folder: str, uidvalidity: int | None, lowest_uid: int, fr: FolderResult) -> None:
+        self.done_below[folder] = (uidvalidity, lowest_uid)
+        self.blocks += 1
+        self._live[folder] = FolderResult(folder, fr.checked, fr.spam, fr.moved, fr.rescued, fr.newsletters)
+
+    def resume_below(self, folder: str, uidvalidity: int | None) -> int | None:
+        mark = self.done_below.get(folder)
+        return mark[1] if mark is not None and mark[0] == uidvalidity else None
+
+    def failed(self, exc: Exception) -> None:
+        """Versuch abgebrochen: seine festgehaltenen Blöcke für das Endergebnis aufheben."""
+        self.error = exc
+        for name, fr in self._live.items():
+            c = self._carry.setdefault(name, FolderResult(name))
+            for k in ("checked", "spam", "moved", "rescued", "newsletters"):
+                setattr(c, k, getattr(c, k) + getattr(fr, k))
+        self._live = {}
+
+    def merge_into(self, res: RunResult) -> None:
+        """Zählungen früherer, abgebrochener Versuche zum Ergebnis des letzten addieren."""
+        by_name = {f.folder: f for f in res.folders}
+        for name, c in self._carry.items():
+            fr = by_name.get(name)
+            if fr is None:
+                fr = FolderResult(name)
+                res.folders.append(fr)
+            for k in ("checked", "spam", "moved", "rescued", "newsletters"):
+                setattr(fr, k, getattr(fr, k) + getattr(c, k))
+        self._carry, self._live = {}, {}
+
+
+@dataclass
 class _Candidate:
     fetched: FetchedHeader
     message: ParsedMessage
@@ -106,7 +153,8 @@ class MailboxProcessor:
     # ------------------------------------------------------------------ Einstieg
 
     async def run(self, imap: AsyncImap, mailbox: Mailbox, *, retro_days: int | None = None,
-                  folders: list[str] | None = None, only_rule_ids: Collection[int] | None = None) -> RunResult:
+                  folders: list[str] | None = None, only_rule_ids: Collection[int] | None = None,
+                  progress: RetroProgress | None = None) -> RunResult:
         """``only_rule_ids``: nur Mails verschieben, bei denen einer dieser Einträge greift (rückwirkend nach
         dem Anlegen eines Blacklist-Eintrags) – andere Regeln und Heuristiken lösen dann nichts aus."""
         user = self.db.get(User, mailbox.owner_id)
@@ -124,7 +172,8 @@ class MailboxProcessor:
         for folder in folders or self.folders_to_check(mailbox):
             fr = FolderResult(folder)
             try:
-                await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days, only_rule_ids)
+                await self._process_folder(imap, mailbox, user, folder, fr, dry, retro_days, only_rule_ids,
+                                           progress)
             except ImapError as exc:
                 fr.error = exc.message
                 if exc.kind != "network":  # Netzaussetzer zeigt der Postfachstatus (ab dem 3. Mal als Fehler)
@@ -174,7 +223,8 @@ class MailboxProcessor:
                                                         FolderState.folder == folder))
 
     async def _process_folder(self, imap: AsyncImap, mailbox: Mailbox, user: User, folder: str, fr: FolderResult,
-                              dry: bool, retro_days: int | None, only_rule_ids: Collection[int] | None = None) -> None:
+                              dry: bool, retro_days: int | None, only_rule_ids: Collection[int] | None = None,
+                              progress: RetroProgress | None = None) -> None:
         info = await imap.select(folder)
         state = self._state(mailbox, folder)
         if retro_days is None and (state is None or state.uidvalidity != info.uidvalidity):
@@ -196,14 +246,27 @@ class MailboxProcessor:
             uids = (await imap.uids_since(since))[-MAX_RETRO:]
         else:
             uids = (await imap.uids_after(state.last_uid))[:MAX_PER_RUN]
+        retro = retro_days is not None
+        if retro:
+            # Neueste zuerst (dort liegt meist der aktuelle Spam) und in kleinen Blöcken: jeder Block wird
+            # sofort verschoben und festgehalten. Nach einem Verbindungsabbruch geht es unterhalb weiter.
+            uids = sorted(uids, reverse=True)
+            below = progress.resume_below(folder, info.uidvalidity) if progress is not None else None
+            if below is not None:
+                uids = [u for u in uids if u < below]
         if not uids:
             return
 
-        for pos in range(0, len(uids), MAX_PER_RUN):
-            await self._process_chunk(imap, mailbox, user, folder, fr, dry, uids[pos:pos + MAX_PER_RUN],
-                                      only_rule_ids)
-            if pos + MAX_PER_RUN < len(uids):
-                self.db.commit()  # große (rückwirkende) Läufe stückweise festhalten
+        size = RETRO_CHUNK if retro else MAX_PER_RUN
+        for pos in range(0, len(uids), size):
+            block = uids[pos:pos + size]
+            await self._process_chunk(imap, mailbox, user, folder, fr, dry, block, only_rule_ids)
+            if retro:
+                self.db.commit()
+                if progress is not None:
+                    progress.block_done(folder, info.uidvalidity, min(block), fr)
+            elif pos + size < len(uids):
+                self.db.commit()  # große Läufe stückweise festhalten
 
         # Startpunkt nur weiterrücken, wenn er zur aktuellen UIDVALIDITY gehört (rückwirkend ohne
         # Startpunkt: der nächste normale Lauf setzt ihn)
@@ -312,7 +375,8 @@ class MailboxProcessor:
             async with sem:
                 ev, check = await evaluate_message(self.db, self.settings, user, msg, mailbox,
                                                    body_loader=body_loader, dnsbl_service=self.dnsbl,
-                                                   record_stats=False, raw_loader=raw_loader)
+                                                   record_stats=False, raw_loader=raw_loader,
+                                                   skip_if_blacklisted=True)
             if check is not None and stats is not None:
                 merge_stats(stats, check.stats)
             return _Candidate(h, msg, ev)
