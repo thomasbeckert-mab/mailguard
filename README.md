@@ -546,3 +546,9 @@ UI texts are marked as `_("…")` in the templates. To create a translation:
 ```bash
 pybabel extract -F babel.cfg -o app/web/locale/messages.pot .
 ```
+
+---
+
+## License
+
+[MIT](LICENSE)
