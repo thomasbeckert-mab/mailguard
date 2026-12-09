@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<CommunityApplications>
+  <Profile>mailguard – a self-hosted spam filter for IMAP mailboxes (Gmail, Outlook.com, iCloud, any IMAP server). Whitelists and blacklists, heuristics, DNSBL and subscribable lists, with a web interface for multiple users. Mail is never marked as read.</Profile>
+  <Icon>https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.png</Icon>
+  <WebPage>https://github.com/thomasbeckert-mab/mailguard</WebPage>
+  <!-- After creating the Unraid forum support thread, add it here and in unraid/mailguard.xml <Support>:
+  <Forum>https://forums.unraid.net/topic/NNNNN-support-mailguard/</Forum> -->
+</CommunityApplications>
