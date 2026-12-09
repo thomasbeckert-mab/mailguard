@@ -16,6 +16,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from app.config import VERSION
+from app.i18n import _
 from app.lists.fetch import FetchError, check_url
 
 DAV = "DAV:"
@@ -61,7 +62,7 @@ def _parse(content: bytes) -> ET.Element:
     try:
         return ET.fromstring(content)
     except ET.ParseError as exc:
-        raise FetchError(f"Antwort des Servers nicht lesbar ({exc}).") from None
+        raise FetchError(_("Antwort des Servers nicht lesbar (%(exc)s).", exc=exc)) from None
 
 
 class _Dav:
@@ -70,26 +71,26 @@ class _Dav:
 
     async def request(self, method: str, url: str, body: bytes, depth: str) -> tuple[str, bytes]:
         headers = {"Depth": depth, "Content-Type": "application/xml; charset=utf-8"}
-        for _ in range(MAX_REDIRECTS + 1):
+        for _x in range(MAX_REDIRECTS + 1):
             check_url(url)
             async with self.client.stream(method, url, content=body, headers=headers) as resp:
                 if resp.status_code in (301, 302, 303, 307, 308):
                     loc = resp.headers.get("location")
                     if not loc:
-                        raise FetchError("Weiterleitung ohne Ziel.")
+                        raise FetchError(_("Weiterleitung ohne Ziel."))
                     url = urljoin(url, loc)
                     continue
                 if resp.status_code == 401:
-                    raise FetchError("Anmeldung abgelehnt – Benutzername oder (App-)Passwort prüfen.")
+                    raise FetchError(_("Anmeldung abgelehnt – Benutzername oder (App-)Passwort prüfen."))
                 if resp.status_code not in (200, 207):
-                    raise FetchError(f"Server antwortete mit HTTP {resp.status_code}.")
+                    raise FetchError(_("Server antwortete mit HTTP %(status_code)s.", status_code=resp.status_code))
                 data = b""
                 async for chunk in resp.aiter_bytes():
                     data += chunk
                     if len(data) > MAX_BYTES:
-                        raise FetchError("Antwort größer als 20 MB.")
+                        raise FetchError(_("Antwort größer als 20 MB."))
                 return url, data
-        raise FetchError("Zu viele Weiterleitungen.")
+        raise FetchError(_("Zu viele Weiterleitungen."))
 
 
 def _responses(root: ET.Element):
@@ -125,16 +126,16 @@ async def fetch_contacts(url: str, username: str, password: str, *, client: http
     try:
         books = await _find_books(dav, url)
         if not books:
-            raise FetchError("Kein Adressbuch gefunden – bitte die Adresse des Adressbuchs angeben.")
+            raise FetchError(_("Kein Adressbuch gefunden – bitte die Adresse des Adressbuchs angeben."))
         emails: list[str] = []
         for book in books[:MAX_BOOKS]:
-            _, content = await dav.request("REPORT", book, REPORT_QUERY, "1")
+            _x, content = await dav.request("REPORT", book, REPORT_QUERY, "1")
             root = _parse(content)
             for data in root.iter(f"{{{CARD}}}address-data"):
                 emails.extend(emails_from_vcards(data.text or ""))
         return CardDavResult(list(dict.fromkeys(emails)), min(len(books), MAX_BOOKS))
     except httpx.HTTPError as exc:
-        raise FetchError(f"Verbindung fehlgeschlagen ({type(exc).__name__}).") from None
+        raise FetchError(_("Verbindung fehlgeschlagen (%(error)s).", error=type(exc).__name__)) from None
     finally:
         if own:
             await client.aclose()
@@ -143,15 +144,15 @@ async def fetch_contacts(url: str, username: str, password: str, *, client: http
 async def _find_books(dav: _Dav, url: str) -> list[str]:
     final, content = await dav.request("PROPFIND", url, PROPFIND_DISCOVERY, "0")
     responses = list(_responses(_parse(content)))
-    if any(_is_book(props) for _, props in responses):
+    if any(_is_book(props) for _x, props in responses):
         return [final]
-    home = next((h for _, props in responses if (h := _href_of(props, "c:addressbook-home-set"))), None)
+    home = next((h for _x, props in responses if (h := _href_of(props, "c:addressbook-home-set"))), None)
     if home is None:
-        principal = next((h for _, props in responses if (h := _href_of(props, "d:current-user-principal"))), None)
+        principal = next((h for _x, props in responses if (h := _href_of(props, "d:current-user-principal"))), None)
         if principal is None:
             return []
         p_url, content = await dav.request("PROPFIND", urljoin(final, principal), PROPFIND_DISCOVERY, "0")
-        home = next((h for _, props in _responses(_parse(content))
+        home = next((h for _x, props in _responses(_parse(content))
                      if (h := _href_of(props, "c:addressbook-home-set"))), None)
         final = p_url
         if home is None:

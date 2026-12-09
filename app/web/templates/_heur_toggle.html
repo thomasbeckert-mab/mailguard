@@ -1,1 +1,1 @@
-{% with url="/lists/override", on=h.mine_on, label=h.title ~ " " ~ _("aktiv"), extra={"target_type": "heuristic", "target_key": h.key}, override=True %}{% include "_toggle.html" %}{% endwith %}
+{% with url="/lists/override", on=h.mine_on, label=_(h.title) ~ " " ~ _("aktiv"), extra={"target_type": "heuristic", "target_key": h.key}, override=True %}{% include "_toggle.html" %}{% endwith %}

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from app.i18n import N_
 from app.rules.base import EvalContext, Heuristic, Hit, register_heuristic
 from app.rules.confusables import describe_swap, is_idn, levenshtein, name_label, skeleton, to_unicode
 from app.rules.message import ParsedMessage, normalize_domain
@@ -73,12 +74,12 @@ def check_lookalike(domain: str, protected: list[tuple[str, str]], owns=None) ->
 @register_heuristic
 class LookalikeHeuristic(Heuristic):
     key = "lookalike"
-    title = "Ähnliche Domain"
+    title = N_("Ähnliche Domain")
     description = (
-        "Die Absenderdomain ähnelt einer geschützten Domain (Tippfehler, 0/o, 1/l, Sonderzeichen, "
-        "Punycode), ist aber nicht identisch."
+        N_("Die Absenderdomain ähnelt einer geschützten Domain (Tippfehler, 0/o, 1/l, Sonderzeichen, "
+        "Punycode), ist aber nicht identisch.")
     )
-    example = "paypa1.de statt paypal.de"
+    example = N_("paypa1.de statt paypal.de")
     default_options = {"extra_domains": []}
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:

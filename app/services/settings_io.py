@@ -32,6 +32,7 @@ from app.db.models import (
     User,
 )
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _
 from app.services.errors import Forbidden, ValidationError
 from app.services.mailboxes import MailboxService
 from app.services.notify import ADMIN_EVENTS, USER_EVENTS
@@ -102,13 +103,13 @@ class ImportReport:
 
     @property
     def message(self) -> str:
-        labels = {"rules": "Listeneinträge", "shared": "geteilte Listen", "overrides": "Abschaltungen",
-                  "mailboxes": "Postfächer angepasst", "subscriptions": "Abos", "dnsbls": "DNSBLs",
-                  "newsletters": "Newsletter-Vorlieben", "profile": "Profil"}
+        labels = {"rules": _("Listeneinträge"), "shared": _("geteilte Listen"), "overrides": _("Abschaltungen"),
+                  "mailboxes": _("Postfächer angepasst"), "subscriptions": _("Abos"), "dnsbls": _("DNSBLs"),
+                  "newsletters": _("Newsletter-Vorlieben"), "profile": _("Profil")}
         parts = [f"{n} {labels.get(k, k)}" for k, n in self.counts.items() if n]
-        text = ("Übernommen: " + ", ".join(parts) + ".") if parts else "Nichts Neues übernommen."
+        text = _("Übernommen: %(parts)s.", parts=", ".join(parts)) if parts else _("Nichts Neues übernommen.")
         if self.skipped:
-            text += f" {self.skipped} schon vorhanden oder ungültig übersprungen."
+            text += " " + _("%(n)s schon vorhanden oder ungültig übersprungen.", n=self.skipped)
         return " ".join([text, *self.notes])
 
 
@@ -139,13 +140,13 @@ def _add_rules(svc: RuleService, user: User, items: list, report: ImportReport, 
 
 def import_data(db: Session, settings: Settings, user: User, raw: bytes) -> ImportReport:
     if len(raw) > MAX_BYTES:
-        raise ValidationError("Datei zu groß (max. 10 MB).")
+        raise ValidationError(_("Datei zu groß (max. 10 MB)."))
     try:
         data = json.loads(raw.decode("utf-8-sig"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        raise ValidationError("Keine gültige JSON-Datei.") from None
+        raise ValidationError(_("Keine gültige JSON-Datei.")) from None
     if not isinstance(data, dict) or data.get("format") != FORMAT:
-        raise ValidationError("Das ist kein mailguard-Einstellungsexport (Listen-Exporte bitte unter Listen importieren).")
+        raise ValidationError(_("Das ist kein mailguard-Einstellungsexport (Listen-Exporte bitte unter Listen importieren)."))
     report = ImportReport()
     rules = RuleService(db)
     _add_rules(rules, user, data.get("rules"), report, "rules")
@@ -225,7 +226,7 @@ def import_data(db: Session, settings: Settings, user: User, raw: bytes) -> Impo
                             enabled=bool(item.get("enabled")) and not item.get("needs_key"))
             report.add("dnsbls")
             if item.get("needs_key"):
-                report.notes.append(f"DNSBL „{item.get('name')}“ braucht einen Schlüssel – bitte eintragen und einschalten.")
+                report.notes.append(_("DNSBL „%(v)s“ braucht einen Schlüssel – bitte eintragen und einschalten.", v=item.get('name')))
         except (ValidationError, Forbidden, ValueError, TypeError):
             report.skipped += 1
 

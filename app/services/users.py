@@ -18,6 +18,7 @@ from app.config import Settings
 from app.db.base import utcnow
 from app.db.models import ROLE_ADMIN, ROLE_USER, ApiToken, LogEntry, Mailbox, SystemSetting, User, UserSession
 from app.events.bus import USER_LOGIN_FAILED, bus
+from app.i18n import _
 from app.services.errors import AuthError, Forbidden, NotFound, ValidationError
 
 log = logging.getLogger(__name__)
@@ -108,11 +109,11 @@ class UserService:
             self._require_admin(actor)
         username = username.strip()
         if not USERNAME_RE.match(username):
-            raise ValidationError("Benutzername: 2–150 Zeichen, Buchstaben, Ziffern und . _ @ + -", "username")
+            raise ValidationError(_("Benutzername: 2–150 Zeichen, Buchstaben, Ziffern und . _ @ + -"), "username")
         if role not in (ROLE_ADMIN, ROLE_USER):
-            raise ValidationError("Unbekannte Rolle", "role")
+            raise ValidationError(_("Unbekannte Rolle"), "role")
         if self.by_username(username):
-            raise ValidationError("Diesen Benutzernamen gibt es schon.", "username")
+            raise ValidationError(_("Diesen Benutzernamen gibt es schon."), "username")
         password_hash = None
         if password is not None:
             if err := validate_password(password):
@@ -132,7 +133,7 @@ class UserService:
         self._require_admin(actor)
         user = self._get(user_id)
         if user.id == actor.id and not active:
-            raise ValidationError("Du kannst dich nicht selbst sperren.")
+            raise ValidationError(_("Du kannst dich nicht selbst sperren."))
         user.is_active = active
         if not active:
             self.revoke_sessions(user.id)
@@ -141,10 +142,10 @@ class UserService:
     def set_role(self, actor: User, user_id: int, role: str) -> User:
         self._require_admin(actor)
         if role not in (ROLE_ADMIN, ROLE_USER):
-            raise ValidationError("Unbekannte Rolle", "role")
+            raise ValidationError(_("Unbekannte Rolle"), "role")
         user = self._get(user_id)
         if user.id == actor.id and role != ROLE_ADMIN:
-            raise ValidationError("Du kannst dir die Admin-Rolle nicht selbst entziehen.")
+            raise ValidationError(_("Du kannst dir die Admin-Rolle nicht selbst entziehen."))
         user.role = role
         return user
 
@@ -163,7 +164,7 @@ class UserService:
 
     def change_password(self, user: User, current: str, new: str) -> None:
         if user.password_hash and not verify_password(user.password_hash, current):
-            raise ValidationError("Das aktuelle Passwort stimmt nicht.", "current")
+            raise ValidationError(_("Das aktuelle Passwort stimmt nicht."), "current")
         if err := validate_password(new):
             raise ValidationError(err, "password")
         user.password_hash = hash_password(new)
@@ -172,7 +173,7 @@ class UserService:
         self._require_admin(actor)
         user = self._get(user_id)
         if user.id == actor.id:
-            raise ValidationError("Du kannst dich nicht selbst löschen.")
+            raise ValidationError(_("Du kannst dich nicht selbst löschen."))
         self.db.delete(user)
 
     # ------------------------------------------------------------------ Anmeldung
@@ -183,7 +184,7 @@ class UserService:
         if user is not None and user.locked_until and user.locked_until > now:
             # Hash trotzdem prüfen, damit die Laufzeit nichts verrät
             verify_password(None, password)
-            raise AuthError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
+            raise AuthError(_("Zu viele Fehlversuche. Bitte später erneut versuchen."))
         ok = verify_password(user.password_hash if user else None, password)
         if not ok or user is None or not user.is_active:
             if user is not None and not ok:
@@ -211,7 +212,7 @@ class UserService:
     def set_require_totp(self, actor: User, value: bool) -> None:
         self._require_admin(actor)
         if value and not actor.totp_enabled and actor.password_hash:
-            raise ValidationError("Richte zuerst für dich selbst die Zwei-Faktor-Anmeldung ein.")
+            raise ValidationError(_("Richte zuerst für dich selbst die Zwei-Faktor-Anmeldung ein."))
         row = self.db.get(SystemSetting, REQUIRE_TOTP_KEY)
         if row is None:
             self.db.add(SystemSetting(key=REQUIRE_TOTP_KEY, value=bool(value)))
@@ -228,7 +229,7 @@ class UserService:
         """Einrichtung abschließen; liefert die Wiederherstellungscodes (nur jetzt im Klartext)."""
         step = totp.verify(secret, code)
         if step is None:
-            raise ValidationError("Der Code stimmt nicht. Uhrzeit des Telefons prüfen und den aktuellen Code eingeben.",
+            raise ValidationError(_("Der Code stimmt nicht. Uhrzeit des Telefons prüfen und den aktuellen Code eingeben."),
                                   "code")
         codes = totp.new_recovery_codes()
         user.totp_secret_enc = get_secret_box().encrypt(secret)
@@ -239,18 +240,18 @@ class UserService:
 
     def new_recovery_codes(self, user: User, code: str) -> list[str]:
         if not self._check_totp(user, code, allow_recovery=False):
-            raise ValidationError("Der Code stimmt nicht.", "code")
+            raise ValidationError(_("Der Code stimmt nicht."), "code")
         codes = totp.new_recovery_codes()
         user.totp_recovery = [totp.hash_recovery(c) for c in codes]
         return codes
 
     def disable_totp(self, user: User, password: str, code: str) -> None:
         if self.totp_required_for(user):
-            raise ValidationError("Die Zwei-Faktor-Anmeldung ist vom Admin vorgeschrieben.")
+            raise ValidationError(_("Die Zwei-Faktor-Anmeldung ist vom Admin vorgeschrieben."))
         if user.password_hash and not verify_password(user.password_hash, password):
-            raise ValidationError("Das Passwort stimmt nicht.", "password")
+            raise ValidationError(_("Das Passwort stimmt nicht."), "password")
         if not self._check_totp(user, code):
-            raise ValidationError("Der Code stimmt nicht.", "code")
+            raise ValidationError(_("Der Code stimmt nicht."), "code")
         self._clear_totp(user)
         self._audit(user, "Zwei-Faktor-Anmeldung ausgeschaltet")
 
@@ -267,7 +268,7 @@ class UserService:
         """Zweiter Schritt der Anmeldung. Fehlversuche zählen wie falsche Passwörter."""
         now = utcnow()
         if user.locked_until and user.locked_until > now:
-            raise AuthError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
+            raise AuthError(_("Zu viele Fehlversuche. Bitte später erneut versuchen."))
         if not user.is_active or not user.totp_enabled:
             raise AuthError()
         if not self._check_totp(user, code):
@@ -277,7 +278,7 @@ class UserService:
                 user.failed_logins = 0
                 log.warning("Benutzer %s nach Fehlversuchen (zweiter Faktor) gesperrt", user.id)
             bus.publish(USER_LOGIN_FAILED, owner_id=user.id)
-            raise AuthError("Der Code stimmt nicht.")
+            raise AuthError(_("Der Code stimmt nicht."))
         user.failed_logins = 0
         user.last_login_at = now
 
@@ -319,7 +320,7 @@ class UserService:
             role = ROLE_ADMIN if self.count() == 0 else ROLE_USER
             user = self.create_user(username, None, role, email=email, oidc_sub=oidc_sub)
         if not user.is_active:
-            raise AuthError("Dieses Konto ist gesperrt.")
+            raise AuthError(_("Dieses Konto ist gesperrt."))
         user.last_login_at = utcnow()
         return user
 

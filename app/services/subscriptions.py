@@ -20,6 +20,7 @@ from app.db.models import LIST_BLACK, LIST_WHITE, Subscription, SubscriptionEntr
 from app.db.scoping import get_editable, visible
 from app.events.bus import LIST_UPDATED, SUBSCRIPTION_ERROR, bus
 from app.auth.crypto import get_secret_box
+from app.i18n import _
 from app.lists import carddav
 from app.lists.fetch import FetchError, check_url, fetch_list
 from app.lists.parsers import FORMATS, ParseError, parse
@@ -42,19 +43,19 @@ class RefreshOutcome:
 
 def _validate(name: str, url: str, fmt: str, kind: str, rule_type: str, interval_hours: int) -> None:
     if not name.strip():
-        raise ValidationError("Bitte einen Namen angeben.", "name")
+        raise ValidationError(_("Bitte einen Namen angeben."), "name")
     try:
         check_url(url)
     except FetchError as exc:
         raise ValidationError(str(exc), "url") from None
     if fmt not in FORMATS and fmt != CARDDAV:
-        raise ValidationError("Unbekanntes Format.", "format")
+        raise ValidationError(_("Unbekanntes Format."), "format")
     if kind not in (LIST_WHITE, LIST_BLACK):
-        raise ValidationError("Bitte Whitelist oder Blacklist wählen.", "kind")
+        raise ValidationError(_("Bitte Whitelist oder Blacklist wählen."), "kind")
     if rule_type not in ("address", "domain"):
-        raise ValidationError("Abos enthalten Adressen oder Domains.", "rule_type")
+        raise ValidationError(_("Abos enthalten Adressen oder Domains."), "rule_type")
     if interval_hours < MIN_INTERVAL_HOURS:
-        raise ValidationError("Das Intervall muss mindestens 1 Stunde betragen.", "interval_hours")
+        raise ValidationError(_("Das Intervall muss mindestens 1 Stunde betragen."), "interval_hours")
 
 
 CARDDAV = "carddav"
@@ -117,7 +118,7 @@ class SubscriptionService:
         """Kontakte eines CardDAV-Adressbuchs als persönliche Whitelist (Adressen)."""
         self._check_create(actor, False)
         if not (username or "").strip() or not password:
-            raise ValidationError("Bitte Benutzername und (App-)Passwort angeben.", "username")
+            raise ValidationError(_("Bitte Benutzername und (App-)Passwort angeben."), "username")
         sub = self.create(actor, name=name or "Kontakte", url=url, fmt=CARDDAV, kind=LIST_WHITE,
                           rule_type="address", interval_hours=interval_hours)
         sub.auth_enc = get_secret_box().encrypt_json({"username": username.strip(), "password": password})

@@ -15,6 +15,7 @@ from app.db.base import utcnow
 from app.db.models import LIST_BLACK, LIST_WHITE, Rule, Suggestion, User
 from app.db.scoping import get_owned
 from app.events.bus import SUGGESTION_CREATED, bus
+from app.i18n import _
 from app.lists.validation import InvalidValue, normalize_rule
 from app.services.errors import ValidationError
 from app.services.rules import RuleService
@@ -89,7 +90,7 @@ class SuggestionService:
     def accept(self, user: User, suggestion_id: int, *, disable_rule: bool = False) -> Suggestion:
         s = get_owned(self.db, Suggestion, suggestion_id, user)
         if s.status != "open":
-            raise ValidationError("Dieser Vorschlag ist schon erledigt.")
+            raise ValidationError(_("Dieser Vorschlag ist schon erledigt."))
         rules = RuleService(self.db)
         if not self._already_listed(user.id, s.kind, s.value_type, s.value):
             rules.add_rule(user, s.kind, s.value_type, s.value, source="suggestion",
@@ -111,7 +112,7 @@ class SuggestionService:
     def _disable(self, user: User, ref: str, value: str) -> None:
         """Die Regel, die gegriffen hat, für diesen Benutzer abschalten."""
         rules = RuleService(self.db)
-        kind, _, key = ref.partition(":")
+        kind, _x, key = ref.partition(":")
         if kind == "rule":
             rule = self.db.get(Rule, int(key))
             if rule is None:

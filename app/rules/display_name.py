@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from app.i18n import N_
 from app.rules.base import EvalContext, Heuristic, Hit, register_heuristic
 from app.rules.confusables import skeleton
 from app.rules.message import ParsedMessage
@@ -13,12 +14,12 @@ _ADDR_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 @register_heuristic
 class DisplayNameHeuristic(Heuristic):
     key = "display_name"
-    title = "Gefälschter Anzeigename"
+    title = N_("Gefälschter Anzeigename")
     description = (
-        "Der Anzeigename enthält eine geschützte Marke (z. B. PayPal, Sparkasse, DHL), die "
-        "Absenderdomain gehört aber nicht zu dieser Marke. Auch mit Tricks wie „PayPaI“ oder „Amaz0n“."
+        N_("Der Anzeigename enthält eine geschützte Marke (z. B. PayPal, Sparkasse, DHL), die "
+        "Absenderdomain gehört aber nicht zu dieser Marke. Auch mit Tricks wie „PayPaI“ oder „Amaz0n“.")
     )
-    example = '"PayPal" <service@paypa1-secure.top>'
+    example = N_('"PayPal" <service@paypa1-secure.top>')
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
         if not message.from_name or not message.from_domain:

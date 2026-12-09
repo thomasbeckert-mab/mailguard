@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import User
+from app.i18n import _
 from app.learning.sent import learned_count
 from app.providers.base import get_profile
 from app.providers.oauth import OAuthError
@@ -71,12 +72,12 @@ async def create(request: Request, user: User = Depends(current_user), db: Sessi
         return _page(request, db, settings, user, form=data, error=exc.message, status=400)
     db.commit()
     if mb.auth_type == "oauth2":
-        return redirect(f"/mailboxes/{mb.id}/login", "Postfach angelegt – jetzt anmelden.")
+        return redirect(f"/mailboxes/{mb.id}/login", _("Postfach angelegt – jetzt anmelden."))
     report = await svc.test_connection(user, mb.id)
     db.commit()
     if report.ok:
-        return redirect("/mailboxes", f"Postfach {mb.email} angelegt. {report.message}")
-    return redirect("/mailboxes", f"Postfach {mb.email} angelegt, aber: {report.message}", "warn")
+        return redirect("/mailboxes", _("Postfach %(email)s angelegt. %(message)s", email=mb.email, message=report.message))
+    return redirect("/mailboxes", _("Postfach %(email)s angelegt, aber: %(message)s", email=mb.email, message=report.message), "warn")
 
 
 @router.get("/{mailbox_id}/edit")
@@ -102,7 +103,7 @@ async def edit(mailbox_id: int, request: Request, user: User = Depends(current_u
         return render(request, "mailbox_edit.html", status_code=400, active_nav="mailboxes", mb=mb, form=data,
                       error=exc.message, profile=get_profile, provider=mb.provider)
     db.commit()
-    return redirect("/mailboxes", "Änderungen gespeichert.")
+    return redirect("/mailboxes", _("Änderungen gespeichert."))
 
 
 @router.post("/{mailbox_id}/test", dependencies=write_guard)
@@ -113,7 +114,7 @@ async def test(mailbox_id: int, request: Request, user: User = Depends(current_u
     report = await svc.test_connection(user, mailbox_id)
     db.commit()
     text = report.message + ("" if not report.warnings else " Hinweise: " + " ".join(report.warnings))
-    return redirect("/mailboxes", f"{mb.email}: {text}", "ok" if report.ok and not report.warnings else
+    return redirect("/mailboxes", _("%(email)s: %(text)s", email=mb.email, text=text), "ok" if report.ok and not report.warnings else
                     ("warn" if report.ok else "err"))
 
 
@@ -122,12 +123,11 @@ async def retro(mailbox_id: int, request: Request, user: User = Depends(current_
     data = await form_dict(request)
     if data.get("scope") == "all":
         request.app.state.runner.retro_now(user, mailbox_id, 0)
-        return redirect("/mailboxes", "Die Regeln werden jetzt auf alle Mails der geprüften Ordner angewendet. "
-                                      "Das kann bei großen Postfächern dauern – Ergebnisse erscheinen im Protokoll.")
+        return redirect("/mailboxes", _("Die Regeln werden jetzt auf alle Mails der geprüften Ordner angewendet. "
+                                      "Das kann bei großen Postfächern dauern – Ergebnisse erscheinen im Protokoll."))
     days = max(1, min(int_or_none(data.get("days")) or 30, 3650))
     request.app.state.runner.retro_now(user, mailbox_id, days)
-    return redirect("/mailboxes", f"Rückwirkende Prüfung der letzten {days} Tage gestartet. "
-                                  "Ergebnisse erscheinen im Protokoll.")
+    return redirect("/mailboxes", _("Rückwirkende Prüfung der letzten %(days)s Tage gestartet. Ergebnisse erscheinen im Protokoll.", days=days))
 
 
 @router.post("/{mailbox_id}/delete", dependencies=write_guard)
@@ -136,7 +136,7 @@ async def delete(mailbox_id: int, request: Request, user: User = Depends(current
     svc = MailboxService(db, settings)
     email = svc.get(user, mailbox_id).email
     svc.delete(user, mailbox_id)
-    return redirect("/mailboxes", f"Postfach {email} entfernt. Im Postfach selbst wurde nichts gelöscht.")
+    return redirect("/mailboxes", _("Postfach %(email)s entfernt. Im Postfach selbst wurde nichts gelöscht.", email=email))
 
 
 # ------------------------------------------------------------------ OAuth2-Anmeldung
@@ -147,7 +147,7 @@ def login_page(mailbox_id: int, request: Request, user: User = Depends(current_u
                settings: Settings = Depends(settings_dep)):
     mb = MailboxService(db, settings).get(user, mailbox_id)
     if mb.auth_type != "oauth2":
-        return redirect(f"/mailboxes/{mb.id}/edit", "Dieses Postfach nutzt ein Passwort – bitte hier ändern.", "warn")
+        return redirect(f"/mailboxes/{mb.id}/edit", _("Dieses Postfach nutzt ein Passwort – bitte hier ändern."), "warn")
     return render(request, "mailbox_login.html", active_nav="mailboxes", mb=mb, device=None, error=None)
 
 
@@ -175,7 +175,7 @@ async def login_poll(mailbox_id: int, request: Request, user: User = Depends(cur
     if res.state == "success":
         report = await svc.test_connection(user, mb.id)
         db.commit()
-        text = "Anmeldung erfolgreich. " + report.message
+        text = _("Anmeldung erfolgreich. %(msg)s", msg=report.message)
         if is_htmx(request):
             resp = render(request, "_device_status.html", mb=mb, state="success", message=text)
             resp.headers["HX-Redirect"] = "/mailboxes"
@@ -185,6 +185,6 @@ async def login_poll(mailbox_id: int, request: Request, user: User = Depends(cur
     if is_htmx(request):
         return render(request, "_device_status.html", mb=mb, state=res.state, message=res.message)
     if res.state in ("expired", "declined", "error"):
-        return redirect(f"/mailboxes/{mb.id}/login", res.message or "Anmeldung fehlgeschlagen.", "err")
-    return redirect(f"/mailboxes/{mb.id}/login", "Noch nicht bestätigt – bitte den Code bei Microsoft eingeben.",
+        return redirect(f"/mailboxes/{mb.id}/login", res.message or _("Anmeldung fehlgeschlagen."), "err")
+    return redirect(f"/mailboxes/{mb.id}/login", _("Noch nicht bestätigt – bitte den Code bei Microsoft eingeben."),
                     "warn")

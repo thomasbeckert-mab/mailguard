@@ -32,7 +32,7 @@
     {% if v.can_edit %}
     <form method="post" action="/lists/shared/{{ v.lst.id }}/rules" class="form-row quick" style="margin-bottom:14px">{{ csrf() }}
       <div class="field"><label for="t-{{ v.lst.id }}">{{ _("Regeltyp") }}</label><select id="t-{{ v.lst.id }}" name="type"><option value="">{{ _("automatisch") }}</option>
-        {% for k, label in types.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+        {% for k, label in types.items() %}<option value="{{ k }}">{{ _(label) }}</option>{% endfor %}</select></div>
       <div class="field field-wide"><label for="v-{{ v.lst.id }}">{{ _("Wert") }}</label><input id="v-{{ v.lst.id }}" name="value" class="mono" required placeholder="{{ _('z. B. werbung@shop.example oder spam.example') }}"></div>
       <div class="field"><label for="c-{{ v.lst.id }}">{{ _("Kommentar") }}</label><input id="c-{{ v.lst.id }}" name="comment" placeholder="{{ _('optional') }}"></div>
       <div class="field"><button class="btn btn-primary" type="submit">{{ _("Hinzufügen") }}</button></div>
@@ -45,7 +45,7 @@
     <tbody>{% for r in v.rules %}
       <tr>
         <td><div class="mono">{% if r.type == 'header' %}{{ r.header_name }}: {% endif %}{{ r.value }}</div>{% if r.comment %}<div class="sub">{{ r.comment }}</div>{% endif %}</td>
-        <td>{{ types.get(r.type, r.type) }}</td>
+        <td>{{ _(types.get(r.type, r.type)) }}</td>
         <td class="num">{{ r.hits }}</td>
         <td>{% if v.can_edit %}{{ post_button("/lists/shared/" ~ v.lst.id ~ "/rules/" ~ r.id ~ "/toggle", _("an") if r.enabled else _("aus"), cls="btn btn-sm", extra={"enabled": "0" if r.enabled else "1"}) }}{% else %}{{ pill(_("an"), 'ok') if r.enabled else pill(_("aus"), 'muted') }}{% endif %}</td>
         {% if v.can_edit %}<td>{{ post_button("/lists/shared/" ~ v.lst.id ~ "/rules/" ~ r.id ~ "/delete", _("Entfernen"), cls="btn btn-sm", confirm=_("Eintrag für alle Mitglieder entfernen?")) }}</td>{% endif %}

@@ -11,7 +11,7 @@
   {{ errors(error) }}
   <form method="post" action="/lists/rules/{{ rule.id }}/edit">{{ csrf() }}
     <div class="field"><label for="e-type">{{ _("Regeltyp") }}</label>
-      <select id="e-type" name="type">{% for k, label in types.items() %}<option value="{{ k }}" {% if rule.type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <select id="e-type" name="type">{% for k, label in types.items() %}<option value="{{ k }}" {% if rule.type == k %}selected{% endif %}>{{ _(label) }}</option>{% endfor %}</select></div>
     <div class="field"><label for="e-value">{{ _("Wert") }}</label>
       <input id="e-value" name="value" class="mono" required value="{% if rule.type == 'header' %}{{ rule.header_name }}: {% endif %}{{ rule.value }}"></div>
     {% if rule.type in ('subject', 'header') %}

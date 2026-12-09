@@ -1,5 +1,5 @@
 {% from "_icons.html" import icon %}<!doctype html>
-<html lang="de">
+<html lang="{{ get_lang() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -44,7 +44,7 @@
     {{ link('log', '/log', 'list', _("Protokoll")) }}
     {% if user and user.is_admin %}
     <div class="nav-section">{{ _("Administration") }}</div>
-    {{ link('users', '/admin/users', 'users', _("Benutzer")) }}
+    {{ link('users', '/admin/users', 'users', pgettext("Navigation", "Benutzer")) }}
     {{ link('global_lists', '/admin/lists', 'lines', _("Globale Listen")) }}
     {{ link('audit', '/admin/audit', 'audit', _("Admin-Protokoll")) }}
     {{ link('system', '/admin/system', 'sliders', _("System")) }}

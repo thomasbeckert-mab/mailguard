@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.db.base import utcnow
 from app.db.models import LIST_WHITE, MailAction, Mailbox, MovedMail, User
 from app.events.bus import MAIL_RESCUED, bus
+from app.i18n import _
 from app.imap.manager import AsyncImap
 from app.services import actions
 from app.services.errors import ValidationError
@@ -45,17 +46,17 @@ def blocker(act: MailAction, now: datetime | None = None) -> str | None:
     """Warum sich die Aktion nicht rückgängig machen lässt – oder None."""
     now = now or utcnow()
     if act.action not in UNDOABLE:
-        return "Diese Aktion lässt sich nicht rückgängig machen."
+        return _("Diese Aktion lässt sich nicht rückgängig machen.")
     if act.dry_run:
-        return "Im Dry-Run wurde nichts verschoben."
+        return _("Im Dry-Run wurde nichts verschoben.")
     if act.undone_at is not None:
-        return "Schon rückgängig gemacht."
+        return _("Schon rückgängig gemacht.")
     if act.created_at < now - timedelta(days=UNDO_DAYS):
-        return f"Älter als {UNDO_DAYS} Tage."
+        return _("Älter als %(UNDO_DAYS)s Tage.", UNDO_DAYS=UNDO_DAYS)
     if not act.message_id or act.message_id.startswith("<uid-"):
-        return "Die Mail hat keine Message-ID und lässt sich nicht wiederfinden."
+        return _("Die Mail hat keine Message-ID und lässt sich nicht wiederfinden.")
     if not act.dst_folder or not act.mailbox_id:
-        return "Unvollständige Aktion."
+        return _("Unvollständige Aktion.")
     return None
 
 
@@ -83,14 +84,14 @@ def _target(act: MailAction, mailbox: Mailbox) -> str:
 def load_for(db: Session, owner_id: int, action_id: int) -> MailAction:
     act = db.get(MailAction, action_id)
     if act is None or act.owner_id != owner_id:  # fremde Aktionen gibt es für diesen Benutzer nicht
-        raise ValidationError("Aktion nicht gefunden.")
+        raise ValidationError(_("Aktion nicht gefunden."))
     return act
 
 
 async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailAction, *, whitelist: bool = False,
                       via: str = "Protokoll") -> UndoResult:
     if act.mailbox_id != mailbox.id or act.owner_id != mailbox.owner_id:
-        return UndoResult(False, "Aktion gehört nicht zu diesem Postfach.")
+        return UndoResult(False, _("Aktion gehört nicht zu diesem Postfach."))
     if reason := blocker(act):
         return UndoResult(False, reason)
     target = _target(act, mailbox)
@@ -99,7 +100,7 @@ async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailA
     await imap.select(act.dst_folder)
     uids = await imap.search_message_id(act.message_id)
     if not uids:
-        return UndoResult(False, f"Mail nicht mehr in {act.dst_folder} – schon verschoben oder gelöscht?")
+        return UndoResult(False, _("Mail nicht mehr in %(dst_folder)s – schon verschoben oder gelöscht?", dst_folder=act.dst_folder))
     if target != "INBOX" and not await imap.folder_exists(target):
         target = "INBOX"
     await imap.move(uids, target)
@@ -115,14 +116,14 @@ async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailA
         else:
             mm.deleted_at = None  # wieder im Spam, Löschfrist beginnt neu
             mm.moved_at = now
-    note = ""
+    note, shown = "", ""  # note: Protokolleintrag (gespeichert, Deutsch); shown: Antwort in der Sprache der Anfrage
     if whitelist and act.sender and act.action == "move_spam":
         user = db.get(User, mailbox.owner_id)
         try:
             RuleService(db).add_rule(user, LIST_WHITE, "address", act.sender, comment=f"Rückgängig ({via})")
-            note = " Absender auf die Whitelist gesetzt."
+            note, shown = " Absender auf die Whitelist gesetzt.", " " + _("Absender auf die Whitelist gesetzt.")
         except ValidationError:
-            note = " Absender stand schon auf der Whitelist."
+            note, shown = " Absender stand schon auf der Whitelist.", " " + _("Absender stand schon auf der Whitelist.")
     label = {"trash": "Löschung", "move_newsletter": "Verschieben in den Newsletter-Ordner"}.get(
         act.action, "Verschieben in den Spam")
     actions.log(db, mailbox.owner_id, "undone", mailbox=mailbox, source=via, sender=act.sender,
@@ -133,4 +134,4 @@ async def undo_action(db: Session, imap: AsyncImap, mailbox: Mailbox, act: MailA
                     sender=act.sender, rule_ref=(act.details or {}).get("rule_ref"), rule_label=act.rule_label,
                     folder=target, via="undo")
     log.info("Postfach %s: Aktion %s rückgängig gemacht (%s)", mailbox.id, act.id, via)
-    return UndoResult(True, f"Zurück in {target}.{note}", target)
+    return UndoResult(True, _("Zurück in %(folder)s.", folder=target) + shown, target)

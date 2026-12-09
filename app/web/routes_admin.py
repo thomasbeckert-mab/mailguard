@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import User
+from app.i18n import _
 from app.lists.validation import RULE_TYPE_LABELS
 from app.services import audit
 from app.services.admin import AdminService
@@ -37,15 +38,15 @@ async def require_totp(request: Request, admin: User = Depends(admin_user), db: 
         UserService(db, settings).set_require_totp(admin, on)
     except ValidationError as exc:
         return redirect("/admin/users", exc.message, "err")
-    return redirect("/admin/users", "Zwei-Faktor-Anmeldung ist jetzt Pflicht." if on
-                    else "Zwei-Faktor-Anmeldung ist wieder freiwillig.")
+    return redirect("/admin/users", _("Zwei-Faktor-Anmeldung ist jetzt Pflicht.") if on
+                    else _("Zwei-Faktor-Anmeldung ist wieder freiwillig."))
 
 
 @router.post("/users/{uid}/totp-reset", dependencies=write_guard)
 async def reset_totp(uid: int, request: Request, admin: User = Depends(admin_user), db: Session = Depends(get_db),
                      settings: Settings = Depends(settings_dep)):
     u = UserService(db, settings).admin_reset_totp(admin, uid)
-    return redirect("/admin/users", f"Zwei-Faktor von {u.username} zurückgesetzt, Sitzungen beendet.")
+    return redirect("/admin/users", _("Zwei-Faktor von %(username)s zurückgesetzt, Sitzungen beendet.", username=u.username))
 
 
 @router.get("/users")
@@ -64,7 +65,7 @@ async def create_user(request: Request, admin: User = Depends(admin_user), db: S
                                                   actor=admin)
     except ValidationError as exc:
         return _users(request, db, settings, admin, exc.message, 400, data)
-    return redirect("/admin/users", f"Benutzer {u.username} angelegt.")
+    return redirect("/admin/users", _("Benutzer %(username)s angelegt.", username=u.username))
 
 
 @router.post("/users/{uid}/active", dependencies=write_guard)
@@ -77,7 +78,8 @@ async def set_active(uid: int, request: Request, admin: User = Depends(admin_use
         return redirect("/admin/users", exc.message, "err")
     if data.get("active") == "1":
         u.locked_until, u.failed_logins = None, 0
-    return redirect("/admin/users", f"{u.username} " + ("entsperrt." if u.is_active else "gesperrt."))
+    return redirect("/admin/users", _("%(name)s entsperrt.", name=u.username) if u.is_active
+                    else _("%(name)s gesperrt.", name=u.username))
 
 
 @router.post("/users/{uid}/role", dependencies=write_guard)
@@ -88,7 +90,7 @@ async def set_role(uid: int, request: Request, admin: User = Depends(admin_user)
         u = UserService(db, settings).set_role(admin, uid, data.get("role", "user"))
     except ValidationError as exc:
         return redirect("/admin/users", exc.message, "err")
-    return redirect("/admin/users", f"Rolle von {u.username} geändert.")
+    return redirect("/admin/users", _("Rolle von %(username)s geändert.", username=u.username))
 
 
 @router.post("/users/{uid}/password", dependencies=write_guard)
@@ -99,7 +101,7 @@ async def reset_password(uid: int, request: Request, admin: User = Depends(admin
         u = UserService(db, settings).admin_reset_password(admin, uid, data.get("password", ""))
     except ValidationError as exc:
         return redirect("/admin/users", exc.message, "err")
-    return redirect("/admin/users", f"Passwort von {u.username} zurückgesetzt, Sitzungen beendet.")
+    return redirect("/admin/users", _("Passwort von %(username)s zurückgesetzt, Sitzungen beendet.", username=u.username))
 
 
 @router.post("/users/{uid}/delete", dependencies=write_guard)
@@ -109,7 +111,7 @@ async def delete_user(uid: int, request: Request, admin: User = Depends(admin_us
         UserService(db, settings).delete_user(admin, uid)
     except ValidationError as exc:
         return redirect("/admin/users", exc.message, "err")
-    return redirect("/admin/users", "Benutzer gelöscht – samt Postfächern, Listen und Protokoll.")
+    return redirect("/admin/users", _("Benutzer gelöscht – samt Postfächern, Listen und Protokoll."))
 
 
 # ------------------------------------------------------------------ Globale Listen
@@ -117,7 +119,7 @@ async def delete_user(uid: int, request: Request, admin: User = Depends(admin_us
 
 def _lists(request, db, settings, admin, error=None, status=200, form=None):
     svc = RuleService(db)
-    rows, _ = svc.list_rules(admin, RuleFilter(source="global", limit=1000))
+    rows, _x = svc.list_rules(admin, RuleFilter(source="global", limit=1000))
     return render(request, "admin_lists.html", status_code=status, active_nav="global_lists", rows=rows,
                   types=RULE_TYPE_LABELS, brands=AdminService(db, settings).brands(admin),
                   heuristics=AdminService(db, settings).heuristics(admin), error=error, form=form or {})
@@ -138,7 +140,7 @@ async def add_global_rule(request: Request, admin: User = Depends(admin_user), d
                                      data.get("value", ""), comment=data.get("comment"), global_=True)
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400, data)
-    return redirect("/admin/lists", f"Globaler Eintrag „{r.value}“ angelegt.")
+    return redirect("/admin/lists", _("Globaler Eintrag „%(value)s“ angelegt.", value=r.value))
 
 
 @router.post("/lists/rules/{rid}/toggle", dependencies=write_guard)
@@ -153,7 +155,7 @@ async def toggle_global_rule(rid: int, request: Request, admin: User = Depends(a
 async def delete_global_rule(rid: int, request: Request, admin: User = Depends(admin_user),
                              db: Session = Depends(get_db)):
     RuleService(db).delete_rule(admin, rid)
-    return redirect("/admin/lists", "Eintrag gelöscht.")
+    return redirect("/admin/lists", _("Eintrag gelöscht."))
 
 
 @router.post("/brands", dependencies=write_guard)
@@ -164,7 +166,7 @@ async def add_brand(request: Request, admin: User = Depends(admin_user), db: Ses
         b = AdminService(db, settings).add_brand(admin, data.get("name", ""), data.get("domains", ""))
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400, data)
-    return redirect("/admin/lists#brands", f"Marke {b.name} angelegt.")
+    return redirect("/admin/lists#brands", _("Marke %(name)s angelegt.", name=b.name))
 
 
 @router.post("/brands/{bid}", dependencies=write_guard)
@@ -175,12 +177,12 @@ async def update_brand(bid: int, request: Request, admin: User = Depends(admin_u
     try:
         if data.get("action") == "delete":
             svc.delete_brand(admin, bid)
-            return redirect("/admin/lists#brands", "Marke gelöscht.")
+            return redirect("/admin/lists#brands", _("Marke gelöscht."))
         svc.update_brand(admin, bid, domains=data.get("domains"),
                          enabled=(data.get("enabled") == "1") if "enabled" in data else None)
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400)
-    return redirect("/admin/lists#brands", "Marke gespeichert.")
+    return redirect("/admin/lists#brands", _("Marke gespeichert."))
 
 
 @router.post("/heuristics/{key}", dependencies=write_guard)
@@ -200,7 +202,7 @@ async def heuristic(key: str, request: Request, admin: User = Depends(admin_user
         svc.set_heuristic(admin, key, enabled=form.get("enabled") == "1", options=options, weights=weights)
     except ValidationError as exc:
         return _lists(request, db, settings, admin, exc.message, 400)
-    return redirect("/admin/lists#heuristics", "Heuristik gespeichert.")
+    return redirect("/admin/lists#heuristics", _("Heuristik gespeichert."))
 
 
 # ------------------------------------------------------------------ Admin-Protokoll

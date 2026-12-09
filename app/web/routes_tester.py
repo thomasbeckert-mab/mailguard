@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned
+from app.i18n import _
 from app.rules.message import parse_headers
 from app.services.errors import ValidationError
 from app.services.tester import PROFILES, run_test
@@ -24,7 +25,7 @@ def _choices(db: Session, user: User) -> list[tuple[str, str]]:
     out = [(f"mb:{m.id}", m.email) for m in db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))]
     from app.providers.base import get_profile
 
-    out += [(f"profile:{p}", f"Profil {get_profile(p).name}") for p in PROFILES]
+    out += [(f"profile:{p}", _("Profil %(name)s", name=get_profile(p).name)) for p in PROFILES]
     return out
 
 
@@ -94,7 +95,7 @@ async def evaluate_mail(request: Request, user: User = Depends(current_user), db
 
     raw = await request.app.state.runner.execute(mb.id, task, ignore_backoff=True)
     if not raw:
-        return _page(request, db, user, mode="mailbox", error="Die Mail konnte nicht geladen werden.")
+        return _page(request, db, user, mode="mailbox", error=_("Die Mail konnte nicht geladen werden."))
     outcome = await run_test(db, settings, user, raw, f"mb:{mb.id}", data["live"])
     db.commit()
     return _page(request, db, user, mode="paste", headers=raw, choice=f"mb:{mb.id}", live=data["live"],

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import ApiToken, MailAction, User
 from app.db.scoping import NotFound
+from app.i18n import _
 from app.services import audit, logs, stats, undo
 from app.services.api_tokens import ApiTokenService
 from app.services.mailboxes import MailboxService
@@ -40,7 +41,7 @@ def api_token(request: Request, cred: HTTPAuthorizationCredentials | None = Depe
     if tok is None:
         raise _unauthorized("API-Token ungültig, abgelaufen oder widerrufen.")
     if UserService(db, settings).totp_setup_needed(tok.user):
-        raise HTTPException(status_code=403, detail="Zwei-Faktor-Anmeldung ist vorgeschrieben, aber noch nicht eingerichtet.")
+        raise HTTPException(status_code=403, detail=_("Zwei-Faktor-Anmeldung ist vorgeschrieben, aber noch nicht eingerichtet."))
     audit.set_actor(db, tok.user)
     request.state.api_token = tok
     return tok
@@ -52,7 +53,7 @@ def api_user(tok: ApiToken = Depends(api_token)) -> User:
 
 def write_user(tok: ApiToken = Depends(api_token)) -> User:
     if tok.scope != "write":
-        raise HTTPException(status_code=403, detail="Dieses Token darf nur lesen (Berechtigung „read“).")
+        raise HTTPException(status_code=403, detail=_("Dieses Token darf nur lesen (Berechtigung „read“)."))
     return tok.user
 
 
@@ -313,7 +314,7 @@ def patch_rule(rule_id: int, body: RulePatch, user: User = Depends(write_user), 
     if rule.owner_id is None:
         if body.value is not None or body.comment is not None or body.mailbox_ids is not None \
                 or body.expires_days is not None:
-            raise HTTPException(status_code=403, detail="Globale Einträge pflegt der Admin – hier nur an/aus für dich.")
+            raise HTTPException(status_code=403, detail=_("Globale Einträge pflegt der Admin – hier nur an/aus für dich."))
         if body.enabled is not None:
             svc.set_override(user, "rule", rule.id, not body.enabled)
         out = _rule(rule)

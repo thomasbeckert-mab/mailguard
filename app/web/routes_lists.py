@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import HeuristicConfig, Mailbox, MovedMail, Rule, Subscription, User
 from app.db.scoping import visible
+from app.i18n import _
 from app.lists.validation import RULE_TYPE_LABELS
 from app.rules.base import HEURISTICS, load_plugins
 from app.services.errors import ValidationError
@@ -88,11 +89,13 @@ async def add_rule(request: Request, user: User = Depends(current_user), db: Ses
     except ValidationError as exc:
         ctx = page_context(db, user, kind if kind in ("white", "black") else "black", "", "")
         return render(request, "lists.html", status_code=400, active_nav="lists", **ctx, error=exc.message, form=data)
-    text = f"„{rule.value}“ zur {'Whitelist' if kind == 'white' else 'Blacklist'} hinzugefügt."
+    text = _("„%(value)s“ zur Whitelist hinzugefügt.", value=rule.value) if kind == "white" \
+        else _("„%(value)s“ zur Blacklist hinzugefügt.", value=rule.value)
     if kind == "black" and data.get("retro") == "1":
         db.commit()  # der Hintergrundlauf muss den neuen Eintrag sehen
         if request.app.state.runner.retro_rule_now(user, rule.id, rule.mailbox_ids or None):
-            text += f" Vorhandene Mails der letzten {RETRO_RULE_DAYS} Tage werden im Hintergrund geprüft – Ergebnis im Protokoll."
+            text += " " + _("Vorhandene Mails der letzten %(n)s Tage werden im Hintergrund geprüft – Ergebnis im Protokoll.",
+                            n=RETRO_RULE_DAYS)
     return redirect(f"/lists?tab={kind}", text)
 
 
@@ -119,14 +122,14 @@ async def delete_rule(rule_id: int, request: Request, user: User = Depends(curre
     svc = RuleService(db)
     value = svc.get_rule(user, rule_id).value
     svc.delete_rule(user, rule_id)
-    return redirect(back(request, "/lists"), f"„{value}“ entfernt.")
+    return redirect(back(request, "/lists"), _("„%(value)s“ entfernt.", value=value))
 
 
 @router.get("/rules/{rule_id}/edit")
 def edit_rule_form(rule_id: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     rule = RuleService(db).get_rule(user, rule_id)
     if rule.owner_id is None and not user.is_admin:
-        return redirect("/lists", "Globale Einträge pflegt der Admin – du kannst sie nur für dich abschalten.", "warn")
+        return redirect("/lists", _("Globale Einträge pflegt der Admin – du kannst sie nur für dich abschalten."), "warn")
     return render(request, "rule_edit.html", active_nav="lists", rule=rule, types=RULE_TYPE_LABELS, error=None,
                   mailboxes=list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))))
 
@@ -151,7 +154,7 @@ async def edit_rule(rule_id: int, request: Request, user: User = Depends(current
                       types=RULE_TYPE_LABELS, error=exc.message,
                       mailboxes=list(db.scalars(select(Mailbox).where(Mailbox.owner_id == user.id))))
     tab = rule.kind
-    return redirect(f"/lists?tab={tab}" if rule.owner_id else "/admin/lists", "Eintrag gespeichert.")
+    return redirect(f"/lists?tab={tab}" if rule.owner_id else "/admin/lists", _("Eintrag gespeichert."))
 
 
 def _expiry_change(choice: str | None) -> dict:
@@ -183,14 +186,14 @@ async def shared_create(request: Request, user: User = Depends(current_user), db
         lst = SharedListService(db).create(user, data.get("name", ""), data.get("kind", "black"))
     except ValidationError as exc:
         return _shared_redirect(None, exc.message, "err")
-    return _shared_redirect(lst.id, f"Liste „{lst.name}“ angelegt. Jetzt Mitglieder einladen.")
+    return _shared_redirect(lst.id, _("Liste „%(name)s“ angelegt. Jetzt Mitglieder einladen.", name=lst.name))
 
 
 @router.post("/shared/{list_id}/delete", dependencies=write_guard)
 async def shared_delete(list_id: int, request: Request, user: User = Depends(current_user),
                         db: Session = Depends(get_db)):
     SharedListService(db).delete(user, list_id)
-    return _shared_redirect(None, "Geteilte Liste gelöscht.")
+    return _shared_redirect(None, _("Geteilte Liste gelöscht."))
 
 
 @router.post("/shared/{list_id}/members", dependencies=write_guard)
@@ -201,7 +204,8 @@ async def shared_invite(list_id: int, request: Request, user: User = Depends(cur
         other = SharedListService(db).share(user, list_id, data.get("username", ""), data["can_edit"])
     except ValidationError as exc:
         return _shared_redirect(list_id, exc.message, "err")
-    return _shared_redirect(list_id, f"Mit {other.username} geteilt" + (" (darf bearbeiten)." if data["can_edit"] else "."))
+    return _shared_redirect(list_id, _("Mit %(name)s geteilt (darf bearbeiten).", name=other.username) if data["can_edit"]
+                            else _("Mit %(name)s geteilt.", name=other.username))
 
 
 @router.post("/shared/{list_id}/members/{member_id}/remove", dependencies=write_guard)
@@ -209,8 +213,8 @@ async def shared_remove_member(list_id: int, member_id: int, request: Request, u
                                db: Session = Depends(get_db)):
     SharedListService(db).unshare(user, list_id, member_id)
     if member_id == user.id:
-        return _shared_redirect(None, "Du hast die Liste verlassen.")
-    return _shared_redirect(list_id, "Mitglied entfernt.")
+        return _shared_redirect(None, _("Du hast die Liste verlassen."))
+    return _shared_redirect(list_id, _("Mitglied entfernt."))
 
 
 @router.post("/shared/{list_id}/rules", dependencies=write_guard)
@@ -221,7 +225,7 @@ async def shared_add(list_id: int, request: Request, user: User = Depends(curren
                                                data.get("comment"))
     except ValidationError as exc:
         return _shared_redirect(list_id, exc.message, "err")
-    return _shared_redirect(list_id, f"„{rule.value}“ hinzugefügt – gilt für alle Mitglieder.")
+    return _shared_redirect(list_id, _("„%(value)s“ hinzugefügt – gilt für alle Mitglieder.", value=rule.value))
 
 
 @router.post("/shared/{list_id}/rules/{rule_id}/delete", dependencies=write_guard)
@@ -247,8 +251,11 @@ async def cleanup(request: Request, user: User = Depends(current_user), db: Sess
         n = RuleService(db).cleanup(user, kind, what)
     except ValidationError as exc:
         return redirect(f"/lists?tab={kind}", exc.message, "err")
-    label = "ungenutzte" if what == "unused" else "abgelaufene"
-    return redirect(f"/lists?tab={kind}", f"{n} {label} Einträge gelöscht." if n else f"Keine {label}n Einträge.")
+    if what == "unused":
+        text = _("%(n)s ungenutzte Einträge gelöscht.", n=n) if n else _("Keine ungenutzten Einträge.")
+    else:
+        text = _("%(n)s abgelaufene Einträge gelöscht.", n=n) if n else _("Keine abgelaufenen Einträge.")
+    return redirect(f"/lists?tab={kind}", text)
 
 
 @router.post("/override", dependencies=write_guard)
@@ -263,7 +270,7 @@ async def override(request: Request, user: User = Depends(current_user), db: Ses
         return render(request, "_toggle.html", url="/lists/override", on=not disabled,
                       label=data.get("label", ""), extra={"target_type": "heuristic",
                                                           "target_key": data.get("target_key")}, override=True)
-    return redirect(back(request, "/lists"), "Für dich " + ("abgeschaltet." if disabled else "wieder eingeschaltet."))
+    return redirect(back(request, "/lists"), _("Für dich abgeschaltet.") if disabled else _("Für dich wieder eingeschaltet."))
 
 
 @router.post("/quick-white", dependencies=write_guard)
@@ -283,8 +290,9 @@ async def _quick(request: Request, user: User, db: Session, kind: str):
     try:
         RuleService(db).add_rule(user, kind, type_, value)
     except ValidationError as exc:
-        return redirect(back(request, "/"), f"{value}: {exc.message}", "warn")
-    return redirect(back(request, "/"), f"„{value}“ steht jetzt auf der {'Whitelist' if kind == 'white' else 'Blacklist'}.")
+        return redirect(back(request, "/"), _("%(value)s: %(message)s", value=value, message=exc.message), "warn")
+    return redirect(back(request, "/"), _("„%(value)s“ steht jetzt auf der Whitelist.", value=value) if kind == "white"
+                    else _("„%(value)s“ steht jetzt auf der Blacklist.", value=value))
 
 
 @router.post("/import", dependencies=write_guard)
@@ -293,7 +301,7 @@ async def do_import(request: Request, user: User = Depends(current_user), db: Se
     upload: UploadFile | None = form.get("file")  # type: ignore[assignment]
     kind = str(form.get("kind") or "black")
     if upload is None or not getattr(upload, "filename", ""):
-        return redirect(f"/lists?tab={kind}", "Bitte eine Datei auswählen.", "warn")
+        return redirect(f"/lists?tab={kind}", _("Bitte eine Datei auswählen."), "warn")
     data = await upload.read(50 * 1024 * 1024 + 1)
     try:
         res = import_file(db, user, data, filename=upload.filename, fmt=str(form.get("format") or "") or None,

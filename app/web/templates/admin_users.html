@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import pill, csrf, post_button, field, errors with context %}
 {% set active_nav = 'users' %}
-{% block title %}{{ _("Benutzer") }}{% endblock %}
+{% block title %}{{ pgettext("Navigation", "Benutzer") }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ _("Benutzer") }}</h1><p>{{ _("Kennzahlen je Benutzer – ohne Absender, Betreffs oder Zugangsdaten fremder Postfächer.") }}</p></div></div>
+<div class="page-head"><div><h1>{{ pgettext("Navigation", "Benutzer") }}</h1><p>{{ _("Kennzahlen je Benutzer – ohne Absender, Betreffs oder Zugangsdaten fremder Postfächer.") }}</p></div></div>
 {{ errors(error) }}
 <section class="card">
   <div class="table-wrap"><table class="tbl">

@@ -3,7 +3,8 @@
 {% set active_nav = 'profile' %}
 {% block title %}{{ _("Profil") }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ _("Profil") }}</h1><p>{{ user.username }} · {{ _("Administrator") if user.is_admin else _("Benutzer") }}</p></div></div>
+<div class="page-head"><div><h1>{{ _("Profil") }}</h1><p>{{ user.username }} · {{ _("Administrator") if user.is_admin else _("Benutzer") }}</p></div>
+  {% include "_lang_switch.html" %}</div>
 {{ errors(error) }}
 <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr))">
   <section class="card card-pad" aria-labelledby="h-pw">
@@ -50,7 +51,7 @@
          hint=((_("Leer lassen, um die gespeicherte URL zu behalten.") ~ " ") if has_apprise else "") ~ _("Beispiele: ntfys://ntfy.sh/thema, gotifys://host/token, tgram://bot-token/chat-id, mailtos://user:pass@host")) }}
       <fieldset style="border:0;padding:0;margin:0 0 12px"><legend style="font-weight:700">{{ _("Benachrichtigen bei") }}</legend>
         {% for key, label in events.items() %}
-        <label class="check"><input type="checkbox" name="events" value="{{ key }}" {% if selected is none or key in selected %}checked{% endif %}> <span>{{ label }}</span></label>
+        <label class="check"><input type="checkbox" name="events" value="{{ key }}" {% if selected is none or key in selected %}checked{% endif %}> <span>{{ _(label) }}</span></label>
         {% endfor %}
       </fieldset>
       <div class="gap">

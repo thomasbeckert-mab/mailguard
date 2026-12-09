@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.db.models import LIST_BLACK, LIST_WHITE, ListShare, Rule, RuleList, User
 from app.db.scoping import NotFound
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _
 from app.services.errors import Forbidden, ValidationError
 from app.services.rules import RuleService
 
@@ -95,13 +96,13 @@ class SharedListService:
     def create(self, user: User, name: str, kind: str) -> RuleList:
         name = (name or "").strip()
         if not name:
-            raise ValidationError("Bitte einen Namen angeben, z. B. „Familienliste“.", "name")
+            raise ValidationError(_("Bitte einen Namen angeben, z. B. „Familienliste“."), "name")
         if kind not in (LIST_BLACK, LIST_WHITE):
-            raise ValidationError("Bitte Blacklist oder Whitelist wählen.", "kind")
+            raise ValidationError(_("Bitte Blacklist oder Whitelist wählen."), "kind")
         n = self.db.scalar(select(func.count(RuleList.id)).where(RuleList.owner_id == user.id,
                                                                  RuleList.shared.is_(True))) or 0
         if n >= MAX_LISTS:
-            raise ValidationError(f"Höchstens {MAX_LISTS} geteilte Listen.")
+            raise ValidationError(_("Höchstens %(MAX_LISTS)s geteilte Listen.", MAX_LISTS=MAX_LISTS))
         lst = RuleList(owner_id=user.id, kind=kind, name=name[:200], shared=True)
         self.db.add(lst)
         self.db.flush()
@@ -119,14 +120,14 @@ class SharedListService:
         other = self.db.scalar(select(User).where(func.lower(User.username) == (username or "").strip().lower(),
                                                   User.is_active.is_(True)))
         if other is None:
-            raise ValidationError("Diesen Benutzer gibt es nicht.", "username")
+            raise ValidationError(_("Diesen Benutzer gibt es nicht."), "username")
         if other.id == user.id:
-            raise ValidationError("Die Liste gehört dir schon.", "username")
+            raise ValidationError(_("Die Liste gehört dir schon."), "username")
         share = self._share(lst, other)
         if share is None:
             members = self.db.scalar(select(func.count(ListShare.id)).where(ListShare.list_id == lst.id)) or 0
             if members >= MAX_MEMBERS:
-                raise ValidationError(f"Höchstens {MAX_MEMBERS} Mitglieder je Liste.")
+                raise ValidationError(_("Höchstens %(MAX_MEMBERS)s Mitglieder je Liste.", MAX_MEMBERS=MAX_MEMBERS))
             share = ListShare(list_id=lst.id, user_id=other.id)
             self.db.add(share)
         share.can_edit = bool(can_edit)

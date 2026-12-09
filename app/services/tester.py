@@ -9,6 +9,7 @@ from app.config import Settings
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned
 from app.dnsbl.checker import CheckResult
+from app.i18n import _
 from app.imap import bodystructure
 from app.providers.base import get_profile
 from app.rules.engine import Evaluation
@@ -39,19 +40,19 @@ def context_mailbox(db: Session, user: User, choice: str | None) -> tuple[Mailbo
         p = get_profile(choice[8:])
         # vorübergehendes Objekt nur für die Erkennungsmuster – wird nicht gespeichert
         return Mailbox(provider=p.key, email="", host=p.host or "", username="", auth_type=p.default_auth,
-                       owner_id=user.id), f"Profil {p.name}"
-    return None, "ohne Anbieter-Profil"
+                       owner_id=user.id), _("Profil %(name)s", name=p.name)
+    return None, _("ohne Anbieter-Profil")
 
 
 async def run_test(db: Session, settings: Settings, user: User, raw: str, choice: str | None, live_dnsbl: bool,
                    dnsbl_service: DnsblService | None = None) -> TestOutcome:
     data = (raw or "").replace("\r\n", "\n").encode("utf-8", "replace")
     if not data.strip():
-        raise ValidationError("Bitte Mail-Header einfügen.", "headers")
+        raise ValidationError(_("Bitte Mail-Header einfügen."), "headers")
     if len(data) > MAX_HEADER_BYTES:
-        raise ValidationError("Die Header sind zu groß (max. 256 KB).", "headers")
+        raise ValidationError(_("Die Header sind zu groß (max. 256 KB)."), "headers")
     if b":" not in data.split(b"\n", 1)[0]:
-        raise ValidationError("Das sieht nicht nach Mail-Headern aus (erwartet z. B. „From: …“).", "headers")
+        raise ValidationError(_("Das sieht nicht nach Mail-Headern aus (erwartet z. B. „From: …“)."), "headers")
     mailbox, label = context_mailbox(db, user, choice)
     message = parse_headers(data if b"\n\n" in data else data + b"\n\n")
     if b"\n\n" in data.strip():  # ganze Mail eingefügt: Anhänge wie aus der BODYSTRUCTURE ermitteln

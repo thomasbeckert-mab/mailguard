@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import LIST_BLACK, Mailbox, Newsletter, Rule, User
+from app.i18n import _
 from app.imap.connection import ImapError
 from app.imap.manager import AsyncImap
 from app.lists.validation import InvalidValue, normalize_rule
@@ -28,7 +29,7 @@ CHUNK = 100
 def blacklist_newsletter(db: Session, user: User, n: Newsletter) -> tuple[Rule, bool]:
     """Absender des Newsletters auf die Blacklist. Liefert (Eintrag, neu angelegt)."""
     if not n.sender:
-        raise ValidationError("Kein Absender bekannt – bitte unter Listen selbst eintragen.")
+        raise ValidationError(_("Kein Absender bekannt – bitte unter Listen selbst eintragen."))
     rules = RuleService(db)
     name = n.name or n.sender or n.list_key
     try:

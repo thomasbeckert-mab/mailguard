@@ -11,6 +11,8 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from app.i18n import _
+
 FORMATS = ("txt", "csv", "json", "mailguard")
 MAILGUARD_FORMAT = "mailguard-lists"
 MAX_VALUE = 500
@@ -48,7 +50,7 @@ def decode_bytes(data: bytes) -> str:
     if data.startswith(b"\xef\xbb\xbf"):
         data = data[3:]
     if b"\x00" in data[:1000]:
-        raise ParseError("Binärdatei – keine Textliste")
+        raise ParseError(_("Binärdatei – keine Textliste"))
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
@@ -120,7 +122,7 @@ def parse_csv(text: str) -> ParseResult:
     idx_value = next((header.index(k) for k in _VALUE_KEYS if k in header), None)
     has_header = idx_value is not None or any(k in header for k in ("type", "typ", "kind", "liste", "comment"))
     if has_header and idx_value is None:
-        raise ParseError("CSV: keine Spalte für den Wert gefunden (erwartet z. B. 'value' oder 'domain')")
+        raise ParseError(_("CSV: keine Spalte für den Wert gefunden (erwartet z. B. 'value' oder 'domain')"))
     idx = {k: (header.index(k) if k in header else None) for k in ("type", "typ", "kind", "liste", "comment", "kommentar", "header_name", "match_mode")}
     body = rows[1:] if has_header else rows
     start = 2 if has_header else 1
@@ -183,7 +185,7 @@ def parse_json(text: str) -> ParseResult:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise ParseError(f"Ungültiges JSON: {exc.msg} (Zeile {exc.lineno})") from None
+        raise ParseError(_("Ungültiges JSON: %(msg)s (Zeile %(lineno)s)", msg=exc.msg, lineno=exc.lineno)) from None
     res = ParseResult()
     if isinstance(data, dict):
         if data.get("format") == MAILGUARD_FORMAT:
@@ -192,11 +194,11 @@ def parse_json(text: str) -> ParseResult:
             items = next((data[k] for k in ("entries", "rules", "domains", "addresses", "list", "items")
                           if isinstance(data.get(k), list)), None)
             if items is None:
-                raise ParseError("JSON: keine Liste gefunden (erwartet ein Array oder 'entries')")
+                raise ParseError(_("JSON: keine Liste gefunden (erwartet ein Array oder 'entries')"))
     elif isinstance(data, list):
         items = data
     else:
-        raise ParseError("JSON: erwartet ein Array oder Objekt")
+        raise ParseError(_("JSON: erwartet ein Array oder Objekt"))
     for pos, item in enumerate(items, 1):
         if isinstance(item, str):
             v = item.strip()
@@ -222,4 +224,4 @@ def parse(data: bytes | str, fmt: str | None = None, filename: str | None = None
         return parse_csv(text)
     if fmt in ("json", "mailguard"):
         return parse_json(text)
-    raise ParseError(f"Unbekanntes Format: {fmt}")
+    raise ParseError(_("Unbekanntes Format: %(fmt)s", fmt=fmt))

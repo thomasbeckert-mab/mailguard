@@ -17,17 +17,18 @@ from app.auth.crypto import SecretBoxError, get_secret_box
 from app.db.base import session_scope
 from app.db.models import ROLE_ADMIN, User
 from app.events import bus as ev
+from app.i18n import N_
 
 log = logging.getLogger(__name__)
 
 USER_EVENTS = {
-    ev.MAILBOX_ERROR: "Postfach-Fehler (z. B. Anmeldung fehlgeschlagen)",
-    ev.MAILBOX_REAUTH: "Neu anmelden erforderlich (Token abgelaufen)",
-    ev.SAFETY_LIMIT: "Sicherheitsgrenze beim Aufräumen erreicht",
+    ev.MAILBOX_ERROR: N_("Postfach-Fehler (z. B. Anmeldung fehlgeschlagen)"),
+    ev.MAILBOX_REAUTH: N_("Neu anmelden erforderlich (Token abgelaufen)"),
+    ev.SAFETY_LIMIT: N_("Sicherheitsgrenze beim Aufräumen erreicht"),
 }
 ADMIN_EVENTS = {
-    ev.SUBSCRIPTION_ERROR: "Fehler bei globalen Abonnements",
-    ev.DNSBL_PAUSED: "Globale DNSBL pausiert",
+    ev.SUBSCRIPTION_ERROR: N_("Fehler bei globalen Abonnements"),
+    ev.DNSBL_PAUSED: N_("Globale DNSBL pausiert"),
 }
 
 

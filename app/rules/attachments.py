@@ -6,6 +6,7 @@ hineinsehen; dafür werden nur die ersten Bytes des Anhangs gelesen).
 """
 from __future__ import annotations
 
+from app.i18n import N_
 from app.rules.base import EvalContext, Heuristic, Hit, register_heuristic
 from app.rules.message import ParsedMessage
 
@@ -16,8 +17,8 @@ EXECUTABLE_TYPES = {"application/x-msdownload", "application/x-msdos-program", "
 DISK_IMAGE = {"iso", "img", "vhd", "vhdx"}
 HTML = {"html", "htm", "shtml", "xhtml", "svg"}
 MACRO = {"docm", "dotm", "xlsm", "xltm", "xlam", "pptm", "potm", "ppam", "ppsm", "sldm"}
-SIGNAL_LABELS = {"executable": "Programm oder Skript", "disk_image": "Datenträger-Abbild", "html": "HTML-/SVG-Datei",
-                 "macro": "Office-Datei mit Makros", "encrypted_archive": "verschlüsseltes ZIP"}
+SIGNAL_LABELS = {"executable": N_("Programm oder Skript"), "disk_image": N_("Datenträger-Abbild"), "html": N_("HTML-/SVG-Datei"),
+                 "macro": N_("Office-Datei mit Makros"), "encrypted_archive": N_("verschlüsseltes ZIP")}
 
 
 def classify(att) -> str | None:
@@ -38,13 +39,13 @@ def classify(att) -> str | None:
 @register_heuristic
 class AttachmentHeuristic(Heuristic):
     key = "attachments"
-    title = "Gefährlicher Anhang"
+    title = N_("Gefährlicher Anhang")
     description = (
-        "Programme und Skripte (.exe, .js, .lnk …), Datenträger-Abbilder (.iso, .img), HTML-/SVG-Dateien, "
+        N_("Programme und Skripte (.exe, .js, .lnk …), Datenträger-Abbilder (.iso, .img), HTML-/SVG-Dateien, "
         "Office-Dateien mit Makros (.docm, .xlsm …) und verschlüsselte ZIP-Archive. Geprüft werden nur "
-        "Dateiname und Typ aus der Mailstruktur, der Inhalt wird nicht geladen."
+        "Dateiname und Typ aus der Mailstruktur, der Inhalt wird nicht geladen.")
     )
-    example = "Rechnung.pdf.exe · Lieferschein.iso · Zahlung.html · Angebot.xlsm · Passwort-ZIP"
+    example = N_("Rechnung.pdf.exe · Lieferschein.iso · Zahlung.html · Angebot.xlsm · Passwort-ZIP")
     default_weights = {"executable": 5.0, "disk_image": 5.0, "macro": 4.0, "encrypted_archive": 4.0, "html": 3.0}
     weight_labels = SIGNAL_LABELS
 

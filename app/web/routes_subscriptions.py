@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.models import User
 from app.dnsbl.templates import TEMPLATES as DNSBL_TEMPLATES
+from app.i18n import _
 from app.lists.templates import TEMPLATES as LIST_TEMPLATES
 from app.services.dnsbl import TYPE_LABELS, DnsblService
 from app.services.errors import ValidationError
@@ -60,7 +61,7 @@ async def add(request: Request, user: User = Depends(current_user), db: Session 
     db.commit()
     out = await svc.refresh(sub)
     db.commit()
-    return redirect("/subscriptions", f"Abo „{sub.name}“ angelegt: {out.message}", "ok" if out.status == "ok" else "warn")
+    return redirect("/subscriptions", _("Abo „%(name)s“ angelegt: %(message)s", name=sub.name, message=out.message), "ok" if out.status == "ok" else "warn")
 
 
 @router.post("/carddav", dependencies=write_guard)
@@ -79,7 +80,7 @@ async def add_carddav(request: Request, user: User = Depends(current_user), db: 
     db.commit()
     out = await svc.refresh(sub)
     db.commit()
-    return redirect("/subscriptions", f"Kontakte „{sub.name}“ abonniert: {out.message}",
+    return redirect("/subscriptions", _("Kontakte „%(name)s“ abonniert: %(message)s", name=sub.name, message=out.message),
                     "ok" if out.status == "ok" else "warn")
 
 
@@ -106,7 +107,7 @@ async def delete(sub_id: int, request: Request, user: User = Depends(current_use
     svc = SubscriptionService(db, settings)
     name = svc.get(user, sub_id).name
     svc.delete(user, sub_id)
-    return redirect("/subscriptions", f"Abo „{name}“ entfernt.")
+    return redirect("/subscriptions", _("Abo „%(name)s“ entfernt.", name=name))
 
 
 # ------------------------------------------------------------------ DNSBL
@@ -130,8 +131,7 @@ async def dnsbl_add(request: Request, user: User = Depends(current_user), db: Se
     except ValidationError as exc:
         return render(request, "subscriptions.html", status_code=400, active_nav="subscriptions",
                       **_ctx(db, settings, user), error=exc.message, form=data)
-    return redirect("/subscriptions", f"DNSBL „{d.name}“ angelegt (noch nicht aktiv). Vor dem Einschalten "
-                                      "„Testeintrag prüfen“ und die Nutzungsbedingungen beachten.")
+    return redirect("/subscriptions", _("DNSBL „%(name)s“ angelegt (noch nicht aktiv). Vor dem Einschalten „Testeintrag prüfen“ und die Nutzungsbedingungen beachten.", name=d.name))
 
 
 @router.post("/dnsbl/{dnsbl_id}/toggle", dependencies=write_guard)
@@ -180,7 +180,7 @@ async def dnsbl_codes_save(dnsbl_id: int, request: Request, user: User = Depends
         if not line.strip():
             continue
         line, _, weight = line.partition("|")  # optional: „Code = Bedeutung | Punkte“
-        match, _, meaning = line.partition("=")
+        match, _x, meaning = line.partition("=")
         codes.append({"match": match.strip(), "meaning": meaning.strip(), "weight": weight.strip() or None})
     fields = {"return_codes": codes, "error_codes": [c for c in (data.get("error_codes") or "").split() if c],
               "query_txt": data["query_txt"], "uri_check": data["uri_check"]}
@@ -195,7 +195,7 @@ async def dnsbl_codes_save(dnsbl_id: int, request: Request, user: User = Depends
         d = svc.get(user, dnsbl_id)
         return render(request, "dnsbl_codes.html", status_code=400, active_nav="subscriptions", d=d, editable=True,
                       error=exc.message)
-    return redirect("/subscriptions", "Rückgabecodes gespeichert.")
+    return redirect("/subscriptions", _("Rückgabecodes gespeichert."))
 
 
 @router.post("/dnsbl/{dnsbl_id}/delete", dependencies=write_guard)
@@ -204,4 +204,4 @@ async def dnsbl_delete(dnsbl_id: int, request: Request, user: User = Depends(cur
     svc = DnsblService(db, settings)
     name = svc.get(user, dnsbl_id).name
     svc.delete(user, dnsbl_id)
-    return redirect("/subscriptions", f"DNSBL „{name}“ entfernt.")
+    return redirect("/subscriptions", _("DNSBL „%(name)s“ entfernt.", name=name))

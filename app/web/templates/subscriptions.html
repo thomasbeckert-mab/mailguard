@@ -47,7 +47,7 @@
       <p style="font-weight:600;margin:0 0 6px">{{ _("Aus Vorlage") }}</p>
       <div class="gap">
         <label for="s-tpl" class="sr-only">{{ _("Vorlage") }}</label>
-        <select id="s-tpl" name="template" style="flex:1">{% for k, t in list_templates.items() %}<option value="{{ k }}">{{ t.name }} – {{ t.description }}</option>{% endfor %}</select>
+        <select id="s-tpl" name="template" style="flex:1">{% for k, t in list_templates.items() %}<option value="{{ k }}">{{ _(t.name) }} – {{ _(t.description) }}</option>{% endfor %}</select>
         {% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), True) }}{% endif %}
         <button class="btn btn-primary" type="submit">{{ _("Vorlage abonnieren") }}</button>
       </div>
@@ -96,7 +96,7 @@
   {% set on = d.enabled and (d.id|string) not in dnsbl_off %}
   <article class="card mb-card">
     <div class="mb-head">
-      <div><span style="font-weight:700">{{ d.name }}</span> {{ pill(_("Whitelist") if d.type == 'dnswl' else (type_labels[d.type] ~ (" + URIBL" if d.uri_check else "")), 'ok' if d.type == 'dnswl' else 'purple') }}{% if d.type != 'dnswl' %} {{ pill(_("%(n)s Punkte", n=((d.weight if d.weight is not none else 5)|pts)), 'muted') }}{% endif %}
+      <div><span style="font-weight:700">{{ d.name }}</span> {{ pill(_("Whitelist") if d.type == 'dnswl' else (_(type_labels[d.type]) ~ (" + URIBL" if d.uri_check else "")), 'ok' if d.type == 'dnswl' else 'purple') }}{% if d.type != 'dnswl' %} {{ pill(_("%(n)s Punkte", n=((d.weight if d.weight is not none else 5)|pts)), 'muted') }}{% endif %}
         <div class="mono muted" style="font-size:13px">{{ d.zone|replace('{key}', '‹schlüssel›') }}</div></div>
       {% if mine or d.enabled %}{{ toggle("/subscriptions/dnsbl/" ~ d.id ~ "/toggle", on, d.name ~ " " ~ _("aktiv")) }}{% endif %}
     </div>
@@ -126,7 +126,7 @@
     <p style="font-weight:600;margin:0 0 6px">{{ _("Aus Vorlage (Erreichbarkeit und Rückgabecodes geprüft)") }}</p>
     <div class="gap">
       <label for="d-tpl" class="sr-only">{{ _("Vorlage") }}</label>
-      <select id="d-tpl" name="template" style="flex:1">{% for k, t in dnsbl_templates.items() %}<option value="{{ k }}">{{ t.name }} ({{ type_labels[t.type] }}) – {{ t.description }}</option>{% endfor %}</select>
+      <select id="d-tpl" name="template" style="flex:1">{% for k, t in dnsbl_templates.items() %}<option value="{{ k }}">{{ t.name }} ({{ _(type_labels[t.type]) }}) – {{ _(t.description) }}</option>{% endfor %}</select>
       {% if user.is_admin %}{{ checkbox("global", _("global für alle Benutzer"), True) }}{% endif %}
       <button class="btn btn-primary" type="submit">{{ _("Anlegen") }}</button>
     </div>
@@ -135,7 +135,7 @@
     <p style="font-weight:600;margin:0 0 6px">{{ _("Eigene Liste") }}</p>
     <div class="form-row">
       {{ field("name", _("Name"), form.get('name', ''), required=True) }}
-      <div class="field"><label for="d-type">{{ _("Typ") }}</label><select id="d-type" name="type">{% for k, label in type_labels.items() %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="d-type">{{ _("Typ") }}</label><select id="d-type" name="type">{% for k, label in type_labels.items() %}<option value="{{ k }}">{{ _(label) }}</option>{% endfor %}</select></div>
       {{ field("zone", _("Zone"), form.get('zone', ''), required=True, mono=True, placeholder="bl.beispiel.org", hint=_("Mit Schlüssel: {key}.zone.example")) }}
       {{ field("key", _("Zugangsschlüssel (optional)"), '', type="password") }}
     </div>

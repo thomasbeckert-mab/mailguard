@@ -11,7 +11,7 @@
   {{ errors(error) }}
   {% if device %}
     <p>{{ _("1. Öffne") }} <a href="{{ device.verification_uri }}" target="_blank" rel="noopener">{{ device.verification_uri }}</a></p>
-    <p>{{ _("2. Gib diesen Code ein und melde dich mit") }} <strong>{{ mb.email }}</strong> {{ _("an:") }}</p>
+    <p>{{ _("2. Gib diesen Code ein und melde dich an mit:") }} <strong>{{ mb.email }}</strong></p>
     <div class="devicecode" aria-label="{{ _('Gerätecode') }}">{{ device.user_code }}</div>
     <p class="hint">{{ _("Der Code ist noch etwa %(m)s Minuten gültig.", m=(device.seconds_left // 60)) }}</p>
     <form method="post" action="/mailboxes/{{ mb.id }}/login/poll" id="poll"

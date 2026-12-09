@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
 from app.db.models import ApiToken, User
+from app.i18n import _
 from app.services.errors import ValidationError
 
 PREFIX = "mg_"
@@ -46,16 +47,16 @@ class ApiTokenService:
     def create(self, user: User, name: str, scope: str = "read", days: int | None = None) -> NewToken:
         name = (name or "").strip()
         if not name:
-            raise ValidationError("Bitte einen Namen angeben, z. B. „Home Assistant“.", "name")
+            raise ValidationError(_("Bitte einen Namen angeben, z. B. „Home Assistant“."), "name")
         if len(name) > 100:
-            raise ValidationError("Der Name ist zu lang (höchstens 100 Zeichen).", "name")
+            raise ValidationError(_("Der Name ist zu lang (höchstens 100 Zeichen)."), "name")
         if scope not in SCOPES:
-            raise ValidationError("Unbekannte Berechtigung.", "scope")
+            raise ValidationError(_("Unbekannte Berechtigung."), "scope")
         if days is not None and not 1 <= days <= MAX_DAYS:
-            raise ValidationError(f"Gültigkeit zwischen 1 und {MAX_DAYS} Tagen – oder unbefristet.", "days")
+            raise ValidationError(_("Gültigkeit zwischen 1 und %(MAX_DAYS)s Tagen – oder unbefristet.", MAX_DAYS=MAX_DAYS), "days")
         count = self.db.scalar(select(func.count(ApiToken.id)).where(ApiToken.user_id == user.id)) or 0
         if count >= MAX_PER_USER:
-            raise ValidationError(f"Höchstens {MAX_PER_USER} Tokens je Benutzer – bitte erst einen widerrufen.")
+            raise ValidationError(_("Höchstens %(MAX_PER_USER)s Tokens je Benutzer – bitte erst einen widerrufen.", MAX_PER_USER=MAX_PER_USER))
         plaintext = PREFIX + secrets.token_urlsafe(32)
         tok = ApiToken(user_id=user.id, name=name, token_hash=_hash(plaintext), prefix=plaintext[:10], scope=scope,
                        expires_at=utcnow() + timedelta(days=days) if days else None)

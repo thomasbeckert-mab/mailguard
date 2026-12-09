@@ -1,0 +1,3357 @@
+msgid "Nicht gefunden"
+msgstr ""
+
+msgid "Diese Seite oder diesen Eintrag gibt es nicht."
+msgstr ""
+
+msgid "Keine Berechtigung"
+msgstr ""
+
+msgid "Dafür fehlen dir die Rechte."
+msgstr ""
+
+msgid "Nicht erlaubt"
+msgstr ""
+
+msgid "OIDC ist nicht konfiguriert"
+msgstr ""
+
+msgid "Für OIDC muss BASE_URL gesetzt sein"
+msgstr ""
+
+msgid "Ungültiger OIDC-Status"
+msgstr ""
+
+msgid "Token-Abruf fehlgeschlagen"
+msgstr ""
+
+msgid "userinfo-Abruf fehlgeschlagen"
+msgstr ""
+
+msgid "Kein 'sub' in der Antwort"
+msgstr ""
+
+#, python-format
+msgid "Das Passwort muss mindestens %(MIN_PASSWORD_LENGTH)s Zeichen lang sein."
+msgstr ""
+
+#, python-format
+msgid "Ungültige Bitmaske: %(spec)s"
+msgstr ""
+
+#, python-format
+msgid "Bitmaske außerhalb 1–255: %(spec)s"
+msgstr ""
+
+#, python-format
+msgid "Ungültiger Bereich: %(spec)s"
+msgstr ""
+
+#, python-format
+msgid "Bereich außerhalb 0–255: %(spec)s"
+msgstr ""
+
+#, python-format
+msgid "Ungültiger Rückgabecode: %(spec)s"
+msgstr ""
+
+msgid ""
+"Kostenlos mit Fair-Use-Regel. 127.255.255.x gilt als Fehler, nie als "
+"Treffer."
+msgstr ""
+
+msgid "Prüft Absenderdomain und Link-Domains (max. 20 je Mail)."
+msgstr ""
+
+msgid ""
+"Sehr neu registrierte Domains (bis 24 h). Nur mit kostenlosem DQS-"
+"Schlüssel (SPAMHAUS_DQS_KEY)."
+msgstr ""
+
+msgid "Kurzlebige Liste aus Spam-Meldungen."
+msgstr ""
+
+msgid ""
+"Reputationsliste; 127.0.0.13/.14 (geringes Risiko) gelten nicht als "
+"Treffer."
+msgstr ""
+
+msgid "Kostenlose Registrierung des Resolvers nötig."
+msgstr ""
+
+msgid "Domains aus Links im Mailtext. Kostenlos für kleine Installationen."
+msgstr ""
+
+msgid "Domains aus Links im Mailtext; „grey“ (Bit 4) gilt nicht als Treffer."
+msgstr ""
+
+msgid ""
+"Treffer wirkt als Whitelist, zwischen globaler Whitelist und persönlicher"
+" Blacklist. Vertrauensstufe 0 gilt nicht als Treffer."
+msgstr ""
+
+#, python-format
+msgid "Der Server drosselt die Verbindung: %(v)s"
+msgstr ""
+
+msgid "Anmeldung abgelehnt."
+msgstr ""
+
+msgid "Zertifikat des Servers ist ungültig."
+msgstr ""
+
+msgid "Zeitüberschreitung bei der Verbindung."
+msgstr ""
+
+#, python-format
+msgid "Verbindung vom Server getrennt: %(v)s"
+msgstr ""
+
+#, python-format
+msgid "Verbindung vom Server getrennt: %(error)s"
+msgstr ""
+
+msgid "Servername nicht gefunden."
+msgstr ""
+
+#, python-format
+msgid "Verbindung fehlgeschlagen: %(error)s"
+msgstr ""
+
+msgid "OAuth2-Anmeldung abgelehnt."
+msgstr ""
+
+msgid "Noch keine Anmeldung erfolgt."
+msgstr ""
+
+msgid "Bitte Passwort bzw. App-Passwort prüfen."
+msgstr ""
+
+msgid "Postfach ist deaktiviert."
+msgstr ""
+
+msgid "Neu anmelden erforderlich."
+msgstr ""
+
+#, python-format
+msgid "Pause nach Fehlern bis %(backoff_until)s UTC."
+msgstr ""
+
+msgid "Kein Passwort hinterlegt."
+msgstr ""
+
+#, python-format
+msgid "Antwort des Servers nicht lesbar (%(exc)s)."
+msgstr ""
+
+msgid "Weiterleitung ohne Ziel."
+msgstr ""
+
+msgid "Anmeldung abgelehnt – Benutzername oder (App-)Passwort prüfen."
+msgstr ""
+
+#, python-format
+msgid "Server antwortete mit HTTP %(status_code)s."
+msgstr ""
+
+msgid "Antwort größer als 20 MB."
+msgstr ""
+
+msgid "Zu viele Weiterleitungen."
+msgstr ""
+
+msgid "Kein Adressbuch gefunden – bitte die Adresse des Adressbuchs angeben."
+msgstr ""
+
+#, python-format
+msgid "Verbindung fehlgeschlagen (%(error)s)."
+msgstr ""
+
+msgid "Nur HTTPS-Adressen sind erlaubt."
+msgstr ""
+
+msgid "Ungültige Adresse."
+msgstr ""
+
+msgid "Zugangsdaten in der Adresse sind nicht erlaubt."
+msgstr ""
+
+#, python-format
+msgid "Server antwortet mit HTTP %(status_code)s."
+msgstr ""
+
+#, python-format
+msgid "Liste ist größer als %(v)s MB."
+msgstr ""
+
+msgid "Zeitüberschreitung beim Abruf."
+msgstr ""
+
+#, python-format
+msgid "Abruf fehlgeschlagen: %(error)s"
+msgstr ""
+
+msgid "Binärdatei – keine Textliste"
+msgstr ""
+
+msgid ""
+"CSV: keine Spalte für den Wert gefunden (erwartet z. B. 'value' oder "
+"'domain')"
+msgstr ""
+
+#, python-format
+msgid "Ungültiges JSON: %(msg)s (Zeile %(lineno)s)"
+msgstr ""
+
+msgid "JSON: keine Liste gefunden (erwartet ein Array oder 'entries')"
+msgstr ""
+
+msgid "JSON: erwartet ein Array oder Objekt"
+msgstr ""
+
+#, python-format
+msgid "Unbekanntes Format: %(fmt)s"
+msgstr ""
+
+msgid "Wegwerf-E-Mail-Domains"
+msgstr ""
+
+msgid ""
+"Gepflegte Liste von Wegwerf-Adressdiensten (ca. 10.000 Domains), "
+"konservativ."
+msgstr ""
+
+msgid "Wegwerf-E-Mail-Domains (umfangreich)"
+msgstr ""
+
+msgid ""
+"Sehr umfangreiche, automatisch gesammelte Liste (über 100.000 Domains). "
+"Mehr Treffer, aber auch mehr Fehltreffer möglich."
+msgstr ""
+
+msgid "Exakte Adresse"
+msgstr ""
+
+msgid "Betreff"
+msgstr ""
+
+msgid "Bitte einen Wert angeben."
+msgstr ""
+
+msgid "Der Wert ist zu lang (max. 500 Zeichen)."
+msgstr ""
+
+msgid "Unbekannter oder nicht erkennbarer Regeltyp."
+msgstr ""
+
+msgid "Keine gültige E-Mail-Adresse."
+msgstr ""
+
+msgid "Keine gültige Domain."
+msgstr ""
+
+msgid "Dieses Muster würde (fast) alles treffen."
+msgstr ""
+
+msgid "Unbekannter Vergleich für Betreff."
+msgstr ""
+
+msgid "Header bitte als „Name: Wert“ angeben, z. B. „X-Mailer: MassMail“."
+msgstr ""
+
+msgid "Ungültiger Header-Name."
+msgstr ""
+
+msgid "Bitte einen Wert für den Header angeben."
+msgstr ""
+
+msgid "Unbekannter Vergleich für Header."
+msgstr ""
+
+msgid "Antwort ohne access_token"
+msgstr ""
+
+msgid ""
+"MS_CLIENT_ID ist nicht gesetzt – Outlook.com braucht eine App-"
+"Registrierung."
+msgstr ""
+
+#, python-format
+msgid "Microsoft nicht erreichbar: %(error)s"
+msgstr ""
+
+#, python-format
+msgid "Gerätecode abgelehnt: %(code)s %(desc)s"
+msgstr ""
+
+msgid "Der Code ist abgelaufen. Bitte neu starten."
+msgstr ""
+
+msgid "Die Anmeldung wurde abgelehnt."
+msgstr ""
+
+msgid "Kein Refresh-Token vorhanden."
+msgstr ""
+
+#, python-format
+msgid "Refresh-Token ungültig (%(code)s)."
+msgstr ""
+
+#, python-format
+msgid "Token-Erneuerung fehlgeschlagen: %(code)s"
+msgstr ""
+
+msgid "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET sind nicht gesetzt."
+msgstr ""
+
+msgid "Für Google-OAuth muss BASE_URL gesetzt sein."
+msgstr ""
+
+#, python-format
+msgid "Google nicht erreichbar: %(error)s"
+msgstr ""
+
+#, python-format
+msgid "Google-Anmeldung fehlgeschlagen: %(code_)s %(desc)s"
+msgstr ""
+
+msgid ""
+"Google hat keinen Refresh-Token geliefert. Zugriff unter "
+"myaccount.google.com entfernen und erneut anmelden."
+msgstr ""
+
+#, python-format
+msgid ""
+"Refresh-Token ungültig (%(code)s). Im Testmodus der Google-App laufen "
+"Tokens nach 7 Tagen ab."
+msgstr ""
+
+#, python-format
+msgid "Kein OAuth2 für Anbieter %(provider)s"
+msgstr ""
+
+msgid "Programm oder Skript"
+msgstr ""
+
+msgid "Datenträger-Abbild"
+msgstr ""
+
+msgid "HTML-/SVG-Datei"
+msgstr ""
+
+msgid "Office-Datei mit Makros"
+msgstr ""
+
+msgid "verschlüsseltes ZIP"
+msgstr ""
+
+msgid "Gefährlicher Anhang"
+msgstr ""
+
+msgid ""
+"Programme und Skripte (.exe, .js, .lnk …), Datenträger-Abbilder (.iso, "
+".img), HTML-/SVG-Dateien, Office-Dateien mit Makros (.docm, .xlsm …) und "
+"verschlüsselte ZIP-Archive. Geprüft werden nur Dateiname und Typ aus der "
+"Mailstruktur, der Inhalt wird nicht geladen."
+msgstr ""
+
+msgid ""
+"Rechnung.pdf.exe · Lieferschein.iso · Zahlung.html · Angebot.xlsm · "
+"Passwort-ZIP"
+msgstr ""
+
+msgid "DMARC / SPF"
+msgstr ""
+
+msgid ""
+"Wertet den Header Authentication-Results deines Anbieters aus. Greift bei"
+" DMARC = fail oder SPF = fail. Vom Absender eingeschleuste Header werden "
+"ignoriert."
+msgstr ""
+
+msgid "dmarc=fail (p=REJECT) header.from=paypa1-secure.top"
+msgstr ""
+
+msgid "DMARC = fail"
+msgstr ""
+
+msgid "SPF = fail"
+msgstr ""
+
+msgid "SPF = softfail"
+msgstr ""
+
+msgid "DKIM fehlt oder ungültig"
+msgstr ""
+
+msgid ""
+"Greift, wenn die Mail keine gültige DKIM-Signatur hat. Viele kleine "
+"Absender signieren nicht – daher standardmäßig aus."
+msgstr ""
+
+msgid "dkim=none"
+msgstr ""
+
+msgid "Signatur fehlt"
+msgstr ""
+
+msgid "Signatur ungültig"
+msgstr ""
+
+msgid "Gefälschter Anzeigename"
+msgstr ""
+
+msgid ""
+"Der Anzeigename enthält eine geschützte Marke (z. B. PayPal, Sparkasse, "
+"DHL), die Absenderdomain gehört aber nicht zu dieser Marke. Auch mit "
+"Tricks wie „PayPaI“ oder „Amaz0n“."
+msgstr ""
+
+msgid "\"PayPal\" <service@paypa1-secure.top>"
+msgstr ""
+
+msgid "Ähnliche Domain"
+msgstr ""
+
+msgid ""
+"Die Absenderdomain ähnelt einer geschützten Domain (Tippfehler, 0/o, 1/l,"
+" Sonderzeichen, Punycode), ist aber nicht identisch."
+msgstr ""
+
+msgid "paypa1.de statt paypal.de"
+msgstr ""
+
+msgid "Antwortadresse weicht ab"
+msgstr ""
+
+msgid ""
+"Reply-To zeigt auf eine andere Domain als der Absender. Wenige Punkte, "
+"weil Newsletter das oft tun – mehr, wenn Antworten an einen Freemail-"
+"Anbieter (z. B. Gmail, GMX) gehen sollen."
+msgstr ""
+
+msgid "From: rechnung@firma.example · Reply-To: firma.buchhaltung@gmail.com"
+msgstr ""
+
+msgid "andere Domain"
+msgstr ""
+
+msgid "an Freemail-Anbieter"
+msgstr ""
+
+msgid ""
+"Schickt die Mail an einen eigenen rspamd-Container (RSPAMD_URL) und "
+"übernimmt dessen Urteil als Punkte. Ohne RSPAMD_URL wirkungslos."
+msgstr ""
+
+msgid "rspamd: „add header“ (8,2 von 15)"
+msgstr ""
+
+msgid "reject"
+msgstr ""
+
+msgid "rewrite subject"
+msgstr ""
+
+msgid "add header"
+msgstr ""
+
+msgid "soft reject"
+msgstr ""
+
+msgid "greylist"
+msgstr ""
+
+#, python-format
+msgid "%(d)s: %(exc)s"
+msgstr ""
+
+#, python-format
+msgid "Keine gültige Domain: %(d)s"
+msgstr ""
+
+msgid "Bitte mindestens eine Domain angeben."
+msgstr ""
+
+msgid "Bitte einen Markennamen angeben."
+msgstr ""
+
+msgid "Diese Marke gibt es schon."
+msgstr ""
+
+msgid "Punkte bitte als Zahl angeben, z. B. 5 oder 2,5."
+msgstr ""
+
+msgid "Punkte müssen zwischen 0 und 100 liegen."
+msgstr ""
+
+msgctxt "Navigation"
+msgid "Benutzer"
+msgstr ""
+
+msgid "Postfächer"
+msgstr ""
+
+msgid "Regeln"
+msgstr ""
+
+msgid "Abos"
+msgstr ""
+
+msgid "Abo-Einträge"
+msgstr ""
+
+msgid "Bitte einen Namen angeben, z. B. „Home Assistant“."
+msgstr ""
+
+msgid "Der Name ist zu lang (höchstens 100 Zeichen)."
+msgstr ""
+
+msgid "Unbekannte Berechtigung."
+msgstr ""
+
+#, python-format
+msgid "Gültigkeit zwischen 1 und %(MAX_DAYS)s Tagen – oder unbefristet."
+msgstr ""
+
+#, python-format
+msgid ""
+"Höchstens %(MAX_PER_USER)s Tokens je Benutzer – bitte erst einen "
+"widerrufen."
+msgstr ""
+
+msgid "Benutzer"
+msgstr ""
+
+msgid "Globale Regel"
+msgstr ""
+
+msgid "Marke"
+msgstr ""
+
+msgid "Heuristik"
+msgstr ""
+
+msgid "Globales Abo"
+msgstr ""
+
+msgid "Globale DNSBL"
+msgstr ""
+
+msgid "Einstellung"
+msgstr ""
+
+msgid "Whitelist"
+msgstr ""
+
+msgid "Punkte bitte als Zahl angeben, z. B. 2 oder 2,5."
+msgstr ""
+
+msgid "Mindestens ein Rückgabecode muss als Treffer gelten."
+msgstr ""
+
+msgid "Bitte einen Namen angeben."
+msgstr ""
+
+msgid "Unbekannter Listentyp."
+msgstr ""
+
+msgid "Bitte eine gültige Zone angeben, z. B. zen.spamhaus.org."
+msgstr ""
+
+msgid "Für diese Liste fehlt der Zugangsschlüssel (z. B. SPAMHAUS_DQS_KEY)."
+msgstr ""
+
+msgid "Zugangsschlüssel fehlt."
+msgstr ""
+
+msgid "Für diese Liste ist kein Testeintrag bekannt."
+msgstr ""
+
+msgid "Zeitüberschreitung – Resolver oder Liste nicht erreichbar."
+msgstr ""
+
+#, python-format
+msgid "DNS-Fehler: %(error)s"
+msgstr ""
+
+msgid ""
+"Keine Antwort auf den Testeintrag. Diese Liste beantwortet Anfragen über "
+"öffentliche Resolver (z. B. 8.8.8.8) nicht – eigenen Resolver "
+"(DNSBL_RESOLVER) verwenden."
+msgstr ""
+
+msgid "Testeintrag nicht gelistet – Zone falsch oder Liste abgeschaltet?"
+msgstr ""
+
+#, python-format
+msgid "Liste meldet %(error)s."
+msgstr ""
+
+msgid ""
+"Der Resolver wird vermutlich als öffentlich blockiert – eigenen Resolver "
+"(DNSBL_RESOLVER) verwenden."
+msgstr ""
+
+#, python-format
+msgid "Liste antwortet korrekt: %(codes)s (%(meaning)s)."
+msgstr ""
+
+msgid "Treffer"
+msgstr ""
+
+#, python-format
+msgid "Liste antwortet: %(codes)s (gilt laut Rückgabecodes nicht als Treffer)."
+msgstr ""
+
+msgid ""
+"Kein eigener Resolver gesetzt (DNSBL_RESOLVER). Spamhaus, URIBL und "
+"DNSWL.org beantworten Anfragen über öffentliche Resolver nicht oder nur "
+"mit Fehlercodes."
+msgstr ""
+
+msgid "Benutzername oder Passwort falsch."
+msgstr ""
+
+#, python-format
+msgid "%(n)s Einträge übernommen"
+msgstr ""
+
+#, python-format
+msgid "%(n)s schon vorhanden"
+msgstr ""
+
+#, python-format
+msgid "%(n)s ungültig übersprungen"
+msgstr ""
+
+msgid "Bitte Whitelist oder Blacklist wählen."
+msgstr ""
+
+msgid "Die Datei ist zu groß (max. 50 MB)."
+msgstr ""
+
+msgid "Unbekanntes Exportformat."
+msgstr ""
+
+msgid "Unbekannte Liste."
+msgstr ""
+
+msgid "Für TXT bitte Whitelist oder Blacklist wählen."
+msgstr ""
+
+msgid "Löschfrist muss eine Zahl sein."
+msgstr ""
+
+msgid "Löschfrist muss mindestens 1 Tag sein."
+msgstr ""
+
+#, python-format
+msgid ""
+"Die Löschfrist darf den Systemwert von %(spam_retention_days)s Tagen "
+"nicht überschreiten."
+msgstr ""
+
+msgid "Schwellwert bitte als Zahl angeben, z. B. 5."
+msgstr ""
+
+msgid "Schwellwert muss zwischen 0,5 und 100 Punkten liegen."
+msgstr ""
+
+msgid "Bitte einen Anbieter wählen."
+msgstr ""
+
+msgid "Bitte eine gültige E-Mail-Adresse angeben."
+msgstr ""
+
+#, python-format
+msgid "Anmeldeart für %(name)s nicht möglich."
+msgstr ""
+
+msgid ""
+"Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in "
+"Microsoft Entra ID)."
+msgstr ""
+
+msgid ""
+"Für Gmail-OAuth2 müssen GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET und "
+"BASE_URL gesetzt sein. Alternativ ein App-Passwort verwenden."
+msgstr ""
+
+msgid "Bitte einen gültigen Server angeben."
+msgstr ""
+
+msgid "Unbekannte Verschlüsselung."
+msgstr ""
+
+msgid "Ungültiger Port."
+msgstr ""
+
+#, python-format
+msgid "Bitte das %(label)s angeben."
+msgstr ""
+
+msgid "Der Newsletter-Ordner darf kein zu prüfender Ordner sein."
+msgstr ""
+
+msgid "Bitte einen eigenen Ordner für Newsletter wählen, z. B. „Newsletter“."
+msgstr ""
+
+msgid "Ordnername zu lang."
+msgstr ""
+
+msgid "Name der Steuerordner ist zu lang."
+msgstr ""
+
+msgid "Steuerordner: Adresse oder Domain wählen."
+msgstr ""
+
+msgid "Dieses Postfach hast du schon angelegt."
+msgstr ""
+
+#, python-format
+msgid "Neu anmelden erforderlich: %(exc)s"
+msgstr ""
+
+#, python-format
+msgid "Der Ordner „%(current)s“ existiert nicht."
+msgstr ""
+
+msgid "Kein Spam-Ordner erkannt – bitte manuell wählen."
+msgstr ""
+
+#, python-format
+msgid "Der zu prüfende Ordner „%(folder)s“ existiert nicht."
+msgstr ""
+
+msgid ""
+"Der Server unterstützt weder MOVE noch UIDPLUS – Mails können nicht "
+"sicher verschoben werden."
+msgstr ""
+
+msgid "Der Server unterstützt kein IDLE – es wird nur im Intervall geprüft."
+msgstr ""
+
+msgid "Verbindung erfolgreich."
+msgstr ""
+
+#, python-format
+msgid " Spam-Ordner: %(spam)s."
+msgstr ""
+
+msgid "OAuth2-Postfächer bitte erst speichern und dann anmelden."
+msgstr ""
+
+msgid "Gerätecode-Anmeldung gibt es nur für Outlook.com."
+msgstr ""
+
+msgid "Kein aktiver Code. Bitte die Anmeldung neu starten."
+msgstr ""
+
+msgid "Google-Anmeldung gibt es nur für Gmail mit OAuth2."
+msgstr ""
+
+msgid "Die Google-Anmeldung ist abgelaufen oder ungültig. Bitte neu starten."
+msgstr ""
+
+msgid "Kein Absender bekannt – bitte unter Listen selbst eintragen."
+msgstr ""
+
+msgid "Schon abgemeldet."
+msgstr ""
+
+msgid "Dieser Newsletter bietet kein Abmelden per Klick (RFC 8058) an."
+msgstr ""
+
+msgid ""
+"Absender nicht geprüft (SPF/DKIM/DMARC) – Abmelden per Klick nur bei "
+"geprüften Absendern."
+msgstr ""
+
+msgid "Nur https-Adressen sind erlaubt."
+msgstr ""
+
+#, python-format
+msgid "%(hostname)s ist nicht auflösbar."
+msgstr ""
+
+msgid "Abgemeldet."
+msgstr ""
+
+#, python-format
+msgid "Der Anbieter antwortete mit HTTP %(status_code)s."
+msgstr ""
+
+#, python-format
+msgid "Anfrage fehlgeschlagen: %(error)s"
+msgstr ""
+
+msgid "Weitere Mails des Absenders landen im Spam."
+msgstr ""
+
+msgid "Der Absender stand schon auf der Blacklist."
+msgstr ""
+
+msgid "Postfach-Fehler (z. B. Anmeldung fehlgeschlagen)"
+msgstr ""
+
+msgid "Neu anmelden erforderlich (Token abgelaufen)"
+msgstr ""
+
+msgid "Sicherheitsgrenze beim Aufräumen erreicht"
+msgstr ""
+
+msgid "Fehler bei globalen Abonnements"
+msgstr ""
+
+msgid "Globale DNSBL pausiert"
+msgstr ""
+
+msgid "Ungültige Gültigkeitsdauer."
+msgstr ""
+
+msgid "Gültigkeit zwischen 1 und 3650 Tagen – oder unbefristet."
+msgstr ""
+
+msgid "Unbekannte Liste (erwartet Whitelist oder Blacklist)."
+msgstr ""
+
+msgid "Globale Regeln gelten immer für alle Postfächer."
+msgstr ""
+
+msgid "Unbekanntes Postfach."
+msgstr ""
+
+msgid "Diesen Eintrag gibt es in der Liste schon."
+msgstr ""
+
+msgid "Unbekannte Auswahl."
+msgstr ""
+
+msgid "Unbekanntes Ziel."
+msgstr ""
+
+msgid "Eigene Einträge bitte direkt deaktivieren."
+msgstr ""
+
+msgid "Listeneinträge"
+msgstr ""
+
+msgid "geteilte Listen"
+msgstr ""
+
+msgid "Abschaltungen"
+msgstr ""
+
+msgid "Postfächer angepasst"
+msgstr ""
+
+msgid "DNSBLs"
+msgstr ""
+
+msgid "Newsletter-Vorlieben"
+msgstr ""
+
+msgid "Profil"
+msgstr ""
+
+#, python-format
+msgid "Übernommen: %(parts)s."
+msgstr ""
+
+msgid "Nichts Neues übernommen."
+msgstr ""
+
+#, python-format
+msgid "%(n)s schon vorhanden oder ungültig übersprungen."
+msgstr ""
+
+msgid "Datei zu groß (max. 10 MB)."
+msgstr ""
+
+msgid "Keine gültige JSON-Datei."
+msgstr ""
+
+msgid ""
+"Das ist kein mailguard-Einstellungsexport (Listen-Exporte bitte unter "
+"Listen importieren)."
+msgstr ""
+
+#, python-format
+msgid "DNSBL „%(v)s“ braucht einen Schlüssel – bitte eintragen und einschalten."
+msgstr ""
+
+msgid "Bitte einen Namen angeben, z. B. „Familienliste“."
+msgstr ""
+
+msgid "Bitte Blacklist oder Whitelist wählen."
+msgstr ""
+
+#, python-format
+msgid "Höchstens %(MAX_LISTS)s geteilte Listen."
+msgstr ""
+
+msgid "Diesen Benutzer gibt es nicht."
+msgstr ""
+
+msgid "Die Liste gehört dir schon."
+msgstr ""
+
+#, python-format
+msgid "Höchstens %(MAX_MEMBERS)s Mitglieder je Liste."
+msgstr ""
+
+#, python-format
+msgid "%(n)s per DNSBL"
+msgstr ""
+
+#, python-format
+msgid "%(n)s per Heuristik"
+msgstr ""
+
+#, python-format
+msgid "davon %(parts)s"
+msgstr ""
+
+msgid "aus Listen und Regeln"
+msgstr ""
+
+#, python-format
+msgid "%(email)s: neu anmelden erforderlich"
+msgstr ""
+
+msgid "Fehler"
+msgstr ""
+
+msgid "Unbekanntes Format."
+msgstr ""
+
+msgid "Abos enthalten Adressen oder Domains."
+msgstr ""
+
+msgid "Das Intervall muss mindestens 1 Stunde betragen."
+msgstr ""
+
+msgid "Bitte Benutzername und (App-)Passwort angeben."
+msgstr ""
+
+msgid "Dieser Vorschlag ist schon erledigt."
+msgstr ""
+
+#, python-format
+msgid "Profil %(name)s"
+msgstr ""
+
+msgid "ohne Anbieter-Profil"
+msgstr ""
+
+msgid "Bitte Mail-Header einfügen."
+msgstr ""
+
+msgid "Die Header sind zu groß (max. 256 KB)."
+msgstr ""
+
+msgid "Das sieht nicht nach Mail-Headern aus (erwartet z. B. „From: …“)."
+msgstr ""
+
+msgid "Diese Aktion lässt sich nicht rückgängig machen."
+msgstr ""
+
+msgid "Im Dry-Run wurde nichts verschoben."
+msgstr ""
+
+msgid "Schon rückgängig gemacht."
+msgstr ""
+
+#, python-format
+msgid "Älter als %(UNDO_DAYS)s Tage."
+msgstr ""
+
+msgid "Die Mail hat keine Message-ID und lässt sich nicht wiederfinden."
+msgstr ""
+
+msgid "Unvollständige Aktion."
+msgstr ""
+
+msgid "Aktion nicht gefunden."
+msgstr ""
+
+msgid "Aktion gehört nicht zu diesem Postfach."
+msgstr ""
+
+#, python-format
+msgid "Mail nicht mehr in %(dst_folder)s – schon verschoben oder gelöscht?"
+msgstr ""
+
+msgid "Absender auf die Whitelist gesetzt."
+msgstr ""
+
+msgid "Absender stand schon auf der Whitelist."
+msgstr ""
+
+#, python-format
+msgid "Zurück in %(folder)s."
+msgstr ""
+
+msgid "Benutzername: 2–150 Zeichen, Buchstaben, Ziffern und . _ @ + -"
+msgstr ""
+
+msgid "Unbekannte Rolle"
+msgstr ""
+
+msgid "Diesen Benutzernamen gibt es schon."
+msgstr ""
+
+msgid "Du kannst dich nicht selbst sperren."
+msgstr ""
+
+msgid "Du kannst dir die Admin-Rolle nicht selbst entziehen."
+msgstr ""
+
+msgid "Das aktuelle Passwort stimmt nicht."
+msgstr ""
+
+msgid "Du kannst dich nicht selbst löschen."
+msgstr ""
+
+msgid "Zu viele Fehlversuche. Bitte später erneut versuchen."
+msgstr ""
+
+msgid "Richte zuerst für dich selbst die Zwei-Faktor-Anmeldung ein."
+msgstr ""
+
+msgid ""
+"Der Code stimmt nicht. Uhrzeit des Telefons prüfen und den aktuellen Code"
+" eingeben."
+msgstr ""
+
+msgid "Der Code stimmt nicht."
+msgstr ""
+
+msgid "Die Zwei-Faktor-Anmeldung ist vom Admin vorgeschrieben."
+msgstr ""
+
+msgid "Das Passwort stimmt nicht."
+msgstr ""
+
+msgid "Dieses Konto ist gesperrt."
+msgstr ""
+
+msgid "Nur für Administratoren"
+msgstr ""
+
+msgid "CSRF-Prüfung fehlgeschlagen"
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung ist jetzt Pflicht."
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung ist wieder freiwillig."
+msgstr ""
+
+#, python-format
+msgid "Zwei-Faktor von %(username)s zurückgesetzt, Sitzungen beendet."
+msgstr ""
+
+#, python-format
+msgid "Benutzer %(username)s angelegt."
+msgstr ""
+
+#, python-format
+msgid "%(name)s entsperrt."
+msgstr ""
+
+#, python-format
+msgid "%(name)s gesperrt."
+msgstr ""
+
+#, python-format
+msgid "Rolle von %(username)s geändert."
+msgstr ""
+
+#, python-format
+msgid "Passwort von %(username)s zurückgesetzt, Sitzungen beendet."
+msgstr ""
+
+msgid "Benutzer gelöscht – samt Postfächern, Listen und Protokoll."
+msgstr ""
+
+#, python-format
+msgid "Globaler Eintrag „%(value)s“ angelegt."
+msgstr ""
+
+msgid "Eintrag gelöscht."
+msgstr ""
+
+#, python-format
+msgid "Marke %(name)s angelegt."
+msgstr ""
+
+msgid "Marke gelöscht."
+msgstr ""
+
+msgid "Marke gespeichert."
+msgstr ""
+
+msgid "Heuristik gespeichert."
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung ist vorgeschrieben, aber noch nicht eingerichtet."
+msgstr ""
+
+msgid "Dieses Token darf nur lesen (Berechtigung „read“)."
+msgstr ""
+
+msgid "Globale Einträge pflegt der Admin – hier nur an/aus für dich."
+msgstr ""
+
+msgid "Die Anmeldung ist abgelaufen. Bitte erneut anmelden."
+msgstr ""
+
+msgid "Registrierung nicht möglich."
+msgstr ""
+
+msgid "OIDC-Anbieter nicht erreichbar"
+msgstr ""
+
+msgid "SSO-Anmeldung fehlgeschlagen."
+msgstr ""
+
+msgid "Kein aktives Postfach vorhanden."
+msgstr ""
+
+msgid "Prüfung gestartet. Ergebnisse erscheinen im Protokoll."
+msgstr ""
+
+#, python-format
+msgid ""
+"Prüfung für %(n)s Postfächer gestartet. Ergebnisse erscheinen im "
+"Protokoll."
+msgstr ""
+
+msgid "Dry-Run ist global über DRY_RUN eingeschaltet und hier nicht änderbar."
+msgstr ""
+
+msgid "Dry-Run für alle deine Postfächer eingeschaltet."
+msgstr ""
+
+msgid "Dry-Run für alle deine Postfächer ausgeschaltet."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ zur Whitelist hinzugefügt."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ zur Blacklist hinzugefügt."
+msgstr ""
+
+#, python-format
+msgid ""
+"Vorhandene Mails der letzten %(n)s Tage werden im Hintergrund geprüft – "
+"Ergebnis im Protokoll."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ entfernt."
+msgstr ""
+
+msgid "Globale Einträge pflegt der Admin – du kannst sie nur für dich abschalten."
+msgstr ""
+
+msgid "Eintrag gespeichert."
+msgstr ""
+
+#, python-format
+msgid "Liste „%(name)s“ angelegt. Jetzt Mitglieder einladen."
+msgstr ""
+
+msgid "Geteilte Liste gelöscht."
+msgstr ""
+
+#, python-format
+msgid "Mit %(name)s geteilt (darf bearbeiten)."
+msgstr ""
+
+#, python-format
+msgid "Mit %(name)s geteilt."
+msgstr ""
+
+msgid "Du hast die Liste verlassen."
+msgstr ""
+
+msgid "Mitglied entfernt."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ hinzugefügt – gilt für alle Mitglieder."
+msgstr ""
+
+#, python-format
+msgid "%(n)s ungenutzte Einträge gelöscht."
+msgstr ""
+
+msgid "Keine ungenutzten Einträge."
+msgstr ""
+
+#, python-format
+msgid "%(n)s abgelaufene Einträge gelöscht."
+msgstr ""
+
+msgid "Keine abgelaufenen Einträge."
+msgstr ""
+
+msgid "Für dich abgeschaltet."
+msgstr ""
+
+msgid "Für dich wieder eingeschaltet."
+msgstr ""
+
+#, python-format
+msgid "%(value)s: %(message)s"
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ steht jetzt auf der Whitelist."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ steht jetzt auf der Blacklist."
+msgstr ""
+
+msgid "Bitte eine Datei auswählen."
+msgstr ""
+
+msgid "Postfach angelegt – jetzt anmelden."
+msgstr ""
+
+#, python-format
+msgid "Postfach %(email)s angelegt. %(message)s"
+msgstr ""
+
+#, python-format
+msgid "Postfach %(email)s angelegt, aber: %(message)s"
+msgstr ""
+
+msgid "Änderungen gespeichert."
+msgstr ""
+
+#, python-format
+msgid "%(email)s: %(text)s"
+msgstr ""
+
+msgid ""
+"Die Regeln werden jetzt auf alle Mails der geprüften Ordner angewendet. "
+"Das kann bei großen Postfächern dauern – Ergebnisse erscheinen im "
+"Protokoll."
+msgstr ""
+
+#, python-format
+msgid ""
+"Rückwirkende Prüfung der letzten %(days)s Tage gestartet. Ergebnisse "
+"erscheinen im Protokoll."
+msgstr ""
+
+#, python-format
+msgid "Postfach %(email)s entfernt. Im Postfach selbst wurde nichts gelöscht."
+msgstr ""
+
+msgid "Dieses Postfach nutzt ein Passwort – bitte hier ändern."
+msgstr ""
+
+#, python-format
+msgid "Anmeldung erfolgreich. %(msg)s"
+msgstr ""
+
+msgid "Anmeldung fehlgeschlagen."
+msgstr ""
+
+msgid "Noch nicht bestätigt – bitte den Code bei Microsoft eingeben."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ auf die Whitelist übernommen."
+msgstr ""
+
+#, python-format
+msgid "„%(value)s“ auf die Blacklist übernommen."
+msgstr ""
+
+msgid "Die Regel ist für dich abgeschaltet."
+msgstr ""
+
+#, python-format
+msgid "Vorschlag für „%(value)s“ verworfen."
+msgstr ""
+
+#, python-format
+msgid "Rückgängig gemacht. %(msg)s"
+msgstr ""
+
+#, python-format
+msgid "Nicht möglich: %(msg)s"
+msgstr ""
+
+msgid "Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage)."
+msgstr ""
+
+msgid "Bitte zuerst eine Apprise-URL einrichten."
+msgstr ""
+
+msgid "Zusammenfassung konnte nicht gesendet werden."
+msgstr ""
+
+#, python-format
+msgid "Vorschau gesendet (%(n)s Mails der letzten 24 Stunden)."
+msgstr ""
+
+msgid "In den letzten 24 Stunden gab es keine neuen Spam-Mails – nichts gesendet."
+msgstr ""
+
+msgid "Für die Zusammenfassung zuerst eine Apprise-URL einrichten."
+msgstr ""
+
+#, python-format
+msgid "Tägliche Zusammenfassung um %(h)s:00 Uhr eingeschaltet."
+msgstr ""
+
+msgid "Tägliche Zusammenfassung ausgeschaltet."
+msgstr ""
+
+msgid ""
+"Bei Anmeldung über SSO bzw. Reverse-Proxy regelt dieser den zweiten "
+"Faktor."
+msgstr ""
+
+msgid "Die Einrichtung ist abgelaufen – bitte den neuen QR-Code scannen."
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung ausgeschaltet."
+msgstr ""
+
+msgid "Die neuen Passwörter stimmen nicht überein."
+msgstr ""
+
+msgid "Passwort geändert."
+msgstr ""
+
+msgid "Bitte eine Exportdatei auswählen."
+msgstr ""
+
+msgid "API-Token widerrufen."
+msgstr ""
+
+msgid "Dieses Token gibt es nicht mehr."
+msgstr ""
+
+msgid "Diese Apprise-URL wird nicht erkannt (z. B. ntfys://ntfy.sh/thema)."
+msgstr ""
+
+msgid "Bitte zuerst eine Apprise-URL angeben."
+msgstr ""
+
+msgid "Testnachricht gesendet."
+msgstr ""
+
+msgid "Testnachricht konnte nicht gesendet werden."
+msgstr ""
+
+msgid "Benachrichtigungen ausgeschaltet."
+msgstr ""
+
+msgid "Benachrichtigungen gespeichert."
+msgstr ""
+
+#, python-format
+msgid "„%(name)s“ bleibt künftig im Posteingang."
+msgstr ""
+
+#, python-format
+msgid "„%(name)s“ kommt künftig in den Newsletter-Ordner."
+msgstr ""
+
+#, python-format
+msgid "Abmelden fehlgeschlagen: %(msg)s"
+msgstr ""
+
+msgid "Aus der Übersicht entfernt. Bei der nächsten Mail taucht er wieder auf."
+msgstr ""
+
+msgid "Google-Anmeldung abgebrochen."
+msgstr ""
+
+#, python-format
+msgid "Google-Anmeldung erfolgreich. %(msg)s"
+msgstr ""
+
+#, python-format
+msgid "Abo „%(name)s“ angelegt: %(message)s"
+msgstr ""
+
+#, python-format
+msgid "Kontakte „%(name)s“ abonniert: %(message)s"
+msgstr ""
+
+#, python-format
+msgid "Abo „%(name)s“ entfernt."
+msgstr ""
+
+#, python-format
+msgid ""
+"DNSBL „%(name)s“ angelegt (noch nicht aktiv). Vor dem Einschalten "
+"„Testeintrag prüfen“ und die Nutzungsbedingungen beachten."
+msgstr ""
+
+msgid "Rückgabecodes gespeichert."
+msgstr ""
+
+#, python-format
+msgid "DNSBL „%(name)s“ entfernt."
+msgstr ""
+
+msgid "Die Mail konnte nicht geladen werden."
+msgstr ""
+
+msgid "App-Passwort"
+msgstr ""
+
+msgid "Passwort"
+msgstr ""
+
+msgid "Manuell"
+msgstr ""
+
+msgid "Gesendet"
+msgstr ""
+
+msgid "Steuerordner"
+msgstr ""
+
+msgid "Vorschlag"
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "Global (Admin)"
+msgstr ""
+
+msgid "Abo"
+msgstr ""
+
+msgid "In Spam"
+msgstr ""
+
+msgid "Dry-Run"
+msgstr ""
+
+msgid "Papierkorb"
+msgstr ""
+
+msgid "Gelöscht"
+msgstr ""
+
+msgid "Gelernt"
+msgstr ""
+
+msgid "Zurückgeholt"
+msgstr ""
+
+msgid "Sicherheitsgrenze"
+msgstr ""
+
+msgid "Ordner angelegt"
+msgstr ""
+
+msgid "In INBOX"
+msgstr ""
+
+msgid "Sicherheit"
+msgstr ""
+
+msgid "Rückgängig"
+msgstr ""
+
+msgid "Zusammenfassung"
+msgstr ""
+
+msgid "Newsletter"
+msgstr ""
+
+msgid "Abgemeldet"
+msgstr ""
+
+msgid "gerade eben"
+msgstr ""
+
+#, python-format
+msgid "vor %(n)s Min."
+msgstr ""
+
+#, python-format
+msgid "vor %(n)s Std."
+msgstr ""
+
+msgid "gestern"
+msgstr ""
+
+#, python-format
+msgid "vor %(n)s Tagen"
+msgstr ""
+
+#, python-format
+msgid "heute %(t)s"
+msgstr ""
+
+msgid "Warte auf die Bestätigung bei Microsoft …"
+msgstr ""
+
+msgid "Neu starten"
+msgstr ""
+
+msgid "aktiv"
+msgstr ""
+
+msgid "Sprache"
+msgstr ""
+
+msgid "Zeit"
+msgstr ""
+
+msgid "Postfach"
+msgstr ""
+
+msgid "Absender / Betreff"
+msgstr ""
+
+msgid "Regel"
+msgstr ""
+
+msgid "Aktion"
+msgstr ""
+
+msgid "Schnellaktion"
+msgstr ""
+
+msgid "Alle"
+msgstr ""
+
+msgid "Mail zurückschieben (bis 7 Tage)"
+msgstr ""
+
+#, python-format
+msgid "%(s)s auf die Whitelist"
+msgstr ""
+
+msgid "Noch keine Aktionen."
+msgstr ""
+
+msgid "Neu anmelden"
+msgstr ""
+
+msgid "Neu"
+msgstr ""
+
+msgid "Aus"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "E-Mail-Adresse"
+msgstr ""
+
+msgid "Anmeldeart"
+msgstr ""
+
+msgid "Mit Google anmelden (OAuth2)"
+msgstr ""
+
+msgid ""
+"Erstellen unter myaccount.google.com › Sicherheit › App-Passwörter "
+"(Bestätigung in zwei Schritten nötig)."
+msgstr ""
+
+msgid "Leer lassen, um das gespeicherte zu behalten."
+msgstr ""
+
+msgid "Gmail löscht Spam nach 30 Tagen auch selbst."
+msgstr ""
+
+msgid ""
+"Outlook.com erlaubt nur die Anmeldung über Microsoft (OAuth2). Nach dem "
+"Speichern bekommst du einen Gerätecode, den du auf "
+"microsoft.com/devicelogin eingibst."
+msgstr ""
+
+msgid ""
+"Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in "
+"Microsoft Entra ID, siehe README)."
+msgstr ""
+
+msgid "App-spezifisches Passwort"
+msgstr ""
+
+msgid ""
+"Erstellen unter account.apple.com › Anmeldung und Sicherheit › App-"
+"spezifische Passwörter. Benutzername ist die vollständige iCloud-Adresse."
+msgstr ""
+
+msgid "Server"
+msgstr ""
+
+msgid "Port"
+msgstr ""
+
+msgid "Verschlüsselung"
+msgstr ""
+
+msgid "Keine (nur im eigenen Netz)"
+msgstr ""
+
+msgid "Benutzername"
+msgstr ""
+
+msgid "Leer lassen = E-Mail-Adresse"
+msgstr ""
+
+msgid "WHITELIST"
+msgstr ""
+
+msgid "BLACKLIST"
+msgstr ""
+
+#, python-format
+msgid "Regel „%(r)s“ für mich abschalten"
+msgstr ""
+
+msgid "Übernehmen"
+msgstr ""
+
+msgid "Verwerfen"
+msgstr ""
+
+msgid "Postfach nicht erreichbar – Status auf der Seite Postfächer prüfen."
+msgstr ""
+
+msgid "Keine Mails im Posteingang."
+msgstr ""
+
+msgid "Prüfen"
+msgstr ""
+
+msgid ""
+"Die Mail wird nur gelesen (BODY.PEEK) – sie bleibt ungelesen und wird "
+"nicht verschoben."
+msgstr ""
+
+msgid "Ergebnis: in den Spam verschieben"
+msgstr ""
+
+msgid "Ergebnis: Whitelist – bleibt im Posteingang"
+msgstr ""
+
+msgid "Ergebnis: unter dem Schwellwert – bleibt im Posteingang"
+msgstr ""
+
+msgid "Ergebnis: keine Regel greift"
+msgstr ""
+
+msgid "Absender-IP"
+msgstr ""
+
+msgid "Absenderdomain"
+msgstr ""
+
+msgid "Authentifizierung"
+msgstr ""
+
+msgid "kein Header des eigenen Anbieters"
+msgstr ""
+
+msgid "Bewertet wie"
+msgstr ""
+
+msgid "Punkte"
+msgstr ""
+
+msgid "fester Blacklist-Eintrag entscheidet"
+msgstr ""
+
+msgid "Whitelist hat Vorrang"
+msgstr ""
+
+#, python-format
+msgid ""
+"%(n)s Authentication-Results-Header ignoriert (fremde oder "
+"eingeschleuste)."
+msgstr ""
+
+msgid "Prüfreihenfolge"
+msgstr ""
+
+msgid "fest"
+msgstr ""
+
+msgid "Timeout"
+msgstr ""
+
+msgid "übersprungen"
+msgstr ""
+
+msgid "kein Treffer"
+msgstr ""
+
+msgid "Domain auf Blacklist"
+msgstr ""
+
+msgid "Absender auf Whitelist"
+msgstr ""
+
+msgid ""
+"Header links einfügen und „Prüfen“ wählen. Ein Beispiel: Kopf einer Mail "
+"in deinem Mailprogramm über „Original anzeigen“ bzw. „Quelltext“ "
+"kopieren."
+msgstr ""
+
+msgid "Admin-Protokoll"
+msgstr ""
+
+msgid "Einträge"
+msgstr ""
+
+msgid ""
+"Änderungen an Benutzern, globalen Listen, Marken, Heuristiken, Abos, "
+"DNSBLs und Einstellungen. Passwörter und Schlüssel werden nie "
+"gespeichert."
+msgstr ""
+
+msgid "Bereich"
+msgstr ""
+
+msgid "Admin"
+msgstr ""
+
+msgid "Filtern"
+msgstr ""
+
+msgid "Zurücksetzen"
+msgstr ""
+
+msgid "Objekt"
+msgstr ""
+
+msgid "Änderungen"
+msgstr ""
+
+msgid "Angelegt"
+msgstr ""
+
+msgid "Geändert"
+msgstr ""
+
+msgid "Neuer"
+msgstr ""
+
+#, python-format
+msgid "Seite %(p)s von %(n)s"
+msgstr ""
+
+msgid "Älter"
+msgstr ""
+
+msgid "Noch keine Admin-Änderungen protokolliert."
+msgstr ""
+
+msgid "Globale Listen"
+msgstr ""
+
+msgid ""
+"Gelten für alle Benutzer. Jeder kann einzelne Einträge, Heuristiken und "
+"DNSBLs für sich abschalten."
+msgstr ""
+
+msgid "Globale Abos & DNSBL"
+msgstr ""
+
+msgid "Exportieren"
+msgstr ""
+
+msgid "Globalen Eintrag hinzufügen"
+msgstr ""
+
+msgid "Liste"
+msgstr ""
+
+msgid "Blacklist"
+msgstr ""
+
+msgid "Regeltyp"
+msgstr ""
+
+msgid "Wert"
+msgstr ""
+
+msgid "Kommentar"
+msgstr ""
+
+msgid "Hinzufügen"
+msgstr ""
+
+msgid "Eintrag"
+msgstr ""
+
+msgid "Typ"
+msgstr ""
+
+msgid "Letzter Treffer"
+msgstr ""
+
+msgid "Aktiv"
+msgstr ""
+
+msgid "Bearbeiten"
+msgstr ""
+
+msgid "Noch keine globalen Einträge."
+msgstr ""
+
+msgid "Geschützte Marken und Domains"
+msgstr ""
+
+msgid ""
+"Grundlage für „Gefälschter Anzeigename“ und „Ähnliche Domains“. Muster "
+"mit * sind erlaubt, z. B. sparkasse-*.de."
+msgstr ""
+
+msgid "aus"
+msgstr ""
+
+msgid "Domains"
+msgstr ""
+
+msgid "Speichern"
+msgstr ""
+
+msgid "Ausschalten"
+msgstr ""
+
+msgid "Einschalten"
+msgstr ""
+
+msgid "Marke löschen?"
+msgstr ""
+
+msgid "Löschen"
+msgstr ""
+
+msgid "Marke hinzufügen"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Heuristiken (global)"
+msgstr ""
+
+msgid "Für alle eingeschaltet"
+msgstr ""
+
+msgid "DMARC = fail greift"
+msgstr ""
+
+msgid "SPF = fail greift"
+msgstr ""
+
+msgid "SPF = softfail greift"
+msgstr ""
+
+msgid "fehlende Signatur greift"
+msgstr ""
+
+msgid "ungültige Signatur greift"
+msgstr ""
+
+msgid "Zusätzliche geschützte Domains"
+msgstr ""
+
+msgid "System"
+msgstr ""
+
+msgid "Datenbank"
+msgstr ""
+
+msgid "Freier Speicher"
+msgstr ""
+
+msgid "Jobs"
+msgstr ""
+
+msgid "Job"
+msgstr ""
+
+msgid "Nächster Lauf"
+msgstr ""
+
+msgid "Der Scheduler läuft nicht (MAILGUARD_DISABLE_SCHEDULER)."
+msgstr ""
+
+msgid "MQTT / Home Assistant"
+msgstr ""
+
+msgid "Verbindung"
+msgstr ""
+
+msgid "verbunden"
+msgstr ""
+
+msgid "getrennt"
+msgstr ""
+
+msgid "Broker"
+msgstr ""
+
+msgid "Topics"
+msgstr ""
+
+msgid "Sensoren"
+msgstr ""
+
+msgid "Zuletzt gesendet"
+msgstr ""
+
+msgid ""
+"Aus. Mit MQTT_HOST (und ggf. MQTT_USER, MQTT_PASSWORD) erscheinen Spam-"
+"Zahlen und Postfach-Status automatisch in Home Assistant."
+msgstr ""
+
+msgid "Variablen"
+msgstr ""
+
+msgid "Geheime Werte werden nie angezeigt, nur ob sie gesetzt sind."
+msgstr ""
+
+msgid ""
+"Kennzahlen je Benutzer – ohne Absender, Betreffs oder Zugangsdaten "
+"fremder Postfächer."
+msgstr ""
+
+msgid "Rolle"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "2FA"
+msgstr ""
+
+msgid "Treffer 7 Tage"
+msgstr ""
+
+msgid "Letzte Anmeldung"
+msgstr ""
+
+msgid "Aktionen"
+msgstr ""
+
+msgid "du"
+msgstr ""
+
+msgid "Gesperrt"
+msgstr ""
+
+msgid "Vorübergehend gesperrt"
+msgstr ""
+
+msgid "An"
+msgstr ""
+
+msgid "Verwalten"
+msgstr ""
+
+msgid "Entsperren"
+msgstr ""
+
+msgid "Sperren"
+msgstr ""
+
+msgid "Zum Benutzer machen"
+msgstr ""
+
+msgid "Zum Admin machen"
+msgstr ""
+
+msgid "Neues Passwort"
+msgstr ""
+
+msgid "Passwort setzen"
+msgstr ""
+
+msgid "2FA zurücksetzen"
+msgstr ""
+
+msgid ""
+"Zwei-Faktor-Anmeldung zurücksetzen? Der Benutzer richtet sie beim "
+"nächsten Login neu ein."
+msgstr ""
+
+msgid "Benutzer samt Postfächern, Listen und Protokoll löschen?"
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung"
+msgstr ""
+
+msgid ""
+"Wenn vorgeschrieben, müssen alle Benutzer mit Passwort beim nächsten "
+"Seitenaufruf eine Authenticator-App einrichten. Anmeldungen über SSO oder"
+" den Reverse-Proxy sind ausgenommen."
+msgstr ""
+
+msgid "Pflicht"
+msgstr ""
+
+msgid "Freiwillig"
+msgstr ""
+
+msgid "Wieder freiwillig machen"
+msgstr ""
+
+msgid "Für alle vorschreiben"
+msgstr ""
+
+msgid "Benutzer anlegen"
+msgstr ""
+
+msgid "E-Mail (optional)"
+msgstr ""
+
+msgid "Mindestens 10 Zeichen."
+msgstr ""
+
+msgid "Anlegen"
+msgstr ""
+
+msgid "Selbstregistrierung ist eingeschaltet (ALLOW_REGISTRATION)."
+msgstr ""
+
+msgid "Zum Inhalt springen"
+msgstr ""
+
+msgid "Hauptnavigation"
+msgstr ""
+
+msgid "Menü"
+msgstr ""
+
+msgid "Mein Bereich"
+msgstr ""
+
+msgid "offen"
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Listen & Regeln"
+msgstr ""
+
+msgid "Regeltester"
+msgstr ""
+
+msgid "Abos & DNSBL"
+msgstr ""
+
+msgid "Vorschläge"
+msgstr ""
+
+msgid "Protokoll"
+msgstr ""
+
+msgid "Administration"
+msgstr ""
+
+msgid "Administrator"
+msgstr ""
+
+msgid "Abmelden"
+msgstr ""
+
+msgid "Sitzung abgelaufen oder Seite veraltet – bitte Seite neu laden."
+msgstr ""
+
+#, python-format
+msgid ""
+"Aktion fehlgeschlagen (HTTP %(code)s) – bitte Seite neu laden und erneut "
+"versuchen."
+msgstr ""
+
+msgid "Server nicht erreichbar – bitte Seite neu laden."
+msgstr ""
+
+msgid "Letzter Lauf"
+msgstr ""
+
+msgid "Prüfintervall"
+msgstr ""
+
+msgid "Min."
+msgstr ""
+
+msgid "Löschfrist"
+msgstr ""
+
+msgid "Tage"
+msgstr ""
+
+msgid "Über DRY_RUN gesetzt"
+msgstr ""
+
+msgid "Dry-Run (global)"
+msgstr ""
+
+msgid "Dry-Run an"
+msgstr ""
+
+msgid "Dry-Run aus"
+msgstr ""
+
+msgid "Jetzt ausführen"
+msgstr ""
+
+msgid "Willkommen bei mailguard"
+msgstr ""
+
+#, python-format
+msgid ""
+"Lege zuerst ein Postfach an. mailguard prüft danach alle %(n)s Minuten "
+"neue Mails."
+msgstr ""
+
+msgid "Postfach hinzufügen"
+msgstr ""
+
+msgid "Heute in Spam verschoben"
+msgstr ""
+
+msgid "gegenüber gestern"
+msgstr ""
+
+msgid "Letzte 7 Tage"
+msgstr ""
+
+msgid "Löschung in den nächsten 24 h"
+msgstr ""
+
+msgid "gehen in den Papierkorb"
+msgstr ""
+
+msgid "werden gelöscht"
+msgstr ""
+
+msgid "Probleme"
+msgstr ""
+
+msgid "alles in Ordnung"
+msgstr ""
+
+msgid "Alle verwalten"
+msgstr ""
+
+msgid "Heute"
+msgstr ""
+
+msgid "Frist"
+msgstr ""
+
+msgid "Noch keine Postfächer."
+msgstr ""
+
+msgid "Keine offenen Vorschläge."
+msgstr ""
+
+msgid "Alle Vorschläge"
+msgstr ""
+
+msgid "Letzte Aktionen"
+msgstr ""
+
+msgid "Zum Protokoll"
+msgstr ""
+
+msgid "Rückgabecodes"
+msgstr ""
+
+msgid "Zurück"
+msgstr ""
+
+msgid ""
+"Formate: exakte Adresse (127.0.0.2), Netz (127.0.1.0/24), Bitmaske "
+"(bit:8) oder Bereich des letzten Oktetts (last:1-3). Fehlercodes werden "
+"zuerst geprüft und zählen nie als Treffer – nach mehreren Fehlern wird "
+"die Liste automatisch pausiert."
+msgstr ""
+
+msgid "Punkte bei einem Treffer"
+msgstr ""
+
+msgid ""
+"Fließt ins Punktesystem ein (Spam ab dem Schwellwert des Postfachs). Leer"
+" = 5 Punkte."
+msgstr ""
+
+msgid "Treffer (eine Zeile je Code: „Code = Bedeutung“, optional „| Punkte“)"
+msgstr ""
+
+msgid ""
+"Beispiel: „127.0.0.10 = PBL (ISP) | 2“ – dieser Code zählt dann 2 statt "
+"der Punkte der Liste."
+msgstr ""
+
+msgid "Fehlercodes (durch Leerzeichen getrennt)"
+msgstr ""
+
+msgid "Zugangsschlüssel ändern"
+msgstr ""
+
+msgid "Leer lassen, um den gespeicherten zu behalten."
+msgstr ""
+
+msgid "Optional, z. B. Spamhaus-DQS-Schlüssel."
+msgstr ""
+
+msgid "TXT-Begründung abfragen und im Protokoll zeigen"
+msgstr ""
+
+msgid "Auch Domains aus Links im Mailtext prüfen (max. 20 je Mail)"
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "Bedeutung"
+msgstr ""
+
+msgid "Fehler – nie Treffer"
+msgstr ""
+
+msgid "Zum Dashboard"
+msgstr ""
+
+msgid ""
+"Reihenfolge: Persönliche Whitelist › Globale Whitelist › DNSWL › "
+"Persönliche Blacklist › Global & Abos › Heuristiken. Die Whitelist "
+"gewinnt immer."
+msgstr ""
+
+msgid "Importieren"
+msgstr ""
+
+msgid "Datei (TXT, CSV, JSON oder mailguard-Export)"
+msgstr ""
+
+msgid "Liste für Einträge ohne eigene Angabe"
+msgstr ""
+
+msgid "automatisch erkennen"
+msgstr ""
+
+msgid "Adressen"
+msgstr ""
+
+msgid "Listen"
+msgstr ""
+
+msgid "Heuristiken"
+msgstr ""
+
+msgid "Geteilt"
+msgstr ""
+
+msgid "vom Admin aus"
+msgstr ""
+
+msgid "Für alle einschalten (Verwaltung → Listen)"
+msgstr ""
+
+msgid "Ist global ausgeschaltet – nur ein Administrator kann sie einschalten."
+msgstr ""
+
+msgid "Beispiel:"
+msgstr ""
+
+msgid "Punkte:"
+msgstr ""
+
+msgid "Treffer bei dir"
+msgstr ""
+
+msgid "Eintrag hinzufügen"
+msgstr ""
+
+msgid "z. B. *@*.xyz oder spam@beispiel.biz"
+msgstr ""
+
+msgid "Gilt für"
+msgstr ""
+
+msgid "Alle meine Postfächer"
+msgstr ""
+
+msgid "optional"
+msgstr ""
+
+msgid "Gültig"
+msgstr ""
+
+msgid "unbefristet"
+msgstr ""
+
+#, python-format
+msgid "%(d)s Tage"
+msgstr ""
+
+msgid "1 Jahr"
+msgstr ""
+
+#, python-format
+msgid "Auch vorhandene Mails der letzten %(days)s Tage prüfen"
+msgstr ""
+
+msgid ""
+"Verschiebt im Posteingang nur Mails, auf die genau dieser Eintrag "
+"zutrifft. Die Whitelist hat weiter Vorrang."
+msgstr ""
+
+msgid ""
+"Header-Regeln als „Name: Wert“, z. B. „X-Mailer: MassMail*“. Betreff-"
+"Regeln prüfen „enthält“."
+msgstr ""
+
+msgid "Einträge durchsuchen"
+msgstr ""
+
+msgid "Einträge durchsuchen …"
+msgstr ""
+
+msgid "Quelle:"
+msgstr ""
+
+#, python-format
+msgid "1 Eintrag ohne Treffer seit %(d)s Tagen."
+msgstr ""
+
+#, python-format
+msgid "%(n)s Einträge ohne Treffer seit %(d)s Tagen."
+msgstr ""
+
+msgid "1 abgelaufener Eintrag."
+msgstr ""
+
+#, python-format
+msgid "%(n)s abgelaufene Einträge."
+msgstr ""
+
+msgid "Alle angezeigten Einträge löschen?"
+msgstr ""
+
+#, python-format
+msgid "Alle %(n)s löschen"
+msgstr ""
+
+msgid "Ungenutzte ansehen"
+msgstr ""
+
+msgid "Abgelaufene ansehen"
+msgstr ""
+
+msgid "Quelle"
+msgstr ""
+
+msgid "abgelaufen"
+msgstr ""
+
+msgid "bis"
+msgstr ""
+
+msgid "für alle Benutzer"
+msgstr ""
+
+msgid "Für mich aus"
+msgstr ""
+
+msgid "abonniert, schreibgeschützt"
+msgstr ""
+
+msgid "Domain-Liste"
+msgstr ""
+
+msgid "Adress-Liste"
+msgstr ""
+
+msgid "Abo:"
+msgstr ""
+
+msgid "für mich aktiv"
+msgstr ""
+
+msgid "Abo öffnen"
+msgstr ""
+
+#, python-format
+msgid ""
+"%(n)s von %(t)s Einträgen angezeigt – Suche verwenden, um weitere zu "
+"finden."
+msgstr ""
+
+msgid "Keine Einträge."
+msgstr ""
+
+msgid "Geteilte Listen"
+msgstr ""
+
+msgid ""
+"Geteilte Listen, z. B. eine Familienliste: Einträge gelten für alle "
+"Mitglieder und alle ihre Postfächer. Andere sehen nur Name, Einträge und "
+"Benutzernamen – nie deine Postfächer."
+msgstr ""
+
+msgid "deine Liste"
+msgstr ""
+
+#, python-format
+msgid "von %(o)s"
+msgstr ""
+
+msgid "du darfst bearbeiten"
+msgstr ""
+
+msgid "nur lesen"
+msgstr ""
+
+msgid "Mitglieder"
+msgstr ""
+
+msgid "Ersteller"
+msgstr ""
+
+msgid "bearbeitet"
+msgstr ""
+
+msgid "Mitglied entfernen"
+msgstr ""
+
+msgid "darf bearbeiten"
+msgstr ""
+
+msgid "Teilen"
+msgstr ""
+
+msgid "automatisch"
+msgstr ""
+
+msgid "z. B. werbung@shop.example oder spam.example"
+msgstr ""
+
+msgid "an"
+msgstr ""
+
+msgid "Entfernen"
+msgstr ""
+
+msgid "Eintrag für alle Mitglieder entfernen?"
+msgstr ""
+
+msgid "Noch keine Einträge."
+msgstr ""
+
+msgid "Liste löschen"
+msgstr ""
+
+msgid "Liste für alle Mitglieder löschen?"
+msgstr ""
+
+msgid "Liste verlassen"
+msgstr ""
+
+msgid "Liste verlassen? Ihre Einträge gelten dann nicht mehr für dich."
+msgstr ""
+
+msgid "Noch keine geteilten Listen."
+msgstr ""
+
+msgid "Neue geteilte Liste"
+msgstr ""
+
+msgid "z. B. Familienliste"
+msgstr ""
+
+msgid "Art"
+msgstr ""
+
+#, python-format
+msgid "Aufbewahrung %(d)s Tage"
+msgstr ""
+
+msgid "Von"
+msgstr ""
+
+msgid "Bis"
+msgstr ""
+
+msgid "Suche"
+msgstr ""
+
+msgid "Absender, Betreff, Regel"
+msgstr ""
+
+msgid "Seiten"
+msgstr ""
+
+msgid "Konto anlegen"
+msgstr ""
+
+msgid "Anmelden"
+msgstr ""
+
+msgid "Bestätigungscode"
+msgstr ""
+
+msgid ""
+"Code aus der Authenticator-App eingeben – oder einen "
+"Wiederherstellungscode."
+msgstr ""
+
+msgid "Bestätigen"
+msgstr ""
+
+msgid "Abbrechen"
+msgstr ""
+
+msgid "Mit SSO anmelden"
+msgstr ""
+
+msgid "Postfach bearbeiten"
+msgstr ""
+
+msgid "Zugang"
+msgstr ""
+
+msgid "Ordner"
+msgstr ""
+
+msgid "Spam-Ordner"
+msgstr ""
+
+msgid "Newsletter-Ordner"
+msgstr ""
+
+msgid ""
+"Erkannte Newsletter (List-Unsubscribe, List-Id) dorthin verschieben; der "
+"Ordner wird bei Bedarf angelegt. Leer = Newsletter bleiben, wo sie sind. "
+"Absender auf der Whitelist bleiben immer im Posteingang."
+msgstr ""
+
+msgid "Zu prüfende Ordner"
+msgstr ""
+
+msgid ""
+"Mehrere durch Komma trennen. Standard: INBOX. Ordner werden beim "
+"Verbindungstest automatisch erkannt (SPECIAL-USE)."
+msgstr ""
+
+msgid "Erweitert: Erkennung des eigenen Servers"
+msgstr ""
+
+msgid "Received-Muster des Servers"
+msgstr ""
+
+msgid ""
+"Hostnamen im „by“-Teil der Received-Header, z. B. mx.beispiel.de, "
+"*.beispiel.de. Leer = aus Adresse und Server abgeleitet."
+msgstr ""
+
+msgid "authserv-id für Authentication-Results"
+msgstr ""
+
+msgid ""
+"Kennung, mit der dein Server Authentication-Results schreibt. Leer = aus "
+"Adresse und Server abgeleitet."
+msgstr ""
+
+msgid "Optionen"
+msgstr ""
+
+msgid "Postfach aktiv"
+msgstr ""
+
+msgid "Gesendet-Ordner als Whitelist lernen"
+msgstr ""
+
+msgid "Steuerordner verwenden"
+msgstr ""
+
+msgid "Dry-Run (nur simulieren)"
+msgstr ""
+
+msgid "Neue Mails sofort per IDLE erkennen (INBOX)"
+msgstr ""
+
+msgid "Name der Steuerordner"
+msgstr ""
+
+msgid "Es entstehen <Name>/Blacklist und <Name>/Whitelist."
+msgstr ""
+
+msgid "Steuerordner lernen"
+msgstr ""
+
+msgid "die Adresse"
+msgstr ""
+
+msgid "die ganze Domain"
+msgstr ""
+
+msgid "Spam ab Punkten"
+msgstr ""
+
+msgid ""
+"Heuristiken und DNSBLs vergeben Punkte (z. B. DMARC = fail 5, Spamhaus "
+"PBL 2). Ab dieser Summe wird verschoben. Whitelist und feste Blacklist-"
+"Einträge gelten unabhängig davon."
+msgstr ""
+
+#, python-format
+msgid "Löschfrist (max. %(d)s Tage)"
+msgstr ""
+
+msgid "Postfach entfernen"
+msgstr ""
+
+msgid ""
+"Entfernt das Postfach aus mailguard. Im Postfach selbst wird nichts "
+"gelöscht; gelernte Listen bleiben erhalten."
+msgstr ""
+
+msgid "Postfach wirklich entfernen?"
+msgstr ""
+
+msgid "1. Öffne"
+msgstr ""
+
+msgid "2. Gib diesen Code ein und melde dich an mit:"
+msgstr ""
+
+msgid "Gerätecode"
+msgstr ""
+
+#, python-format
+msgid "Der Code ist noch etwa %(m)s Minuten gültig."
+msgstr ""
+
+msgid "Status prüfen"
+msgstr ""
+
+msgid ""
+"Du wirst zu Google weitergeleitet. Erlaube dort den Zugriff auf deine "
+"Mails (IMAP)."
+msgstr ""
+
+msgid ""
+"Hinweis: Die Google-App muss „In Produktion“ sein – im Testmodus laufen "
+"die Anmeldungen nach 7 Tagen ab."
+msgstr ""
+
+msgid ""
+"Outlook.com erlaubt nur die Anmeldung über Microsoft. Du bekommst gleich "
+"einen Gerätecode, den du auf einer Microsoft-Seite eingibst – das "
+"funktioniert ohne öffentliche Adresse von mailguard."
+msgstr ""
+
+msgid "Mit Google anmelden"
+msgstr ""
+
+msgid "Gerätecode anfordern"
+msgstr ""
+
+msgid "nur für dich sichtbar"
+msgstr ""
+
+#, python-format
+msgid "Systemfrist %(d)s Tage, pro Postfach nur verkürzbar"
+msgstr ""
+
+msgid "Übersicht"
+msgstr ""
+
+msgid "Bis zur neuen Anmeldung wird dieses Postfach nicht geprüft."
+msgstr ""
+
+msgid "Spam"
+msgstr ""
+
+msgid "– nicht erkannt –"
+msgstr ""
+
+msgid "Geprüft"
+msgstr ""
+
+msgid "verkürzt"
+msgstr ""
+
+msgid "Gesendet aus"
+msgstr ""
+
+msgid "Steuerordner aus"
+msgstr ""
+
+msgid "IDLE aus"
+msgstr ""
+
+msgid "Testen"
+msgstr ""
+
+msgid "Verbindung testen"
+msgstr ""
+
+msgid "Bestehende Mails rückwirkend prüfen"
+msgstr ""
+
+msgid "Rückwirkend"
+msgstr ""
+
+msgid "Mails der letzten"
+msgstr ""
+
+msgid "Starten"
+msgstr ""
+
+msgid ""
+"Prüft bestehende Mails einmalig (höchstens 5000 je Ordner). Im Dry-Run "
+"wird nur protokolliert."
+msgstr ""
+
+#, python-format
+msgid ""
+"Regeln auf ALLE Mails in %(f)s anwenden? Treffer werden in den Spam (bzw."
+" Newsletter-Ordner) verschoben."
+msgstr ""
+
+msgid "Regeln im Dry-Run auf alle Mails anwenden (nur protokollieren)?"
+msgstr ""
+
+msgid "Regeln auf alle Mails anwenden"
+msgstr ""
+
+msgid ""
+"Alle Mails der geprüften Ordner, in Blöcken zu 500. Zurückgeholte Mails "
+"und die Whitelist bleiben unangetastet."
+msgstr ""
+
+msgid "Noch keine Postfächer – unten eins hinzufügen."
+msgstr ""
+
+msgid "Anbieter"
+msgstr ""
+
+msgid "Anderer IMAP"
+msgstr ""
+
+msgid "Ohne JavaScript: Anbieter wählen und"
+msgstr ""
+
+msgid "Felder anzeigen"
+msgstr ""
+
+msgid "Steuerordner mailguard/… anlegen"
+msgstr ""
+
+msgid "Erst im Dry-Run starten"
+msgstr ""
+
+msgid "Neue Mails sofort per IDLE erkennen"
+msgstr ""
+
+msgid "Newsletter abmelden"
+msgstr ""
+
+msgid "Absender"
+msgstr ""
+
+msgid "Abmeldung an"
+msgstr ""
+
+msgid "Mails bisher"
+msgstr ""
+
+msgid ""
+"mailguard schickt die standardisierte Abmeldung (RFC 8058) direkt an den "
+"Anbieter – ohne deine Adresse zu bestätigen oder eine Webseite zu öffnen."
+" Erlaubt nur bei geprüften Absendern und nur an öffentliche https-"
+"Adressen."
+msgstr ""
+
+msgid "Weitere Mails dieses Absenders in den Spam verschieben (Blacklist)"
+msgstr ""
+
+msgid "Jetzt abmelden"
+msgstr ""
+
+msgid "erkannt"
+msgstr ""
+
+msgid "abgemeldet"
+msgstr ""
+
+msgid ""
+"anhand von List-Unsubscribe, List-Id und Precedence: bulk. Spam hat immer"
+" Vorrang."
+msgstr ""
+
+msgid ""
+"Newsletter bleiben im Moment im Posteingang. Unter Postfächer → "
+"Bearbeiten kannst du einen Newsletter-Ordner festlegen, dann verschiebt "
+"mailguard sie dorthin."
+msgstr ""
+
+msgid "Mails"
+msgstr ""
+
+msgid "Zuletzt"
+msgstr ""
+
+msgid "Absender geprüft"
+msgstr ""
+
+msgid "Ziel"
+msgstr ""
+
+msgid "geprüft"
+msgstr ""
+
+msgid "nicht geprüft"
+msgstr ""
+
+msgid "Abmelden fehlgeschlagen"
+msgstr ""
+
+msgid "Posteingang"
+msgstr ""
+
+msgid "Öffnet dein Mailprogramm mit der Abmelde-Mail"
+msgstr ""
+
+msgid "Per Mail abmelden"
+msgstr ""
+
+msgid "Als Spam"
+msgstr ""
+
+#, python-format
+msgid ""
+"Absender %(s)s auf die Blacklist setzen und vorhandene Mails in den Spam "
+"verschieben?"
+msgstr ""
+
+msgid "Absender auf die Blacklist, vorhandene Mails in den Spam"
+msgstr ""
+
+msgid "In Ordner"
+msgstr ""
+
+msgid "Im Posteingang lassen"
+msgstr ""
+
+msgid "Aus der Übersicht entfernen"
+msgstr ""
+
+msgid ""
+"Noch keine Newsletter erkannt. Sie erscheinen hier, sobald neue Mails mit"
+" List-Unsubscribe oder List-Id ankommen."
+msgstr ""
+
+msgid "Kein Spam"
+msgstr ""
+
+msgid "Verschoben"
+msgstr ""
+
+msgid "Erledigt:"
+msgstr ""
+
+msgid "Du kannst dieses Fenster schließen."
+msgstr ""
+
+msgid "Absender auf meine Whitelist setzen"
+msgstr ""
+
+msgid "Künftige Mails von dieser Adresse werden nie mehr verschoben."
+msgstr ""
+
+msgid "Kein Spam – zurück in den Posteingang"
+msgstr ""
+
+msgid "Passwort ändern"
+msgstr ""
+
+msgid "Aktuelles Passwort"
+msgstr ""
+
+msgid "Neues Passwort wiederholen"
+msgstr ""
+
+msgid ""
+"Du meldest dich über SSO bzw. den Reverse-Proxy an – das Passwort wird "
+"dort verwaltet."
+msgstr ""
+
+msgid ""
+"Du meldest dich über SSO bzw. den Reverse-Proxy an – den zweiten Faktor "
+"regelt dieser."
+msgstr ""
+
+msgid "Eingeschaltet"
+msgstr ""
+
+#, python-format
+msgid "Noch %(n)s Wiederherstellungscodes."
+msgstr ""
+
+msgid "Neue Wiederherstellungscodes"
+msgstr ""
+
+msgid "Aktueller Code aus der App"
+msgstr ""
+
+msgid "Neue Codes erzeugen"
+msgstr ""
+
+msgid "Die bisherigen Codes werden ungültig."
+msgstr ""
+
+msgid "Code oder Wiederherstellungscode"
+msgstr ""
+
+msgid "Zwei-Faktor ausschalten"
+msgstr ""
+
+msgid "Vom Administrator vorgeschrieben."
+msgstr ""
+
+msgid ""
+"Schützt dein Konto und die Zugangsdaten deiner Postfächer, falls das "
+"Passwort bekannt wird."
+msgstr ""
+
+msgid "Einrichten"
+msgstr ""
+
+msgid "Benachrichtigungen"
+msgstr ""
+
+msgid "Per Apprise an ntfy, Gotify, Telegram, E-Mail und viele mehr."
+msgstr ""
+
+msgid "Eingerichtet."
+msgstr ""
+
+msgid "Apprise-URL"
+msgstr ""
+
+msgid "Leer lassen, um die gespeicherte URL zu behalten."
+msgstr ""
+
+msgid ""
+"Beispiele: ntfys://ntfy.sh/thema, gotifys://host/token, tgram://bot-token"
+"/chat-id, mailtos://user:pass@host"
+msgstr ""
+
+msgid "Benachrichtigen bei"
+msgstr ""
+
+msgid "Testnachricht senden"
+msgstr ""
+
+msgid "Tägliche Zusammenfassung"
+msgstr ""
+
+#, python-format
+msgid ""
+"Jeden Morgen um %(h)s:00 Uhr die neuen Spam-Mails per Apprise – mit einem"
+" Link „Kein Spam“ je Mail, der sie zurückholt."
+msgstr ""
+
+msgid "Dafür zuerst unter „Benachrichtigungen“ eine Apprise-URL einrichten."
+msgstr ""
+
+msgid ""
+"BASE_URL ist nicht gesetzt – die Zusammenfassung kommt dann ohne „Kein "
+"Spam“-Links."
+msgstr ""
+
+msgid "Zusammenfassung schicken"
+msgstr ""
+
+msgid "Nur an Tagen mit neuen Spam-Mails. DIGEST_HOUR legt die Uhrzeit fest."
+msgstr ""
+
+msgid "Vorschau senden"
+msgstr ""
+
+msgid "Export & Import"
+msgstr ""
+
+msgid ""
+"Alle deine Einstellungen als JSON-Datei: Listen, geteilte Listen, "
+"Abschaltungen, Postfach-Optionen, Abos, DNSBLs, Newsletter- und Profil-"
+"Optionen – ohne Passwörter, Tokens oder Schlüssel. Der Import ergänzt nur"
+" und überträgt Postfach-Optionen auf Postfächer mit gleicher Adresse."
+msgstr ""
+
+msgid "Einstellungen exportieren"
+msgstr ""
+
+msgid "Exportdatei"
+msgstr ""
+
+msgid "API-Tokens"
+msgstr ""
+
+msgid ""
+"Für Skripte und Hausautomation: Header „Authorization: Bearer …“. Ein "
+"Token hat deine Rechte – „Lesen“ reicht für Kennzahlen und Protokoll."
+msgstr ""
+
+msgid "API-Dokumentation"
+msgstr ""
+
+#, python-format
+msgid "Token „%(n)s“ angelegt."
+msgstr ""
+
+msgid "Jetzt kopieren – es wird nicht noch einmal angezeigt."
+msgstr ""
+
+msgid "Token"
+msgstr ""
+
+msgid "Berechtigung"
+msgstr ""
+
+msgid "Zuletzt benutzt"
+msgstr ""
+
+msgid "Gültig bis"
+msgstr ""
+
+msgid "Lesen & Ändern"
+msgstr ""
+
+msgid "Lesen"
+msgstr ""
+
+msgid ""
+"Token wirklich widerrufen? Programme, die es nutzen, verlieren den "
+"Zugriff."
+msgstr ""
+
+msgid "Widerrufen"
+msgstr ""
+
+msgid "Gültigkeit"
+msgstr ""
+
+msgid "30 Tage"
+msgstr ""
+
+msgid "90 Tage"
+msgstr ""
+
+msgid "Token anlegen"
+msgstr ""
+
+msgid "Eintrag bearbeiten"
+msgstr ""
+
+msgid "global"
+msgstr ""
+
+msgid "Vergleich"
+msgstr ""
+
+msgid "enthält"
+msgstr ""
+
+msgid "Regex"
+msgstr ""
+
+msgid "Wildcard"
+msgstr ""
+
+#, python-format
+msgid "unverändert – bis %(d)s"
+msgstr ""
+
+msgid "unverändert – unbefristet"
+msgstr ""
+
+#, python-format
+msgid "ab heute %(d)s Tage"
+msgstr ""
+
+msgid "ab heute 1 Jahr"
+msgstr ""
+
+msgid ""
+"Nach Ablauf greift der Eintrag nicht mehr; er bleibt sichtbar, bis du ihn"
+" löschst oder verlängerst."
+msgstr ""
+
+msgid "Eintrag löschen"
+msgstr ""
+
+msgid "Eintrag wirklich löschen?"
+msgstr ""
+
+msgid ""
+"Externe Listen per URL abonnieren und Online-Reputationslisten nach RFC "
+"5782 abfragen"
+msgstr ""
+
+msgid "Datei importieren"
+msgstr ""
+
+msgid "Listen-Abonnements"
+msgstr ""
+
+#, python-format
+msgid ""
+"Nur HTTPS · max. 50 MB · verworfen bei leerer Liste oder mehr als 50 %% "
+"Schwund"
+msgstr ""
+
+msgid "Ebene"
+msgstr ""
+
+msgid "Aktualisiert"
+msgstr ""
+
+msgid "Kontakte"
+msgstr ""
+
+msgid "Global"
+msgstr ""
+
+msgid "Persönlich"
+msgstr ""
+
+msgid "Verworfen"
+msgstr ""
+
+msgid "Ausstehend"
+msgstr ""
+
+msgid "für dich aus"
+msgstr ""
+
+msgid "Jetzt aktualisieren"
+msgstr ""
+
+msgid "Abo wirklich entfernen?"
+msgstr ""
+
+msgid "Für mich an"
+msgstr ""
+
+msgid "Noch keine Abonnements."
+msgstr ""
+
+msgid "Abo hinzufügen"
+msgstr ""
+
+msgid "Aus Vorlage"
+msgstr ""
+
+msgid "Vorlage"
+msgstr ""
+
+msgid "global für alle Benutzer"
+msgstr ""
+
+msgid "Vorlage abonnieren"
+msgstr ""
+
+msgid "Eigene Liste"
+msgstr ""
+
+msgid "URL (nur HTTPS)"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "mailguard-Export"
+msgstr ""
+
+msgid "Einträge sind"
+msgstr ""
+
+msgid "Intervall (Stunden)"
+msgstr ""
+
+msgid "Kontakte als Whitelist (CardDAV)"
+msgstr ""
+
+msgid ""
+"Alle E-Mail-Adressen deiner Kontakte kommen auf deine Whitelist und "
+"werden regelmäßig aktualisiert. iCloud: https://contacts.icloud.com mit "
+"App-Passwort · Nextcloud: https://cloud.example/remote.php/dav · Google "
+"wird nicht unterstützt (nur OAuth)."
+msgstr ""
+
+msgid "Server- oder Adressbuch-Adresse"
+msgstr ""
+
+msgid "Passwort / App-Passwort"
+msgstr ""
+
+msgid "Kontakte abonnieren"
+msgstr ""
+
+msgid "DNSBL-Listen (RFC 5782)"
+msgstr ""
+
+msgid "Eigener Resolver:"
+msgstr ""
+
+msgid "Cache 5–60 Min. · Timeout 2 s"
+msgstr ""
+
+#, python-format
+msgid "%(n)s Punkte"
+msgstr ""
+
+msgid "Abfragen"
+msgstr ""
+
+msgid "Antwort"
+msgstr ""
+
+msgid "Braucht einen eigenen Resolver."
+msgstr ""
+
+msgid "Nutzungsbedingungen"
+msgstr ""
+
+msgid "Testeintrag prüfen"
+msgstr ""
+
+msgid "DNSBL wirklich entfernen?"
+msgstr ""
+
+msgid ""
+"Noch keine DNSBL-Listen. Unten aus einer Vorlage anlegen – standardmäßig "
+"ist keine Liste aktiv."
+msgstr ""
+
+msgid "DNSBL hinzufügen"
+msgstr ""
+
+msgid "Aus Vorlage (Erreichbarkeit und Rückgabecodes geprüft)"
+msgstr ""
+
+msgid "Zone"
+msgstr ""
+
+#, python-brace-format
+msgid "Mit Schlüssel: {key}.zone.example"
+msgstr ""
+
+msgid "Zugangsschlüssel (optional)"
+msgstr ""
+
+msgid "Rückgabecodes, die als Treffer gelten"
+msgstr ""
+
+msgid "Fehlercodes (nie Treffer)"
+msgstr ""
+
+msgid "Testeintrag"
+msgstr ""
+
+msgid "TXT-Begründung abfragen"
+msgstr ""
+
+msgid "RHSBL auch auf Link-Domains"
+msgstr ""
+
+msgid ""
+"Aus deinem Verhalten gelernt: zurückgeholte Mails, selbst in den Spam "
+"verschobene Mails, Konflikte mit der Gesendet-Whitelist und "
+"Steuerordnern. Nichts wird automatisch übernommen."
+msgstr ""
+
+msgid ""
+"Zeigt, welche Regeln greifen würden und warum. Im Postfach passiert dabei"
+" nichts."
+msgstr ""
+
+msgid "Header einfügen"
+msgstr ""
+
+msgid "Mail aus Postfach"
+msgstr ""
+
+msgid "Letzte Mails laden"
+msgstr ""
+
+msgid "Noch kein Postfach angelegt."
+msgstr ""
+
+msgid "Mail-Header"
+msgstr ""
+
+msgid "Bewerten wie"
+msgstr ""
+
+msgid ""
+"Das Postfach bzw. Profil bestimmt, welche Authentication-Results und "
+"Received-Header als vertrauenswürdig gelten."
+msgstr ""
+
+msgid "DNSBL live abfragen"
+msgstr ""
+
+msgid ""
+"Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. "
+"Aegis, 2FAS, Google Authenticator, 1Password)."
+msgstr ""
+
+msgid "Wiederherstellungscodes"
+msgstr ""
+
+msgid "Zwei-Faktor-Anmeldung ist eingeschaltet."
+msgstr ""
+
+msgid ""
+"Diese Codes jetzt sicher aufbewahren (z. B. im Passwortmanager). Jeder "
+"Code gilt einmal, falls das Telefon fehlt. Sie werden nur jetzt "
+"angezeigt."
+msgstr ""
+
+msgid "Gespeichert – weiter"
+msgstr ""
+
+msgid ""
+"Der Administrator schreibt die Zwei-Faktor-Anmeldung vor. Bitte jetzt "
+"einrichten."
+msgstr ""
+
+msgid "1. QR-Code scannen"
+msgstr ""
+
+msgid "Oder den Schlüssel von Hand eingeben:"
+msgstr ""
+
+msgid "2. Code bestätigen"
+msgstr ""
+

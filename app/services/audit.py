@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.db.base import utcnow
 from app.db.models import AuditEntry, Brand, Dnsbl, HeuristicConfig, Rule, Subscription, SystemSetting, User
+from app.i18n import N_
 
 
 @dataclass(frozen=True)
@@ -36,8 +37,8 @@ IGNORED = {
     "status_reason", "consecutive_errors", "queries", "errors", "last_response_ms", "paused_reason", "locked_until",
 }
 SECRETS = {"password_hash", "totp_secret_enc", "apprise_url_enc", "key_enc", "oidc_sub", "auth_enc"}
-TYPE_LABELS = {"User": "Benutzer", "Rule": "Globale Regel", "Brand": "Marke", "HeuristicConfig": "Heuristik",
-               "Subscription": "Globales Abo", "Dnsbl": "Globale DNSBL", "SystemSetting": "Einstellung"}
+TYPE_LABELS = {"User": N_("Benutzer"), "Rule": N_("Globale Regel"), "Brand": N_("Marke"), "HeuristicConfig": N_("Heuristik"),
+               "Subscription": N_("Globales Abo"), "Dnsbl": N_("Globale DNSBL"), "SystemSetting": N_("Einstellung")}
 
 
 def set_actor(db: Session, user: User | None) -> None:

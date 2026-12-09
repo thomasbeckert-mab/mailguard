@@ -11,6 +11,7 @@ from app.auth.crypto import get_secret_box
 from app.config import Settings, get_settings
 from app.db.base import utcnow
 from app.db.models import MailAction, SystemSetting, User
+from app.i18n import _
 from app.services import digest, logs, undo
 from app.services.api_tokens import ApiTokenService
 from app.services.errors import ValidationError
@@ -40,15 +41,17 @@ async def accept(sid: int, request: Request, user: User = Depends(current_user),
         s = SuggestionService(db).accept(user, sid, disable_rule=data["disable_rule"])
     except ValidationError as exc:
         return redirect(back(request, "/suggestions"), exc.message, "warn")
-    target = "Whitelist" if s.kind == "white" else "Blacklist"
-    extra = " Die Regel ist für dich abgeschaltet." if data["disable_rule"] else ""
-    return redirect(back(request, "/suggestions"), f"„{s.value}“ auf die {target} übernommen.{extra}")
+    text = _("„%(value)s“ auf die Whitelist übernommen.", value=s.value) if s.kind == "white" \
+        else _("„%(value)s“ auf die Blacklist übernommen.", value=s.value)
+    if data["disable_rule"]:
+        text += " " + _("Die Regel ist für dich abgeschaltet.")
+    return redirect(back(request, "/suggestions"), text)
 
 
 @router.post("/suggestions/{sid}/dismiss", dependencies=write_guard)
 async def dismiss(sid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = SuggestionService(db).dismiss(user, sid)
-    return redirect(back(request, "/suggestions"), f"Vorschlag für „{s.value}“ verworfen.")
+    return redirect(back(request, "/suggestions"), _("Vorschlag für „%(value)s“ verworfen.", value=s.value))
 
 
 # ------------------------------------------------------------------ Protokoll
@@ -83,7 +86,8 @@ async def undo_action(aid: int, request: Request, user: User = Depends(current_u
         res = await request.app.state.runner.undo(user.id, aid, whitelist=data.get("whitelist") == "1")
     except ValidationError as exc:
         return redirect(back(request, "/log"), exc.message, "err")
-    return redirect(back(request, "/log"), ("Rückgängig gemacht. " if res.ok else "Nicht möglich: ") + res.message,
+    return redirect(back(request, "/log"), _("Rückgängig gemacht. %(msg)s", msg=res.message) if res.ok
+                    else _("Nicht möglich: %(msg)s", msg=res.message),
                     "ok" if res.ok else "err")
 
 
@@ -95,12 +99,12 @@ async def undo_action(aid: int, request: Request, user: User = Depends(current_u
 def _nospam_context(db, settings, token: str):
     ids = digest.read_token(settings, token)
     if ids is None:
-        return None, "Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage)."
+        return None, _("Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage).")
     user_id, action_id = ids
     act = db.get(MailAction, action_id)
     user = db.get(User, user_id)
     if act is None or user is None or act.owner_id != user_id or not user.is_active:
-        return None, "Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage)."
+        return None, _("Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage).")
     return act, undo.blocker(act)
 
 
@@ -140,20 +144,20 @@ async def digest_settings(request: Request, user: User = Depends(current_user), 
     data = await form_dict(request, checkboxes=("enabled",))
     if data.get("action") == "test":
         if not user.apprise_url_enc:
-            return redirect("/profile", "Bitte zuerst eine Apprise-URL einrichten.", "err")
+            return redirect("/profile", _("Bitte zuerst eine Apprise-URL einrichten."), "err")
         n = digest.send_for_user(db, settings, user, force=True)
         if n is None:
-            return redirect("/profile", "Zusammenfassung konnte nicht gesendet werden.", "err")
-        return redirect("/profile", f"Vorschau gesendet ({n} Mails der letzten 24 Stunden)." if n
-                        else "In den letzten 24 Stunden gab es keine neuen Spam-Mails – nichts gesendet.")
+            return redirect("/profile", _("Zusammenfassung konnte nicht gesendet werden."), "err")
+        return redirect("/profile", _("Vorschau gesendet (%(n)s Mails der letzten 24 Stunden).", n=n) if n
+                        else _("In den letzten 24 Stunden gab es keine neuen Spam-Mails – nichts gesendet."))
     on = bool(data.get("enabled"))
     if on and not user.apprise_url_enc:
-        return redirect("/profile", "Für die Zusammenfassung zuerst eine Apprise-URL einrichten.", "err")
+        return redirect("/profile", _("Für die Zusammenfassung zuerst eine Apprise-URL einrichten."), "err")
     if on and not user.digest_enabled:
         user.digest_sent_at = utcnow()  # erst ab jetzt sammeln, nicht rückwirkend
     user.digest_enabled = on
-    return redirect("/profile", f"Tägliche Zusammenfassung um {settings.digest_hour}:00 Uhr eingeschaltet." if on
-                    else "Tägliche Zusammenfassung ausgeschaltet.")
+    return redirect("/profile", _("Tägliche Zusammenfassung um %(h)s:00 Uhr eingeschaltet.", h=settings.digest_hour) if on
+                    else _("Tägliche Zusammenfassung ausgeschaltet."))
 
 
 # ------------------------------------------------------------------ Profil
@@ -193,7 +197,7 @@ def totp_setup(request: Request, user: User = Depends(current_user), db: Session
     if user.totp_enabled:
         return redirect("/profile")
     if not user.password_hash:
-        return redirect("/profile", "Bei Anmeldung über SSO bzw. Reverse-Proxy regelt dieser den zweiten Faktor.",
+        return redirect("/profile", _("Bei Anmeldung über SSO bzw. Reverse-Proxy regelt dieser den zweiten Faktor."),
                         "err")
     secret = totp.new_secret()
     resp = _totp_page(request, db, user, settings, secret)
@@ -212,7 +216,7 @@ async def totp_enable(request: Request, user: User = Depends(current_user), db: 
         pending = {}
     secret = pending.get("s") if pending.get("u") == user.id else None
     if not secret:
-        return redirect("/profile/2fa", "Die Einrichtung ist abgelaufen – bitte den neuen QR-Code scannen.", "err")
+        return redirect("/profile/2fa", _("Die Einrichtung ist abgelaufen – bitte den neuen QR-Code scannen."), "err")
     try:
         codes = UserService(db, settings).enable_totp(user, secret, data.get("code", ""))
     except ValidationError as exc:
@@ -241,7 +245,7 @@ async def totp_disable(request: Request, user: User = Depends(current_user), db:
         UserService(db, settings).disable_totp(user, data.get("password", ""), data.get("code", ""))
     except ValidationError as exc:
         return _profile(request, user, exc.message, 400)
-    return redirect("/profile", "Zwei-Faktor-Anmeldung ausgeschaltet.")
+    return redirect("/profile", _("Zwei-Faktor-Anmeldung ausgeschaltet."))
 
 
 @router.get("/profile")
@@ -254,12 +258,12 @@ async def change_password(request: Request, user: User = Depends(current_user), 
                           settings: Settings = Depends(settings_dep)):
     data = await form_dict(request)
     if data.get("new") != data.get("repeat"):
-        return _profile(request, user, "Die neuen Passwörter stimmen nicht überein.", 400)
+        return _profile(request, user, _("Die neuen Passwörter stimmen nicht überein."), 400)
     try:
         UserService(db, settings).change_password(user, data.get("current", ""), data.get("new", ""))
     except ValidationError as exc:
         return _profile(request, user, exc.message, 400)
-    return redirect("/profile", "Passwort geändert.")
+    return redirect("/profile", _("Passwort geändert."))
 
 
 @router.get("/profile/export")
@@ -282,7 +286,7 @@ async def import_settings(request: Request, user: User = Depends(current_user), 
     form = await request.form()
     upload = form.get("file")
     if upload is None or not hasattr(upload, "read"):
-        return _profile(request, user, "Bitte eine Exportdatei auswählen.", 400)
+        return _profile(request, user, _("Bitte eine Exportdatei auswählen."), 400)
     raw = await upload.read(settings_io.MAX_BYTES + 1)
     try:
         report = settings_io.import_data(db, settings, user, raw)
@@ -307,7 +311,7 @@ async def create_token(request: Request, user: User = Depends(current_user), db:
 @router.post("/profile/tokens/{tid}/delete", dependencies=write_guard)
 async def revoke_token(tid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     ok = ApiTokenService(db).revoke(user, tid)
-    return redirect("/profile#h-api", "API-Token widerrufen." if ok else "Dieses Token gibt es nicht mehr.",
+    return redirect("/profile#h-api", _("API-Token widerrufen.") if ok else _("Dieses Token gibt es nicht mehr."),
                     "ok" if ok else "warn")
 
 
@@ -317,19 +321,19 @@ async def notifications(request: Request, user: User = Depends(current_user), db
     url = str(form.get("apprise_url") or "").strip()
     action = str(form.get("action") or "save")
     if url and not validate_apprise_url(url):
-        return _profile(request, user, "Diese Apprise-URL wird nicht erkannt (z. B. ntfys://ntfy.sh/thema).", 400)
+        return _profile(request, user, _("Diese Apprise-URL wird nicht erkannt (z. B. ntfys://ntfy.sh/thema)."), 400)
     if action == "test":
         target = url or (get_secret_box().decrypt(user.apprise_url_enc) if user.apprise_url_enc else "")
         if not target:
-            return _profile(request, user, "Bitte zuerst eine Apprise-URL angeben.", 400)
+            return _profile(request, user, _("Bitte zuerst eine Apprise-URL angeben."), 400)
         ok = Notifier(background=False).test(target)
-        return redirect("/profile", "Testnachricht gesendet." if ok else "Testnachricht konnte nicht gesendet werden.",
+        return redirect("/profile", _("Testnachricht gesendet.") if ok else _("Testnachricht konnte nicht gesendet werden."),
                         "ok" if ok else "err")
     if action == "remove":
         user.apprise_url_enc = None
-        return redirect("/profile", "Benachrichtigungen ausgeschaltet.")
+        return redirect("/profile", _("Benachrichtigungen ausgeschaltet."))
     if url:
         user.apprise_url_enc = get_secret_box().encrypt(url)
     allowed = set(USER_EVENTS) | (set(ADMIN_EVENTS) if user.is_admin else set())
     user.notify_events = [e for e in form.getlist("events") if e in allowed]
-    return redirect("/profile", "Benachrichtigungen gespeichert.")
+    return redirect("/profile", _("Benachrichtigungen gespeichert."))

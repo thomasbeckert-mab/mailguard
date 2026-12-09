@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.db.models import User
+from app.i18n import _
 from app.providers.oauth import OAuthError
 from app.services.errors import ValidationError
 from app.services.mailboxes import MailboxService
@@ -19,7 +20,7 @@ router = APIRouter()
 async def google_callback(code: str = "", state: str = "", error: str = "", user: User = Depends(current_user),
                           db: Session = Depends(get_db), settings: Settings = Depends(settings_dep)):
     if error or not code:
-        return redirect("/mailboxes", "Google-Anmeldung abgebrochen.", "warn")
+        return redirect("/mailboxes", _("Google-Anmeldung abgebrochen."), "warn")
     svc = MailboxService(db, settings)
     try:
         mb = await svc.finish_google_auth(user, code, state)
@@ -28,4 +29,4 @@ async def google_callback(code: str = "", state: str = "", error: str = "", user
     db.commit()
     report = await svc.test_connection(user, mb.id)
     db.commit()
-    return redirect("/mailboxes", "Google-Anmeldung erfolgreich. " + report.message, "ok" if report.ok else "warn")
+    return redirect("/mailboxes", _("Google-Anmeldung erfolgreich. %(msg)s", msg=report.message), "ok" if report.ok else "warn")

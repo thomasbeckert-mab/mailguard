@@ -19,6 +19,7 @@ from app.config import Settings
 from app.db.base import utcnow
 from app.db.models import Mailbox
 from app.events.bus import MAILBOX_ERROR, MAILBOX_REAUTH, bus
+from app.i18n import _
 from app.imap.connection import ImapAuthError, ImapConnection, ImapError, ImapNetworkError, ImapThrottled
 from app.providers.oauth import OAuthError, ReauthRequired, TokenSet, oauth_client
 
@@ -120,7 +121,7 @@ class MailboxConnector:
         creds = self.credentials(mailbox)
         tokens = TokenSet.from_credentials(creds)
         if tokens is None:
-            raise ReauthRequired("Noch keine Anmeldung erfolgt.")
+            raise ReauthRequired(_("Noch keine Anmeldung erfolgt."))
         if tokens.needs_refresh():
             client = oauth_client(mailbox.provider, self.settings, self._http)
             tokens = await client.refresh(tokens)
@@ -151,7 +152,7 @@ class MailboxConnector:
         mailbox.last_error = message
         if isinstance(err, ImapAuthError) and mailbox.auth_type != "oauth2":
             mailbox.status = "error"
-            message = f"{message} Bitte Passwort bzw. App-Passwort prüfen."
+            message = f"{message} " + _("Bitte Passwort bzw. App-Passwort prüfen.")
             mailbox.last_error = message
         elif not isinstance(err, (ImapNetworkError, ImapThrottled)) or mailbox.error_count >= 3:
             mailbox.status = "error"  # kurze Netzwerkaussetzer nicht sofort als Fehler anzeigen
@@ -164,11 +165,11 @@ class MailboxConnector:
 
     def check_available(self, mailbox: Mailbox, ignore_backoff: bool = False) -> None:
         if not mailbox.enabled:
-            raise MailboxUnavailable("Postfach ist deaktiviert.", "disabled")
+            raise MailboxUnavailable(_("Postfach ist deaktiviert."), "disabled")
         if mailbox.status == "reauth":
-            raise MailboxUnavailable("Neu anmelden erforderlich.", "reauth")
+            raise MailboxUnavailable(_("Neu anmelden erforderlich."), "reauth")
         if not ignore_backoff and mailbox.backoff_until and mailbox.backoff_until > utcnow():
-            raise MailboxUnavailable(f"Pause nach Fehlern bis {mailbox.backoff_until:%H:%M} UTC.", "backoff")
+            raise MailboxUnavailable(_("Pause nach Fehlern bis %(backoff_until)s UTC.", backoff_until=f'{mailbox.backoff_until:%H:%M}'), "backoff")
 
     # ------------------------------------------------------------------ Verbinden
 
@@ -182,7 +183,7 @@ class MailboxConnector:
             else:
                 password = self.credentials(mailbox).get("password")
                 if not password:
-                    raise ImapAuthError("Kein Passwort hinterlegt.")
+                    raise ImapAuthError(_("Kein Passwort hinterlegt."))
                 await asyncio.to_thread(conn.login_password, mailbox.username, password)
         except BaseException:
             await asyncio.to_thread(conn.logout)

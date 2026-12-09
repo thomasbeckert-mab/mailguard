@@ -15,6 +15,7 @@ from app.dnsbl.codes import CodeSpecError, classify, validate_spec
 from app.dnsbl.resolver import DnsResolver, DnsResolverBase
 from app.dnsbl.templates import TEMPLATES
 from app.events.bus import DNSBL_PAUSED, RULE_CHANGED, bus
+from app.i18n import N_, _
 from app.rules.loader import dnsbl_to_list, resolve_zone
 from app.services.errors import Forbidden, NotFound, ValidationError
 
@@ -22,7 +23,7 @@ log = logging.getLogger(__name__)
 
 PAUSE_AFTER_ERRORS = 5
 TYPES = ("ip", "rhsbl", "uribl", "dnswl")
-TYPE_LABELS = {"ip": "IP", "rhsbl": "RHSBL", "uribl": "URIBL", "dnswl": "Whitelist"}
+TYPE_LABELS = {"ip": "IP", "rhsbl": "RHSBL", "uribl": "URIBL", "dnswl": N_("Whitelist")}
 
 _resolver: DnsResolver | None = None
 
@@ -54,9 +55,9 @@ def _code_weight(value) -> float | None:
     try:
         w = float(str(value).replace(",", "."))
     except ValueError:
-        raise ValidationError("Punkte bitte als Zahl angeben, z. B. 2 oder 2,5.", "return_codes") from None
+        raise ValidationError(_("Punkte bitte als Zahl angeben, z. B. 2 oder 2,5."), "return_codes") from None
     if not 0 <= w <= 100:
-        raise ValidationError("Punkte müssen zwischen 0 und 100 liegen.", "return_codes")
+        raise ValidationError(_("Punkte müssen zwischen 0 und 100 liegen."), "return_codes")
     return w
 
 
@@ -75,7 +76,7 @@ def _check_codes(return_codes: list[dict], error_codes: list[str]) -> tuple[list
     except (CodeSpecError, KeyError) as exc:
         raise ValidationError(str(exc), "return_codes") from None
     if not rc:
-        raise ValidationError("Mindestens ein Rückgabecode muss als Treffer gelten.", "return_codes")
+        raise ValidationError(_("Mindestens ein Rückgabecode muss als Treffer gelten."), "return_codes")
     return rc, ec
 
 
@@ -110,12 +111,12 @@ class DnsblService:
                template_key: str | None = None, blocks_public_resolvers: bool = False) -> Dnsbl:
         self._check_create(actor, global_)
         if not name.strip():
-            raise ValidationError("Bitte einen Namen angeben.", "name")
+            raise ValidationError(_("Bitte einen Namen angeben."), "name")
         if type_ not in TYPES:
-            raise ValidationError("Unbekannter Listentyp.", "type")
+            raise ValidationError(_("Unbekannter Listentyp."), "type")
         zone = zone.strip().strip(".").lower()
         if not zone or " " in zone or "." not in zone:
-            raise ValidationError("Bitte eine gültige Zone angeben, z. B. zen.spamhaus.org.", "zone")
+            raise ValidationError(_("Bitte eine gültige Zone angeben, z. B. zen.spamhaus.org."), "zone")
         rc, ec = _check_codes(return_codes, error_codes or [])
         d = Dnsbl(
             owner_id=None if global_ else actor.id, name=name.strip()[:200], type=type_, zone=zone,
@@ -147,7 +148,7 @@ class DnsblService:
     def set_enabled(self, actor: User, dnsbl_id: int, enabled: bool) -> Dnsbl:
         d = get_editable(self.db, Dnsbl, dnsbl_id, actor)
         if enabled and resolve_zone(d.zone, d.key_enc) is None:
-            raise ValidationError("Für diese Liste fehlt der Zugangsschlüssel (z. B. SPAMHAUS_DQS_KEY).")
+            raise ValidationError(_("Für diese Liste fehlt der Zugangsschlüssel (z. B. SPAMHAUS_DQS_KEY)."))
         d.enabled = bool(enabled)
         if enabled:  # Einschalten hebt eine automatische Pause auf
             d.paused, d.paused_reason, d.consecutive_errors = False, None, 0
@@ -158,7 +159,7 @@ class DnsblService:
         d = get_editable(self.db, Dnsbl, dnsbl_id, actor)
         if "name" in fields:
             if not str(fields["name"]).strip():
-                raise ValidationError("Bitte einen Namen angeben.", "name")
+                raise ValidationError(_("Bitte einen Namen angeben."), "name")
             d.name = str(fields["name"]).strip()[:200]
         if "return_codes" in fields or "error_codes" in fields:
             d.return_codes, d.error_codes = _check_codes(
@@ -189,32 +190,36 @@ class DnsblService:
         d = get_visible(self.db, Dnsbl, dnsbl_id, actor)
         lst = dnsbl_to_list(d)
         if lst is None:
-            return TestResult(False, "Zugangsschlüssel fehlt.")
+            return TestResult(False, _("Zugangsschlüssel fehlt."))
         if not d.test_entry:
-            return TestResult(False, "Für diese Liste ist kein Testeintrag bekannt.")
+            return TestResult(False, _("Für diese Liste ist kein Testeintrag bekannt."))
         is_ip = d.type in ("ip", "dnswl")
         name = ip_query_name(d.test_entry, lst.zone) if is_ip else domain_query_name(d.test_entry, lst.zone)
         ans = await self.resolver.query(name, "A")
         shown = name.replace(lst.zone, d.zone) if lst.zone != d.zone else name  # Schlüssel nicht anzeigen
         if ans.timeout:
-            return TestResult(False, "Zeitüberschreitung – Resolver oder Liste nicht erreichbar.", shown)
+            return TestResult(False, _("Zeitüberschreitung – Resolver oder Liste nicht erreichbar."), shown)
         if ans.error:
-            return TestResult(False, f"DNS-Fehler: {ans.error}", shown)
+            return TestResult(False, _("DNS-Fehler: %(error)s", error=ans.error), shown)
         if ans.nxdomain or not ans.values:
             if d.blocks_public_resolvers and not self.settings.dnsbl_resolver:
-                return TestResult(False, "Keine Antwort auf den Testeintrag. Diese Liste beantwortet Anfragen über "
+                return TestResult(False, _("Keine Antwort auf den Testeintrag. Diese Liste beantwortet Anfragen über "
                                          "öffentliche Resolver (z. B. 8.8.8.8) nicht – eigenen Resolver "
-                                         "(DNSBL_RESOLVER) verwenden.", shown)
-            return TestResult(False, "Testeintrag nicht gelistet – Zone falsch oder Liste abgeschaltet?", shown)
+                                         "(DNSBL_RESOLVER) verwenden."), shown)
+            return TestResult(False, _("Testeintrag nicht gelistet – Zone falsch oder Liste abgeschaltet?"), shown)
         c = classify(ans.values, lst.return_codes, lst.error_codes)
         codes = ", ".join(c.all_codes)
         if c.error:
-            hint = " Der Resolver wird vermutlich als öffentlich blockiert – eigenen Resolver (DNSBL_RESOLVER) verwenden." \
-                if d.blocks_public_resolvers or not self.settings.dnsbl_resolver else ""
-            return TestResult(False, f"Liste meldet {c.error}.{hint}", shown, c.all_codes)
+            text = _("Liste meldet %(error)s.", error=c.error)
+            if d.blocks_public_resolvers or not self.settings.dnsbl_resolver:
+                text += " " + _("Der Resolver wird vermutlich als öffentlich blockiert – eigenen Resolver "
+                                "(DNSBL_RESOLVER) verwenden.")
+            return TestResult(False, text, shown, c.all_codes)
         if c.listed:
-            return TestResult(True, f"Liste antwortet korrekt: {codes} ({c.meaning or 'Treffer'}).", shown, c.all_codes)
-        return TestResult(True, f"Liste antwortet: {codes} (gilt laut Rückgabecodes nicht als Treffer).", shown, c.all_codes)
+            return TestResult(True, _("Liste antwortet korrekt: %(codes)s (%(meaning)s).", codes=codes,
+                                      meaning=c.meaning or _("Treffer")), shown, c.all_codes)
+        return TestResult(True, _("Liste antwortet: %(codes)s (gilt laut Rückgabecodes nicht als Treffer).", codes=codes),
+                          shown, c.all_codes)
 
     def resolver_status(self) -> dict:
         r = self.resolver
@@ -223,8 +228,8 @@ class DnsblService:
             "custom": custom,
             "nameservers": getattr(r, "nameservers", []),
             "warning": None if custom else (
-                "Kein eigener Resolver gesetzt (DNSBL_RESOLVER). Spamhaus, URIBL und DNSWL.org "
-                "beantworten Anfragen über öffentliche Resolver nicht oder nur mit Fehlercodes."
+                _("Kein eigener Resolver gesetzt (DNSBL_RESOLVER). Spamhaus, URIBL und DNSWL.org "
+                "beantworten Anfragen über öffentliche Resolver nicht oder nur mit Fehlercodes.")
             ),
         }
 

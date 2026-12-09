@@ -4,6 +4,8 @@ from __future__ import annotations
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
+from app.i18n import _
+
 _hasher = PasswordHasher()
 
 # Hash eines Zufallspassworts – für gleichbleibende Laufzeit bei unbekannten Benutzern
@@ -33,5 +35,5 @@ def needs_rehash(password_hash: str) -> bool:
 def validate_password(password: str) -> str | None:
     """Gibt eine Fehlermeldung zurück oder None."""
     if len(password) < MIN_PASSWORD_LENGTH:
-        return f"Das Passwort muss mindestens {MIN_PASSWORD_LENGTH} Zeichen lang sein."
+        return _("Das Passwort muss mindestens %(MIN_PASSWORD_LENGTH)s Zeichen lang sein.", MIN_PASSWORD_LENGTH=MIN_PASSWORD_LENGTH)
     return None

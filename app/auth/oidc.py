@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 import httpx
 
 from app.config import Settings
+from app.i18n import _
 
 
 class OIDCError(Exception):
@@ -28,9 +29,9 @@ class OIDCIdentity:
 class OIDCClient:
     def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None):
         if not settings.oidc_enabled:
-            raise OIDCError("OIDC ist nicht konfiguriert")
+            raise OIDCError(_("OIDC ist nicht konfiguriert"))
         if not settings.base_url:
-            raise OIDCError("Für OIDC muss BASE_URL gesetzt sein")
+            raise OIDCError(_("Für OIDC muss BASE_URL gesetzt sein"))
         self.settings = settings
         self._http = http
         self._meta: dict[str, Any] | None = None
@@ -83,7 +84,7 @@ class OIDCClient:
 
     async def exchange(self, code: str, state: str, saved: dict[str, str]) -> OIDCIdentity:
         if not saved or not secrets.compare_digest(state or "", saved.get("state", "")):
-            raise OIDCError("Ungültiger OIDC-Status")
+            raise OIDCError(_("Ungültiger OIDC-Status"))
         meta = await self.metadata()
         client = await self._client()
         try:
@@ -98,19 +99,19 @@ class OIDCClient:
                 data["client_secret"] = self.settings.oidc_client_secret
             tok = await client.post(meta["token_endpoint"], data=data)
             if tok.status_code != 200:
-                raise OIDCError("Token-Abruf fehlgeschlagen")
+                raise OIDCError(_("Token-Abruf fehlgeschlagen"))
             access_token = tok.json().get("access_token")
             # Identität über den userinfo-Endpunkt (TLS-gesichert, direkt vom Issuer) –
             # so ist keine eigene JWT-Signaturprüfung nötig.
             info = await client.get(meta["userinfo_endpoint"], headers={"Authorization": f"Bearer {access_token}"})
             if info.status_code != 200:
-                raise OIDCError("userinfo-Abruf fehlgeschlagen")
+                raise OIDCError(_("userinfo-Abruf fehlgeschlagen"))
             claims = info.json()
         finally:
             if self._http is None:
                 await client.aclose()
         sub = claims.get("sub")
         if not sub:
-            raise OIDCError("Kein 'sub' in der Antwort")
+            raise OIDCError(_("Kein 'sub' in der Antwort"))
         username = claims.get("preferred_username") or claims.get("email") or sub
         return OIDCIdentity(sub=str(sub), username=str(username), email=claims.get("email"))

@@ -1,0 +1,3293 @@
+# English translations for mailguard.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the mailguard project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: mailguard VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-09 06:37+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "Nicht gefunden"
+msgstr "Not found"
+
+msgid "Diese Seite oder diesen Eintrag gibt es nicht."
+msgstr "This page or entry does not exist."
+
+msgid "Keine Berechtigung"
+msgstr "Access denied"
+
+msgid "Dafür fehlen dir die Rechte."
+msgstr "You don't have permission for this."
+
+msgid "Nicht erlaubt"
+msgstr "Not allowed"
+
+msgid "OIDC ist nicht konfiguriert"
+msgstr "OIDC is not configured"
+
+msgid "Für OIDC muss BASE_URL gesetzt sein"
+msgstr "OIDC requires BASE_URL to be set"
+
+msgid "Ungültiger OIDC-Status"
+msgstr "Invalid OIDC state"
+
+msgid "Token-Abruf fehlgeschlagen"
+msgstr "Token request failed"
+
+msgid "userinfo-Abruf fehlgeschlagen"
+msgstr "userinfo request failed"
+
+msgid "Kein 'sub' in der Antwort"
+msgstr "No 'sub' in the response"
+
+#, python-format
+msgid "Das Passwort muss mindestens %(MIN_PASSWORD_LENGTH)s Zeichen lang sein."
+msgstr "The password must be at least %(MIN_PASSWORD_LENGTH)s characters long."
+
+#, python-format
+msgid "Ungültige Bitmaske: %(spec)s"
+msgstr "Invalid bit mask: %(spec)s"
+
+#, python-format
+msgid "Bitmaske außerhalb 1–255: %(spec)s"
+msgstr "Bit mask outside 1–255: %(spec)s"
+
+#, python-format
+msgid "Ungültiger Bereich: %(spec)s"
+msgstr "Invalid range: %(spec)s"
+
+#, python-format
+msgid "Bereich außerhalb 0–255: %(spec)s"
+msgstr "Range outside 0–255: %(spec)s"
+
+#, python-format
+msgid "Ungültiger Rückgabecode: %(spec)s"
+msgstr "Invalid return code: %(spec)s"
+
+msgid "Kostenlos mit Fair-Use-Regel. 127.255.255.x gilt als Fehler, nie als Treffer."
+msgstr "Free under a fair-use policy. 127.255.255.x counts as an error, never as a hit."
+
+msgid "Prüft Absenderdomain und Link-Domains (max. 20 je Mail)."
+msgstr "Checks the sender domain and link domains (max. 20 per mail)."
+
+msgid "Sehr neu registrierte Domains (bis 24 h). Nur mit kostenlosem DQS-Schlüssel (SPAMHAUS_DQS_KEY)."
+msgstr "Newly registered domains (up to 24 h). Only with a free DQS key (SPAMHAUS_DQS_KEY)."
+
+msgid "Kurzlebige Liste aus Spam-Meldungen."
+msgstr "Short-lived list built from spam reports."
+
+msgid "Reputationsliste; 127.0.0.13/.14 (geringes Risiko) gelten nicht als Treffer."
+msgstr "Reputation list; 127.0.0.13/.14 (low risk) do not count as hits."
+
+msgid "Kostenlose Registrierung des Resolvers nötig."
+msgstr "Free registration of the resolver required."
+
+msgid "Domains aus Links im Mailtext. Kostenlos für kleine Installationen."
+msgstr "Domains from links in the mail body. Free for small installations."
+
+msgid "Domains aus Links im Mailtext; „grey“ (Bit 4) gilt nicht als Treffer."
+msgstr "Domains from links in the mail body; “grey” (bit 4) does not count as a hit."
+
+msgid ""
+"Treffer wirkt als Whitelist, zwischen globaler Whitelist und persönlicher Blacklist. Vertrauensstufe 0 gilt nicht als"
+" Treffer."
+msgstr ""
+"A hit acts as a whitelist, between the global whitelist and the personal blacklist. Trust level 0 does not count as a"
+" hit."
+
+#, python-format
+msgid "Der Server drosselt die Verbindung: %(v)s"
+msgstr "The server is throttling the connection: %(v)s"
+
+msgid "Anmeldung abgelehnt."
+msgstr "Login rejected."
+
+msgid "Zertifikat des Servers ist ungültig."
+msgstr "The server's certificate is invalid."
+
+msgid "Zeitüberschreitung bei der Verbindung."
+msgstr "Connection timed out."
+
+#, python-format
+msgid "Verbindung vom Server getrennt: %(v)s"
+msgstr "Connection closed by the server: %(v)s"
+
+#, python-format
+msgid "Verbindung vom Server getrennt: %(error)s"
+msgstr "Connection closed by the server: %(error)s"
+
+msgid "Servername nicht gefunden."
+msgstr "Server name not found."
+
+#, python-format
+msgid "Verbindung fehlgeschlagen: %(error)s"
+msgstr "Connection failed: %(error)s"
+
+msgid "OAuth2-Anmeldung abgelehnt."
+msgstr "OAuth2 login rejected."
+
+msgid "Noch keine Anmeldung erfolgt."
+msgstr "Not logged in yet."
+
+msgid "Bitte Passwort bzw. App-Passwort prüfen."
+msgstr "Please check the password or app password."
+
+msgid "Postfach ist deaktiviert."
+msgstr "Mailbox is disabled."
+
+msgid "Neu anmelden erforderlich."
+msgstr "Sign-in required again."
+
+#, python-format
+msgid "Pause nach Fehlern bis %(backoff_until)s UTC."
+msgstr "Paused after errors until %(backoff_until)s UTC."
+
+msgid "Kein Passwort hinterlegt."
+msgstr "No password stored."
+
+#, python-format
+msgid "Antwort des Servers nicht lesbar (%(exc)s)."
+msgstr "Server response not readable (%(exc)s)."
+
+msgid "Weiterleitung ohne Ziel."
+msgstr "Redirect without a target."
+
+msgid "Anmeldung abgelehnt – Benutzername oder (App-)Passwort prüfen."
+msgstr "Login rejected – check the username or (app) password."
+
+#, python-format
+msgid "Server antwortete mit HTTP %(status_code)s."
+msgstr "Server responded with HTTP %(status_code)s."
+
+msgid "Antwort größer als 20 MB."
+msgstr "Response larger than 20 MB."
+
+msgid "Zu viele Weiterleitungen."
+msgstr "Too many redirects."
+
+msgid "Kein Adressbuch gefunden – bitte die Adresse des Adressbuchs angeben."
+msgstr "No address book found – please enter the address book's URL."
+
+#, python-format
+msgid "Verbindung fehlgeschlagen (%(error)s)."
+msgstr "Connection failed (%(error)s)."
+
+msgid "Nur HTTPS-Adressen sind erlaubt."
+msgstr "Only HTTPS URLs are allowed."
+
+msgid "Ungültige Adresse."
+msgstr "Invalid URL."
+
+msgid "Zugangsdaten in der Adresse sind nicht erlaubt."
+msgstr "Credentials in the URL are not allowed."
+
+#, python-format
+msgid "Server antwortet mit HTTP %(status_code)s."
+msgstr "Server responds with HTTP %(status_code)s."
+
+#, python-format
+msgid "Liste ist größer als %(v)s MB."
+msgstr "List is larger than %(v)s MB."
+
+msgid "Zeitüberschreitung beim Abruf."
+msgstr "Timed out while fetching."
+
+#, python-format
+msgid "Abruf fehlgeschlagen: %(error)s"
+msgstr "Fetch failed: %(error)s"
+
+msgid "Binärdatei – keine Textliste"
+msgstr "Binary file – not a text list"
+
+msgid "CSV: keine Spalte für den Wert gefunden (erwartet z. B. 'value' oder 'domain')"
+msgstr "CSV: no column found for the value (expected e.g. 'value' or 'domain')"
+
+#, python-format
+msgid "Ungültiges JSON: %(msg)s (Zeile %(lineno)s)"
+msgstr "Invalid JSON: %(msg)s (line %(lineno)s)"
+
+msgid "JSON: keine Liste gefunden (erwartet ein Array oder 'entries')"
+msgstr "JSON: no list found (expected an array or 'entries')"
+
+msgid "JSON: erwartet ein Array oder Objekt"
+msgstr "JSON: expected an array or object"
+
+#, python-format
+msgid "Unbekanntes Format: %(fmt)s"
+msgstr "Unknown format: %(fmt)s"
+
+msgid "Wegwerf-E-Mail-Domains"
+msgstr "Disposable email domains"
+
+msgid "Gepflegte Liste von Wegwerf-Adressdiensten (ca. 10.000 Domains), konservativ."
+msgstr "Curated list of disposable address services (approx. 10,000 domains), conservative."
+
+msgid "Wegwerf-E-Mail-Domains (umfangreich)"
+msgstr "Disposable email domains (extensive)"
+
+msgid ""
+"Sehr umfangreiche, automatisch gesammelte Liste (über 100.000 Domains). Mehr Treffer, aber auch mehr Fehltreffer "
+"möglich."
+msgstr "Very large, automatically collected list (over 100,000 domains). More hits, but also more false positives possible."
+
+msgid "Exakte Adresse"
+msgstr "Exact address"
+
+msgid "Betreff"
+msgstr "Subject"
+
+msgid "Bitte einen Wert angeben."
+msgstr "Please enter a value."
+
+msgid "Der Wert ist zu lang (max. 500 Zeichen)."
+msgstr "The value is too long (max. 500 characters)."
+
+msgid "Unbekannter oder nicht erkennbarer Regeltyp."
+msgstr "Unknown or unrecognisable rule type."
+
+msgid "Keine gültige E-Mail-Adresse."
+msgstr "Not a valid email address."
+
+msgid "Keine gültige Domain."
+msgstr "Not a valid domain."
+
+msgid "Dieses Muster würde (fast) alles treffen."
+msgstr "This pattern would match (almost) everything."
+
+msgid "Unbekannter Vergleich für Betreff."
+msgstr "Unknown comparison for subject."
+
+msgid "Header bitte als „Name: Wert“ angeben, z. B. „X-Mailer: MassMail“."
+msgstr "Please enter the header as “Name: value”, e.g. “X-Mailer: MassMail”."
+
+msgid "Ungültiger Header-Name."
+msgstr "Invalid header name."
+
+msgid "Bitte einen Wert für den Header angeben."
+msgstr "Please enter a value for the header."
+
+msgid "Unbekannter Vergleich für Header."
+msgstr "Unknown comparison for header."
+
+msgid "Antwort ohne access_token"
+msgstr "Response without access_token"
+
+msgid "MS_CLIENT_ID ist nicht gesetzt – Outlook.com braucht eine App-Registrierung."
+msgstr "MS_CLIENT_ID is not set – Outlook.com needs an app registration."
+
+#, python-format
+msgid "Microsoft nicht erreichbar: %(error)s"
+msgstr "Microsoft not reachable: %(error)s"
+
+#, python-format
+msgid "Gerätecode abgelehnt: %(code)s %(desc)s"
+msgstr "Device code rejected: %(code)s %(desc)s"
+
+msgid "Der Code ist abgelaufen. Bitte neu starten."
+msgstr "The code has expired. Please start again."
+
+msgid "Die Anmeldung wurde abgelehnt."
+msgstr "The sign-in was declined."
+
+msgid "Kein Refresh-Token vorhanden."
+msgstr "No refresh token available."
+
+#, python-format
+msgid "Refresh-Token ungültig (%(code)s)."
+msgstr "Refresh token invalid (%(code)s)."
+
+#, python-format
+msgid "Token-Erneuerung fehlgeschlagen: %(code)s"
+msgstr "Token refresh failed: %(code)s"
+
+msgid "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET sind nicht gesetzt."
+msgstr "GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET are not set."
+
+msgid "Für Google-OAuth muss BASE_URL gesetzt sein."
+msgstr "Google OAuth requires BASE_URL to be set."
+
+#, python-format
+msgid "Google nicht erreichbar: %(error)s"
+msgstr "Google not reachable: %(error)s"
+
+#, python-format
+msgid "Google-Anmeldung fehlgeschlagen: %(code_)s %(desc)s"
+msgstr "Google sign-in failed: %(code_)s %(desc)s"
+
+msgid "Google hat keinen Refresh-Token geliefert. Zugriff unter myaccount.google.com entfernen und erneut anmelden."
+msgstr "Google did not return a refresh token. Remove access at myaccount.google.com and sign in again."
+
+#, python-format
+msgid "Refresh-Token ungültig (%(code)s). Im Testmodus der Google-App laufen Tokens nach 7 Tagen ab."
+msgstr "Refresh token invalid (%(code)s). In testing mode, Google app tokens expire after 7 days."
+
+#, python-format
+msgid "Kein OAuth2 für Anbieter %(provider)s"
+msgstr "No OAuth2 for provider %(provider)s"
+
+msgid "Programm oder Skript"
+msgstr "Program or script"
+
+msgid "Datenträger-Abbild"
+msgstr "Disk image"
+
+msgid "HTML-/SVG-Datei"
+msgstr "HTML/SVG file"
+
+msgid "Office-Datei mit Makros"
+msgstr "Office file with macros"
+
+msgid "verschlüsseltes ZIP"
+msgstr "encrypted ZIP"
+
+msgid "Gefährlicher Anhang"
+msgstr "Dangerous attachment"
+
+msgid ""
+"Programme und Skripte (.exe, .js, .lnk …), Datenträger-Abbilder (.iso, .img), HTML-/SVG-Dateien, Office-Dateien mit "
+"Makros (.docm, .xlsm …) und verschlüsselte ZIP-Archive. Geprüft werden nur Dateiname und Typ aus der Mailstruktur, "
+"der Inhalt wird nicht geladen."
+msgstr ""
+"Programs and scripts (.exe, .js, .lnk …), disk images (.iso, .img), HTML/SVG files, Office files with macros (.docm, "
+".xlsm …) and encrypted ZIP archives. Only the file name and type from the mail structure are checked; the content is "
+"not loaded."
+
+msgid "Rechnung.pdf.exe · Lieferschein.iso · Zahlung.html · Angebot.xlsm · Passwort-ZIP"
+msgstr "Invoice.pdf.exe · DeliveryNote.iso · Payment.html · Quote.xlsm · password ZIP"
+
+msgid "DMARC / SPF"
+msgstr "DMARC / SPF"
+
+msgid ""
+"Wertet den Header Authentication-Results deines Anbieters aus. Greift bei DMARC = fail oder SPF = fail. Vom Absender "
+"eingeschleuste Header werden ignoriert."
+msgstr ""
+"Evaluates your provider's Authentication-Results header. Applies on DMARC = fail or SPF = fail. Headers injected by "
+"the sender are ignored."
+
+msgid "dmarc=fail (p=REJECT) header.from=paypa1-secure.top"
+msgstr "dmarc=fail (p=REJECT) header.from=paypa1-secure.top"
+
+msgid "DMARC = fail"
+msgstr "DMARC = fail"
+
+msgid "SPF = fail"
+msgstr "SPF = fail"
+
+msgid "SPF = softfail"
+msgstr "SPF = softfail"
+
+msgid "DKIM fehlt oder ungültig"
+msgstr "DKIM missing or invalid"
+
+msgid ""
+"Greift, wenn die Mail keine gültige DKIM-Signatur hat. Viele kleine Absender signieren nicht – daher standardmäßig "
+"aus."
+msgstr "Applies if the mail has no valid DKIM signature. Many small senders don't sign – so it is off by default."
+
+msgid "dkim=none"
+msgstr "dkim=none"
+
+msgid "Signatur fehlt"
+msgstr "Signature missing"
+
+msgid "Signatur ungültig"
+msgstr "Signature invalid"
+
+msgid "Gefälschter Anzeigename"
+msgstr "Fake display name"
+
+msgid ""
+"Der Anzeigename enthält eine geschützte Marke (z. B. PayPal, Sparkasse, DHL), die Absenderdomain gehört aber nicht zu"
+" dieser Marke. Auch mit Tricks wie „PayPaI“ oder „Amaz0n“."
+msgstr ""
+"The display name contains a protected brand (e.g. PayPal, Sparkasse, DHL), but the sender domain does not belong to "
+"that brand. Also with tricks like “PayPaI” or “Amaz0n”."
+
+msgid "\"PayPal\" <service@paypa1-secure.top>"
+msgstr "\"PayPal\" <service@paypa1-secure.top>"
+
+msgid "Ähnliche Domain"
+msgstr "Lookalike domain"
+
+msgid ""
+"Die Absenderdomain ähnelt einer geschützten Domain (Tippfehler, 0/o, 1/l, Sonderzeichen, Punycode), ist aber nicht "
+"identisch."
+msgstr "The sender domain resembles a protected domain (typos, 0/o, 1/l, special characters, Punycode) but is not identical."
+
+msgid "paypa1.de statt paypal.de"
+msgstr "paypa1.de instead of paypal.de"
+
+msgid "Antwortadresse weicht ab"
+msgstr "Reply-to address differs"
+
+msgid ""
+"Reply-To zeigt auf eine andere Domain als der Absender. Wenige Punkte, weil Newsletter das oft tun – mehr, wenn "
+"Antworten an einen Freemail-Anbieter (z. B. Gmail, GMX) gehen sollen."
+msgstr ""
+"Reply-To points to a different domain than the sender. Few points, because newsletters often do this – more if "
+"replies are meant to go to a freemail provider (e.g. Gmail, GMX)."
+
+msgid "From: rechnung@firma.example · Reply-To: firma.buchhaltung@gmail.com"
+msgstr "From: invoice@company.example · Reply-To: company.accounting@gmail.com"
+
+msgid "andere Domain"
+msgstr "other domain"
+
+msgid "an Freemail-Anbieter"
+msgstr "to freemail provider"
+
+msgid ""
+"Schickt die Mail an einen eigenen rspamd-Container (RSPAMD_URL) und übernimmt dessen Urteil als Punkte. Ohne "
+"RSPAMD_URL wirkungslos."
+msgstr ""
+"Sends the mail to your own rspamd container (RSPAMD_URL) and adopts its verdict as points. Has no effect without "
+"RSPAMD_URL."
+
+msgid "rspamd: „add header“ (8,2 von 15)"
+msgstr "rspamd: “add header” (8.2 of 15)"
+
+msgid "reject"
+msgstr "reject"
+
+msgid "rewrite subject"
+msgstr "rewrite subject"
+
+msgid "add header"
+msgstr "add header"
+
+msgid "soft reject"
+msgstr "soft reject"
+
+msgid "greylist"
+msgstr "greylist"
+
+#, python-format
+msgid "%(d)s: %(exc)s"
+msgstr "%(d)s: %(exc)s"
+
+#, python-format
+msgid "Keine gültige Domain: %(d)s"
+msgstr "Not a valid domain: %(d)s"
+
+msgid "Bitte mindestens eine Domain angeben."
+msgstr "Please enter at least one domain."
+
+msgid "Bitte einen Markennamen angeben."
+msgstr "Please enter a brand name."
+
+msgid "Diese Marke gibt es schon."
+msgstr "This brand already exists."
+
+msgid "Punkte bitte als Zahl angeben, z. B. 5 oder 2,5."
+msgstr "Please enter points as a number, e.g. 5 or 2.5."
+
+msgid "Punkte müssen zwischen 0 und 100 liegen."
+msgstr "Points must be between 0 and 100."
+
+msgctxt "Navigation"
+msgid "Benutzer"
+msgstr "Users"
+
+msgid "Postfächer"
+msgstr "Mailboxes"
+
+msgid "Regeln"
+msgstr "Rules"
+
+msgid "Abos"
+msgstr "subscriptions"
+
+msgid "Abo-Einträge"
+msgstr "Subscription entries"
+
+msgid "Bitte einen Namen angeben, z. B. „Home Assistant“."
+msgstr "Please enter a name, e.g. “Home Assistant”."
+
+msgid "Der Name ist zu lang (höchstens 100 Zeichen)."
+msgstr "The name is too long (at most 100 characters)."
+
+msgid "Unbekannte Berechtigung."
+msgstr "Unknown permission."
+
+#, python-format
+msgid "Gültigkeit zwischen 1 und %(MAX_DAYS)s Tagen – oder unbefristet."
+msgstr "Validity between 1 and %(MAX_DAYS)s days – or unlimited."
+
+#, python-format
+msgid "Höchstens %(MAX_PER_USER)s Tokens je Benutzer – bitte erst einen widerrufen."
+msgstr "At most %(MAX_PER_USER)s tokens per user – please revoke one first."
+
+msgid "Benutzer"
+msgstr "User"
+
+msgid "Globale Regel"
+msgstr "Global rule"
+
+msgid "Marke"
+msgstr "Brand"
+
+msgid "Heuristik"
+msgstr "Heuristic"
+
+msgid "Globales Abo"
+msgstr "Global subscription"
+
+msgid "Globale DNSBL"
+msgstr "Global DNSBL"
+
+msgid "Einstellung"
+msgstr "Setting"
+
+msgid "Whitelist"
+msgstr "Whitelist"
+
+msgid "Punkte bitte als Zahl angeben, z. B. 2 oder 2,5."
+msgstr "Please enter points as a number, e.g. 2 or 2.5."
+
+msgid "Mindestens ein Rückgabecode muss als Treffer gelten."
+msgstr "At least one return code must count as a hit."
+
+msgid "Bitte einen Namen angeben."
+msgstr "Please enter a name."
+
+msgid "Unbekannter Listentyp."
+msgstr "Unknown list type."
+
+msgid "Bitte eine gültige Zone angeben, z. B. zen.spamhaus.org."
+msgstr "Please enter a valid zone, e.g. zen.spamhaus.org."
+
+msgid "Für diese Liste fehlt der Zugangsschlüssel (z. B. SPAMHAUS_DQS_KEY)."
+msgstr "This list needs an access key (e.g. SPAMHAUS_DQS_KEY)."
+
+msgid "Zugangsschlüssel fehlt."
+msgstr "Access key missing."
+
+msgid "Für diese Liste ist kein Testeintrag bekannt."
+msgstr "No test entry is known for this list."
+
+msgid "Zeitüberschreitung – Resolver oder Liste nicht erreichbar."
+msgstr "Timed out – resolver or list not reachable."
+
+#, python-format
+msgid "DNS-Fehler: %(error)s"
+msgstr "DNS error: %(error)s"
+
+msgid ""
+"Keine Antwort auf den Testeintrag. Diese Liste beantwortet Anfragen über öffentliche Resolver (z. B. 8.8.8.8) nicht –"
+" eigenen Resolver (DNSBL_RESOLVER) verwenden."
+msgstr ""
+"No answer for the test entry. This list does not answer queries via public resolvers (e.g. 8.8.8.8) – use your own "
+"resolver (DNSBL_RESOLVER)."
+
+msgid "Testeintrag nicht gelistet – Zone falsch oder Liste abgeschaltet?"
+msgstr "Test entry not listed – wrong zone or list shut down?"
+
+#, python-format
+msgid "Liste meldet %(error)s."
+msgstr "List reports %(error)s."
+
+msgid "Der Resolver wird vermutlich als öffentlich blockiert – eigenen Resolver (DNSBL_RESOLVER) verwenden."
+msgstr "The resolver is probably blocked as public – use your own resolver (DNSBL_RESOLVER)."
+
+#, python-format
+msgid "Liste antwortet korrekt: %(codes)s (%(meaning)s)."
+msgstr "List answers correctly: %(codes)s (%(meaning)s)."
+
+msgid "Treffer"
+msgstr "Hit"
+
+#, python-format
+msgid "Liste antwortet: %(codes)s (gilt laut Rückgabecodes nicht als Treffer)."
+msgstr "List answers: %(codes)s (does not count as a hit according to the return codes)."
+
+msgid ""
+"Kein eigener Resolver gesetzt (DNSBL_RESOLVER). Spamhaus, URIBL und DNSWL.org beantworten Anfragen über öffentliche "
+"Resolver nicht oder nur mit Fehlercodes."
+msgstr ""
+"No own resolver set (DNSBL_RESOLVER). Spamhaus, URIBL and DNSWL.org do not answer queries via public resolvers, or "
+"only with error codes."
+
+msgid "Benutzername oder Passwort falsch."
+msgstr "Wrong username or password."
+
+#, python-format
+msgid "%(n)s Einträge übernommen"
+msgstr "%(n)s entries imported"
+
+#, python-format
+msgid "%(n)s schon vorhanden"
+msgstr "%(n)s already present"
+
+#, python-format
+msgid "%(n)s ungültig übersprungen"
+msgstr "%(n)s invalid, skipped"
+
+msgid "Bitte Whitelist oder Blacklist wählen."
+msgstr "Please choose whitelist or blacklist."
+
+msgid "Die Datei ist zu groß (max. 50 MB)."
+msgstr "The file is too large (max. 50 MB)."
+
+msgid "Unbekanntes Exportformat."
+msgstr "Unknown export format."
+
+msgid "Unbekannte Liste."
+msgstr "Unknown list."
+
+msgid "Für TXT bitte Whitelist oder Blacklist wählen."
+msgstr "For TXT, please choose whitelist or blacklist."
+
+msgid "Löschfrist muss eine Zahl sein."
+msgstr "Retention must be a number."
+
+msgid "Löschfrist muss mindestens 1 Tag sein."
+msgstr "Retention must be at least 1 day."
+
+#, python-format
+msgid "Die Löschfrist darf den Systemwert von %(spam_retention_days)s Tagen nicht überschreiten."
+msgstr "Retention must not exceed the system value of %(spam_retention_days)s days."
+
+msgid "Schwellwert bitte als Zahl angeben, z. B. 5."
+msgstr "Please enter the threshold as a number, e.g. 5."
+
+msgid "Schwellwert muss zwischen 0,5 und 100 Punkten liegen."
+msgstr "The threshold must be between 0.5 and 100 points."
+
+msgid "Bitte einen Anbieter wählen."
+msgstr "Please choose a provider."
+
+msgid "Bitte eine gültige E-Mail-Adresse angeben."
+msgstr "Please enter a valid email address."
+
+#, python-format
+msgid "Anmeldeart für %(name)s nicht möglich."
+msgstr "Sign-in method not possible for %(name)s."
+
+msgid "Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in Microsoft Entra ID)."
+msgstr "Outlook.com requires MS_CLIENT_ID to be set (app registration in Microsoft Entra ID)."
+
+msgid ""
+"Für Gmail-OAuth2 müssen GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET und BASE_URL gesetzt sein. Alternativ ein App-Passwort"
+" verwenden."
+msgstr ""
+"Gmail OAuth2 requires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and BASE_URL to be set. Alternatively, use an app "
+"password."
+
+msgid "Bitte einen gültigen Server angeben."
+msgstr "Please enter a valid server."
+
+msgid "Unbekannte Verschlüsselung."
+msgstr "Unknown encryption."
+
+msgid "Ungültiger Port."
+msgstr "Invalid port."
+
+#, python-format
+msgid "Bitte das %(label)s angeben."
+msgstr "Please enter the %(label)s."
+
+msgid "Der Newsletter-Ordner darf kein zu prüfender Ordner sein."
+msgstr "The newsletter folder must not be a checked folder."
+
+msgid "Bitte einen eigenen Ordner für Newsletter wählen, z. B. „Newsletter“."
+msgstr "Please choose a separate folder for newsletters, e.g. “Newsletter”."
+
+msgid "Ordnername zu lang."
+msgstr "Folder name too long."
+
+msgid "Name der Steuerordner ist zu lang."
+msgstr "Name of the control folders is too long."
+
+msgid "Steuerordner: Adresse oder Domain wählen."
+msgstr "Control folders: choose address or domain."
+
+msgid "Dieses Postfach hast du schon angelegt."
+msgstr "You have already added this mailbox."
+
+#, python-format
+msgid "Neu anmelden erforderlich: %(exc)s"
+msgstr "Sign-in required again: %(exc)s"
+
+#, python-format
+msgid "Der Ordner „%(current)s“ existiert nicht."
+msgstr "The folder “%(current)s” does not exist."
+
+msgid "Kein Spam-Ordner erkannt – bitte manuell wählen."
+msgstr "No spam folder detected – please choose one manually."
+
+#, python-format
+msgid "Der zu prüfende Ordner „%(folder)s“ existiert nicht."
+msgstr "The folder to check “%(folder)s” does not exist."
+
+msgid "Der Server unterstützt weder MOVE noch UIDPLUS – Mails können nicht sicher verschoben werden."
+msgstr "The server supports neither MOVE nor UIDPLUS – mails cannot be moved safely."
+
+msgid "Der Server unterstützt kein IDLE – es wird nur im Intervall geprüft."
+msgstr "The server does not support IDLE – mails are only checked at the interval."
+
+msgid "Verbindung erfolgreich."
+msgstr "Connection successful."
+
+#, python-format
+msgid " Spam-Ordner: %(spam)s."
+msgstr " Spam folder: %(spam)s."
+
+msgid "OAuth2-Postfächer bitte erst speichern und dann anmelden."
+msgstr "Please save OAuth2 mailboxes first, then sign in."
+
+msgid "Gerätecode-Anmeldung gibt es nur für Outlook.com."
+msgstr "Device code sign-in is only available for Outlook.com."
+
+msgid "Kein aktiver Code. Bitte die Anmeldung neu starten."
+msgstr "No active code. Please start the sign-in again."
+
+msgid "Google-Anmeldung gibt es nur für Gmail mit OAuth2."
+msgstr "Google sign-in is only available for Gmail with OAuth2."
+
+msgid "Die Google-Anmeldung ist abgelaufen oder ungültig. Bitte neu starten."
+msgstr "The Google sign-in has expired or is invalid. Please start again."
+
+msgid "Kein Absender bekannt – bitte unter Listen selbst eintragen."
+msgstr "No sender known – please add it yourself under Lists."
+
+msgid "Schon abgemeldet."
+msgstr "Already unsubscribed."
+
+msgid "Dieser Newsletter bietet kein Abmelden per Klick (RFC 8058) an."
+msgstr "This newsletter does not offer one-click unsubscribe (RFC 8058)."
+
+msgid "Absender nicht geprüft (SPF/DKIM/DMARC) – Abmelden per Klick nur bei geprüften Absendern."
+msgstr "Sender not verified (SPF/DKIM/DMARC) – one-click unsubscribe only for verified senders."
+
+msgid "Nur https-Adressen sind erlaubt."
+msgstr "Only https URLs are allowed."
+
+#, python-format
+msgid "%(hostname)s ist nicht auflösbar."
+msgstr "%(hostname)s cannot be resolved."
+
+msgid "Abgemeldet."
+msgstr "Unsubscribed."
+
+#, python-format
+msgid "Der Anbieter antwortete mit HTTP %(status_code)s."
+msgstr "The provider responded with HTTP %(status_code)s."
+
+#, python-format
+msgid "Anfrage fehlgeschlagen: %(error)s"
+msgstr "Request failed: %(error)s"
+
+msgid "Weitere Mails des Absenders landen im Spam."
+msgstr "Further mails from this sender will go to spam."
+
+msgid "Der Absender stand schon auf der Blacklist."
+msgstr "The sender was already on the blacklist."
+
+msgid "Postfach-Fehler (z. B. Anmeldung fehlgeschlagen)"
+msgstr "Mailbox errors (e.g. login failed)"
+
+msgid "Neu anmelden erforderlich (Token abgelaufen)"
+msgstr "Sign-in required again (token expired)"
+
+msgid "Sicherheitsgrenze beim Aufräumen erreicht"
+msgstr "Safety limit reached during cleanup"
+
+msgid "Fehler bei globalen Abonnements"
+msgstr "Errors in global subscriptions"
+
+msgid "Globale DNSBL pausiert"
+msgstr "Global DNSBL paused"
+
+msgid "Ungültige Gültigkeitsdauer."
+msgstr "Invalid validity period."
+
+msgid "Gültigkeit zwischen 1 und 3650 Tagen – oder unbefristet."
+msgstr "Validity between 1 and 3650 days – or unlimited."
+
+msgid "Unbekannte Liste (erwartet Whitelist oder Blacklist)."
+msgstr "Unknown list (expected whitelist or blacklist)."
+
+msgid "Globale Regeln gelten immer für alle Postfächer."
+msgstr "Global rules always apply to all mailboxes."
+
+msgid "Unbekanntes Postfach."
+msgstr "Unknown mailbox."
+
+msgid "Diesen Eintrag gibt es in der Liste schon."
+msgstr "This entry already exists in the list."
+
+msgid "Unbekannte Auswahl."
+msgstr "Unknown selection."
+
+msgid "Unbekanntes Ziel."
+msgstr "Unknown target."
+
+msgid "Eigene Einträge bitte direkt deaktivieren."
+msgstr "Please disable your own entries directly."
+
+msgid "Listeneinträge"
+msgstr "list entries"
+
+msgid "geteilte Listen"
+msgstr "shared lists"
+
+msgid "Abschaltungen"
+msgstr "overrides"
+
+msgid "Postfächer angepasst"
+msgstr "mailboxes adjusted"
+
+msgid "DNSBLs"
+msgstr "DNSBLs"
+
+msgid "Newsletter-Vorlieben"
+msgstr "newsletter preferences"
+
+msgid "Profil"
+msgstr "Profile"
+
+#, python-format
+msgid "Übernommen: %(parts)s."
+msgstr "Imported: %(parts)s."
+
+msgid "Nichts Neues übernommen."
+msgstr "Nothing new imported."
+
+#, python-format
+msgid "%(n)s schon vorhanden oder ungültig übersprungen."
+msgstr "%(n)s already present or invalid, skipped."
+
+msgid "Datei zu groß (max. 10 MB)."
+msgstr "File too large (max. 10 MB)."
+
+msgid "Keine gültige JSON-Datei."
+msgstr "Not a valid JSON file."
+
+msgid "Das ist kein mailguard-Einstellungsexport (Listen-Exporte bitte unter Listen importieren)."
+msgstr "This is not a mailguard settings export (please import list exports under Lists)."
+
+#, python-format
+msgid "DNSBL „%(v)s“ braucht einen Schlüssel – bitte eintragen und einschalten."
+msgstr "DNSBL “%(v)s” needs a key – please enter it and enable the list."
+
+msgid "Bitte einen Namen angeben, z. B. „Familienliste“."
+msgstr "Please enter a name, e.g. “Family list”."
+
+msgid "Bitte Blacklist oder Whitelist wählen."
+msgstr "Please choose blacklist or whitelist."
+
+#, python-format
+msgid "Höchstens %(MAX_LISTS)s geteilte Listen."
+msgstr "At most %(MAX_LISTS)s shared lists."
+
+msgid "Diesen Benutzer gibt es nicht."
+msgstr "This user does not exist."
+
+msgid "Die Liste gehört dir schon."
+msgstr "You already own this list."
+
+#, python-format
+msgid "Höchstens %(MAX_MEMBERS)s Mitglieder je Liste."
+msgstr "At most %(MAX_MEMBERS)s members per list."
+
+#, python-format
+msgid "%(n)s per DNSBL"
+msgstr "%(n)s via DNSBL"
+
+#, python-format
+msgid "%(n)s per Heuristik"
+msgstr "%(n)s via heuristics"
+
+#, python-format
+msgid "davon %(parts)s"
+msgstr "of which %(parts)s"
+
+msgid "aus Listen und Regeln"
+msgstr "from lists and rules"
+
+#, python-format
+msgid "%(email)s: neu anmelden erforderlich"
+msgstr "%(email)s: sign-in required again"
+
+msgid "Fehler"
+msgstr "Error"
+
+msgid "Unbekanntes Format."
+msgstr "Unknown format."
+
+msgid "Abos enthalten Adressen oder Domains."
+msgstr "Subscriptions contain addresses or domains."
+
+msgid "Das Intervall muss mindestens 1 Stunde betragen."
+msgstr "The interval must be at least 1 hour."
+
+msgid "Bitte Benutzername und (App-)Passwort angeben."
+msgstr "Please enter username and (app) password."
+
+msgid "Dieser Vorschlag ist schon erledigt."
+msgstr "This suggestion has already been handled."
+
+#, python-format
+msgid "Profil %(name)s"
+msgstr "Profile %(name)s"
+
+msgid "ohne Anbieter-Profil"
+msgstr "without provider profile"
+
+msgid "Bitte Mail-Header einfügen."
+msgstr "Please paste mail headers."
+
+msgid "Die Header sind zu groß (max. 256 KB)."
+msgstr "The headers are too large (max. 256 KB)."
+
+msgid "Das sieht nicht nach Mail-Headern aus (erwartet z. B. „From: …“)."
+msgstr "This doesn't look like mail headers (expected e.g. “From: …”)."
+
+msgid "Diese Aktion lässt sich nicht rückgängig machen."
+msgstr "This action cannot be undone."
+
+msgid "Im Dry-Run wurde nichts verschoben."
+msgstr "Nothing was moved in dry run."
+
+msgid "Schon rückgängig gemacht."
+msgstr "Already undone."
+
+#, python-format
+msgid "Älter als %(UNDO_DAYS)s Tage."
+msgstr "Older than %(UNDO_DAYS)s days."
+
+msgid "Die Mail hat keine Message-ID und lässt sich nicht wiederfinden."
+msgstr "The mail has no Message-ID and cannot be found again."
+
+msgid "Unvollständige Aktion."
+msgstr "Incomplete action."
+
+msgid "Aktion nicht gefunden."
+msgstr "Action not found."
+
+msgid "Aktion gehört nicht zu diesem Postfach."
+msgstr "Action does not belong to this mailbox."
+
+#, python-format
+msgid "Mail nicht mehr in %(dst_folder)s – schon verschoben oder gelöscht?"
+msgstr "Mail no longer in %(dst_folder)s – already moved or deleted?"
+
+msgid "Absender auf die Whitelist gesetzt."
+msgstr "Sender added to the whitelist."
+
+msgid "Absender stand schon auf der Whitelist."
+msgstr "Sender was already on the whitelist."
+
+#, python-format
+msgid "Zurück in %(folder)s."
+msgstr "Back in %(folder)s."
+
+msgid "Benutzername: 2–150 Zeichen, Buchstaben, Ziffern und . _ @ + -"
+msgstr "Username: 2–150 characters, letters, digits and . _ @ + -"
+
+msgid "Unbekannte Rolle"
+msgstr "Unknown role"
+
+msgid "Diesen Benutzernamen gibt es schon."
+msgstr "This username already exists."
+
+msgid "Du kannst dich nicht selbst sperren."
+msgstr "You cannot lock yourself out."
+
+msgid "Du kannst dir die Admin-Rolle nicht selbst entziehen."
+msgstr "You cannot remove your own admin role."
+
+msgid "Das aktuelle Passwort stimmt nicht."
+msgstr "The current password is wrong."
+
+msgid "Du kannst dich nicht selbst löschen."
+msgstr "You cannot delete yourself."
+
+msgid "Zu viele Fehlversuche. Bitte später erneut versuchen."
+msgstr "Too many failed attempts. Please try again later."
+
+msgid "Richte zuerst für dich selbst die Zwei-Faktor-Anmeldung ein."
+msgstr "Set up two-factor authentication for yourself first."
+
+msgid "Der Code stimmt nicht. Uhrzeit des Telefons prüfen und den aktuellen Code eingeben."
+msgstr "The code is wrong. Check your phone's clock and enter the current code."
+
+msgid "Der Code stimmt nicht."
+msgstr "The code is wrong."
+
+msgid "Die Zwei-Faktor-Anmeldung ist vom Admin vorgeschrieben."
+msgstr "Two-factor authentication is required by the admin."
+
+msgid "Das Passwort stimmt nicht."
+msgstr "The password is wrong."
+
+msgid "Dieses Konto ist gesperrt."
+msgstr "This account is locked."
+
+msgid "Nur für Administratoren"
+msgstr "Administrators only"
+
+msgid "CSRF-Prüfung fehlgeschlagen"
+msgstr "CSRF check failed"
+
+msgid "Zwei-Faktor-Anmeldung ist jetzt Pflicht."
+msgstr "Two-factor authentication is now mandatory."
+
+msgid "Zwei-Faktor-Anmeldung ist wieder freiwillig."
+msgstr "Two-factor authentication is optional again."
+
+#, python-format
+msgid "Zwei-Faktor von %(username)s zurückgesetzt, Sitzungen beendet."
+msgstr "Two-factor for %(username)s reset, sessions ended."
+
+#, python-format
+msgid "Benutzer %(username)s angelegt."
+msgstr "User %(username)s created."
+
+#, python-format
+msgid "%(name)s entsperrt."
+msgstr "%(name)s unlocked."
+
+#, python-format
+msgid "%(name)s gesperrt."
+msgstr "%(name)s locked."
+
+#, python-format
+msgid "Rolle von %(username)s geändert."
+msgstr "Role of %(username)s changed."
+
+#, python-format
+msgid "Passwort von %(username)s zurückgesetzt, Sitzungen beendet."
+msgstr "Password of %(username)s reset, sessions ended."
+
+msgid "Benutzer gelöscht – samt Postfächern, Listen und Protokoll."
+msgstr "User deleted – including mailboxes, lists and log."
+
+#, python-format
+msgid "Globaler Eintrag „%(value)s“ angelegt."
+msgstr "Global entry “%(value)s” created."
+
+msgid "Eintrag gelöscht."
+msgstr "Entry deleted."
+
+#, python-format
+msgid "Marke %(name)s angelegt."
+msgstr "Brand %(name)s created."
+
+msgid "Marke gelöscht."
+msgstr "Brand deleted."
+
+msgid "Marke gespeichert."
+msgstr "Brand saved."
+
+msgid "Heuristik gespeichert."
+msgstr "Heuristic saved."
+
+msgid "Zwei-Faktor-Anmeldung ist vorgeschrieben, aber noch nicht eingerichtet."
+msgstr "Two-factor authentication is required but not set up yet."
+
+msgid "Dieses Token darf nur lesen (Berechtigung „read“)."
+msgstr "This token is read-only (permission “read”)."
+
+msgid "Globale Einträge pflegt der Admin – hier nur an/aus für dich."
+msgstr "Global entries are managed by the admin – you can only switch them on/off for yourself here."
+
+msgid "Die Anmeldung ist abgelaufen. Bitte erneut anmelden."
+msgstr "The sign-in has expired. Please sign in again."
+
+msgid "Registrierung nicht möglich."
+msgstr "Registration not possible."
+
+msgid "OIDC-Anbieter nicht erreichbar"
+msgstr "OIDC provider not reachable"
+
+msgid "SSO-Anmeldung fehlgeschlagen."
+msgstr "SSO sign-in failed."
+
+msgid "Kein aktives Postfach vorhanden."
+msgstr "No active mailbox."
+
+msgid "Prüfung gestartet. Ergebnisse erscheinen im Protokoll."
+msgstr "Check started. Results will appear in the log."
+
+#, python-format
+msgid "Prüfung für %(n)s Postfächer gestartet. Ergebnisse erscheinen im Protokoll."
+msgstr "Check started for %(n)s mailboxes. Results will appear in the log."
+
+msgid "Dry-Run ist global über DRY_RUN eingeschaltet und hier nicht änderbar."
+msgstr "Dry run is enabled globally via DRY_RUN and cannot be changed here."
+
+msgid "Dry-Run für alle deine Postfächer eingeschaltet."
+msgstr "Dry run enabled for all your mailboxes."
+
+msgid "Dry-Run für alle deine Postfächer ausgeschaltet."
+msgstr "Dry run disabled for all your mailboxes."
+
+#, python-format
+msgid "„%(value)s“ zur Whitelist hinzugefügt."
+msgstr "“%(value)s” added to the whitelist."
+
+#, python-format
+msgid "„%(value)s“ zur Blacklist hinzugefügt."
+msgstr "“%(value)s” added to the blacklist."
+
+#, python-format
+msgid "Vorhandene Mails der letzten %(n)s Tage werden im Hintergrund geprüft – Ergebnis im Protokoll."
+msgstr "Existing mails from the last %(n)s days are being checked in the background – results in the log."
+
+#, python-format
+msgid "„%(value)s“ entfernt."
+msgstr "“%(value)s” removed."
+
+msgid "Globale Einträge pflegt der Admin – du kannst sie nur für dich abschalten."
+msgstr "Global entries are managed by the admin – you can only switch them off for yourself."
+
+msgid "Eintrag gespeichert."
+msgstr "Entry saved."
+
+#, python-format
+msgid "Liste „%(name)s“ angelegt. Jetzt Mitglieder einladen."
+msgstr "List “%(name)s” created. Now invite members."
+
+msgid "Geteilte Liste gelöscht."
+msgstr "Shared list deleted."
+
+#, python-format
+msgid "Mit %(name)s geteilt (darf bearbeiten)."
+msgstr "Shared with %(name)s (can edit)."
+
+#, python-format
+msgid "Mit %(name)s geteilt."
+msgstr "Shared with %(name)s."
+
+msgid "Du hast die Liste verlassen."
+msgstr "You left the list."
+
+msgid "Mitglied entfernt."
+msgstr "Member removed."
+
+#, python-format
+msgid "„%(value)s“ hinzugefügt – gilt für alle Mitglieder."
+msgstr "“%(value)s” added – applies to all members."
+
+#, python-format
+msgid "%(n)s ungenutzte Einträge gelöscht."
+msgstr "%(n)s unused entries deleted."
+
+msgid "Keine ungenutzten Einträge."
+msgstr "No unused entries."
+
+#, python-format
+msgid "%(n)s abgelaufene Einträge gelöscht."
+msgstr "%(n)s expired entries deleted."
+
+msgid "Keine abgelaufenen Einträge."
+msgstr "No expired entries."
+
+msgid "Für dich abgeschaltet."
+msgstr "Switched off for you."
+
+msgid "Für dich wieder eingeschaltet."
+msgstr "Switched on again for you."
+
+#, python-format
+msgid "%(value)s: %(message)s"
+msgstr "%(value)s: %(message)s"
+
+#, python-format
+msgid "„%(value)s“ steht jetzt auf der Whitelist."
+msgstr "“%(value)s” is now on the whitelist."
+
+#, python-format
+msgid "„%(value)s“ steht jetzt auf der Blacklist."
+msgstr "“%(value)s” is now on the blacklist."
+
+msgid "Bitte eine Datei auswählen."
+msgstr "Please choose a file."
+
+msgid "Postfach angelegt – jetzt anmelden."
+msgstr "Mailbox added – now sign in."
+
+#, python-format
+msgid "Postfach %(email)s angelegt. %(message)s"
+msgstr "Mailbox %(email)s added. %(message)s"
+
+#, python-format
+msgid "Postfach %(email)s angelegt, aber: %(message)s"
+msgstr "Mailbox %(email)s added, but: %(message)s"
+
+msgid "Änderungen gespeichert."
+msgstr "Changes saved."
+
+#, python-format
+msgid "%(email)s: %(text)s"
+msgstr "%(email)s: %(text)s"
+
+msgid ""
+"Die Regeln werden jetzt auf alle Mails der geprüften Ordner angewendet. Das kann bei großen Postfächern dauern – "
+"Ergebnisse erscheinen im Protokoll."
+msgstr ""
+"The rules are now being applied to all mails in the checked folders. This can take a while for large mailboxes – "
+"results will appear in the log."
+
+#, python-format
+msgid "Rückwirkende Prüfung der letzten %(days)s Tage gestartet. Ergebnisse erscheinen im Protokoll."
+msgstr "Retroactive check of the last %(days)s days started. Results will appear in the log."
+
+#, python-format
+msgid "Postfach %(email)s entfernt. Im Postfach selbst wurde nichts gelöscht."
+msgstr "Mailbox %(email)s removed. Nothing was deleted in the mailbox itself."
+
+msgid "Dieses Postfach nutzt ein Passwort – bitte hier ändern."
+msgstr "This mailbox uses a password – please change it here."
+
+#, python-format
+msgid "Anmeldung erfolgreich. %(msg)s"
+msgstr "Sign-in successful. %(msg)s"
+
+msgid "Anmeldung fehlgeschlagen."
+msgstr "Sign-in failed."
+
+msgid "Noch nicht bestätigt – bitte den Code bei Microsoft eingeben."
+msgstr "Not confirmed yet – please enter the code at Microsoft."
+
+#, python-format
+msgid "„%(value)s“ auf die Whitelist übernommen."
+msgstr "“%(value)s” added to the whitelist."
+
+#, python-format
+msgid "„%(value)s“ auf die Blacklist übernommen."
+msgstr "“%(value)s” added to the blacklist."
+
+msgid "Die Regel ist für dich abgeschaltet."
+msgstr "The rule is switched off for you."
+
+#, python-format
+msgid "Vorschlag für „%(value)s“ verworfen."
+msgstr "Suggestion for “%(value)s” dismissed."
+
+#, python-format
+msgid "Rückgängig gemacht. %(msg)s"
+msgstr "Undone. %(msg)s"
+
+#, python-format
+msgid "Nicht möglich: %(msg)s"
+msgstr "Not possible: %(msg)s"
+
+msgid "Der Link ist ungültig oder abgelaufen (Links gelten 7 Tage)."
+msgstr "The link is invalid or has expired (links are valid for 7 days)."
+
+msgid "Bitte zuerst eine Apprise-URL einrichten."
+msgstr "Please set up an Apprise URL first."
+
+msgid "Zusammenfassung konnte nicht gesendet werden."
+msgstr "Summary could not be sent."
+
+#, python-format
+msgid "Vorschau gesendet (%(n)s Mails der letzten 24 Stunden)."
+msgstr "Preview sent (%(n)s mails from the last 24 hours)."
+
+msgid "In den letzten 24 Stunden gab es keine neuen Spam-Mails – nichts gesendet."
+msgstr "There were no new spam mails in the last 24 hours – nothing sent."
+
+msgid "Für die Zusammenfassung zuerst eine Apprise-URL einrichten."
+msgstr "Set up an Apprise URL first for the summary."
+
+#, python-format
+msgid "Tägliche Zusammenfassung um %(h)s:00 Uhr eingeschaltet."
+msgstr "Daily summary at %(h)s:00 enabled."
+
+msgid "Tägliche Zusammenfassung ausgeschaltet."
+msgstr "Daily summary disabled."
+
+msgid "Bei Anmeldung über SSO bzw. Reverse-Proxy regelt dieser den zweiten Faktor."
+msgstr "When signing in via SSO or a reverse proxy, the second factor is handled there."
+
+msgid "Die Einrichtung ist abgelaufen – bitte den neuen QR-Code scannen."
+msgstr "The setup has expired – please scan the new QR code."
+
+msgid "Zwei-Faktor-Anmeldung ausgeschaltet."
+msgstr "Two-factor authentication disabled."
+
+msgid "Die neuen Passwörter stimmen nicht überein."
+msgstr "The new passwords do not match."
+
+msgid "Passwort geändert."
+msgstr "Password changed."
+
+msgid "Bitte eine Exportdatei auswählen."
+msgstr "Please choose an export file."
+
+msgid "API-Token widerrufen."
+msgstr "API token revoked."
+
+msgid "Dieses Token gibt es nicht mehr."
+msgstr "This token no longer exists."
+
+msgid "Diese Apprise-URL wird nicht erkannt (z. B. ntfys://ntfy.sh/thema)."
+msgstr "This Apprise URL is not recognised (e.g. ntfys://ntfy.sh/topic)."
+
+msgid "Bitte zuerst eine Apprise-URL angeben."
+msgstr "Please enter an Apprise URL first."
+
+msgid "Testnachricht gesendet."
+msgstr "Test message sent."
+
+msgid "Testnachricht konnte nicht gesendet werden."
+msgstr "Test message could not be sent."
+
+msgid "Benachrichtigungen ausgeschaltet."
+msgstr "Notifications disabled."
+
+msgid "Benachrichtigungen gespeichert."
+msgstr "Notifications saved."
+
+#, python-format
+msgid "„%(name)s“ bleibt künftig im Posteingang."
+msgstr "“%(name)s” will stay in the inbox from now on."
+
+#, python-format
+msgid "„%(name)s“ kommt künftig in den Newsletter-Ordner."
+msgstr "“%(name)s” will go to the newsletter folder from now on."
+
+#, python-format
+msgid "Abmelden fehlgeschlagen: %(msg)s"
+msgstr "Unsubscribe failed: %(msg)s"
+
+msgid "Aus der Übersicht entfernt. Bei der nächsten Mail taucht er wieder auf."
+msgstr "Removed from the overview. It will reappear with the next mail."
+
+msgid "Google-Anmeldung abgebrochen."
+msgstr "Google sign-in cancelled."
+
+#, python-format
+msgid "Google-Anmeldung erfolgreich. %(msg)s"
+msgstr "Google sign-in successful. %(msg)s"
+
+#, python-format
+msgid "Abo „%(name)s“ angelegt: %(message)s"
+msgstr "Subscription “%(name)s” created: %(message)s"
+
+#, python-format
+msgid "Kontakte „%(name)s“ abonniert: %(message)s"
+msgstr "Contacts “%(name)s” subscribed: %(message)s"
+
+#, python-format
+msgid "Abo „%(name)s“ entfernt."
+msgstr "Subscription “%(name)s” removed."
+
+#, python-format
+msgid ""
+"DNSBL „%(name)s“ angelegt (noch nicht aktiv). Vor dem Einschalten „Testeintrag prüfen“ und die Nutzungsbedingungen "
+"beachten."
+msgstr "DNSBL “%(name)s” created (not active yet). Before enabling it, use “Check test entry” and observe the terms of use."
+
+msgid "Rückgabecodes gespeichert."
+msgstr "Return codes saved."
+
+#, python-format
+msgid "DNSBL „%(name)s“ entfernt."
+msgstr "DNSBL “%(name)s” removed."
+
+msgid "Die Mail konnte nicht geladen werden."
+msgstr "The mail could not be loaded."
+
+msgid "App-Passwort"
+msgstr "App password"
+
+msgid "Passwort"
+msgstr "Password"
+
+msgid "Manuell"
+msgstr "Manual"
+
+msgid "Gesendet"
+msgstr "Sent"
+
+msgid "Steuerordner"
+msgstr "Control folder"
+
+msgid "Vorschlag"
+msgstr "Suggestion"
+
+msgid "Import"
+msgstr "Import"
+
+msgid "Global (Admin)"
+msgstr "Global (admin)"
+
+msgid "Abo"
+msgstr "Subscription"
+
+msgid "In Spam"
+msgstr "To spam"
+
+msgid "Dry-Run"
+msgstr "Dry run"
+
+msgid "Papierkorb"
+msgstr "Trash"
+
+msgid "Gelöscht"
+msgstr "Deleted"
+
+msgid "Gelernt"
+msgstr "Learned"
+
+msgid "Zurückgeholt"
+msgstr "Rescued"
+
+msgid "Sicherheitsgrenze"
+msgstr "Safety limit"
+
+msgid "Ordner angelegt"
+msgstr "Folder created"
+
+msgid "In INBOX"
+msgstr "To inbox"
+
+msgid "Sicherheit"
+msgstr "Security"
+
+msgid "Rückgängig"
+msgstr "Undone"
+
+msgid "Zusammenfassung"
+msgstr "Summary"
+
+msgid "Newsletter"
+msgstr "Newsletter"
+
+msgid "Abgemeldet"
+msgstr "Unsubscribed"
+
+msgid "gerade eben"
+msgstr "just now"
+
+#, python-format
+msgid "vor %(n)s Min."
+msgstr "%(n)s min ago"
+
+#, python-format
+msgid "vor %(n)s Std."
+msgstr "%(n)s h ago"
+
+msgid "gestern"
+msgstr "yesterday"
+
+#, python-format
+msgid "vor %(n)s Tagen"
+msgstr "%(n)s days ago"
+
+#, python-format
+msgid "heute %(t)s"
+msgstr "today %(t)s"
+
+msgid "Warte auf die Bestätigung bei Microsoft …"
+msgstr "Waiting for confirmation at Microsoft …"
+
+msgid "Neu starten"
+msgstr "Start again"
+
+msgid "aktiv"
+msgstr "active"
+
+msgid "Sprache"
+msgstr "Language"
+
+msgid "Zeit"
+msgstr "Time"
+
+msgid "Postfach"
+msgstr "Mailbox"
+
+msgid "Absender / Betreff"
+msgstr "Sender / subject"
+
+msgid "Regel"
+msgstr "Rule"
+
+msgid "Aktion"
+msgstr "Action"
+
+msgid "Schnellaktion"
+msgstr "Quick action"
+
+msgid "Alle"
+msgstr "All"
+
+msgid "Mail zurückschieben (bis 7 Tage)"
+msgstr "Move mail back (up to 7 days)"
+
+#, python-format
+msgid "%(s)s auf die Whitelist"
+msgstr "%(s)s to the whitelist"
+
+msgid "Noch keine Aktionen."
+msgstr "No actions yet."
+
+msgid "Neu anmelden"
+msgstr "Sign in again"
+
+msgid "Neu"
+msgstr "New"
+
+msgid "Aus"
+msgstr "Off"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "E-Mail-Adresse"
+msgstr "Email address"
+
+msgid "Anmeldeart"
+msgstr "Sign-in method"
+
+msgid "Mit Google anmelden (OAuth2)"
+msgstr "Sign in with Google (OAuth2)"
+
+msgid "Erstellen unter myaccount.google.com › Sicherheit › App-Passwörter (Bestätigung in zwei Schritten nötig)."
+msgstr "Create at myaccount.google.com › Security › App passwords (2-step verification required)."
+
+msgid "Leer lassen, um das gespeicherte zu behalten."
+msgstr "Leave empty to keep the stored one."
+
+msgid "Gmail löscht Spam nach 30 Tagen auch selbst."
+msgstr "Gmail also deletes spam itself after 30 days."
+
+msgid ""
+"Outlook.com erlaubt nur die Anmeldung über Microsoft (OAuth2). Nach dem Speichern bekommst du einen Gerätecode, den "
+"du auf microsoft.com/devicelogin eingibst."
+msgstr ""
+"Outlook.com only allows signing in via Microsoft (OAuth2). After saving you get a device code to enter at "
+"microsoft.com/devicelogin."
+
+msgid "Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in Microsoft Entra ID, siehe README)."
+msgstr "Outlook.com requires MS_CLIENT_ID to be set (app registration in Microsoft Entra ID, see README)."
+
+msgid "App-spezifisches Passwort"
+msgstr "App-specific password"
+
+msgid ""
+"Erstellen unter account.apple.com › Anmeldung und Sicherheit › App-spezifische Passwörter. Benutzername ist die "
+"vollständige iCloud-Adresse."
+msgstr "Create at account.apple.com › Sign-In and Security › App-Specific Passwords. The username is the full iCloud address."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Verschlüsselung"
+msgstr "Encryption"
+
+msgid "Keine (nur im eigenen Netz)"
+msgstr "None (local network only)"
+
+msgid "Benutzername"
+msgstr "Username"
+
+msgid "Leer lassen = E-Mail-Adresse"
+msgstr "Leave empty = email address"
+
+msgid "WHITELIST"
+msgstr "WHITELIST"
+
+msgid "BLACKLIST"
+msgstr "BLACKLIST"
+
+#, python-format
+msgid "Regel „%(r)s“ für mich abschalten"
+msgstr "Switch off rule “%(r)s” for me"
+
+msgid "Übernehmen"
+msgstr "Accept"
+
+msgid "Verwerfen"
+msgstr "Dismiss"
+
+msgid "Postfach nicht erreichbar – Status auf der Seite Postfächer prüfen."
+msgstr "Mailbox not reachable – check the status on the Mailboxes page."
+
+msgid "Keine Mails im Posteingang."
+msgstr "No mails in the inbox."
+
+msgid "Prüfen"
+msgstr "Check"
+
+msgid "Die Mail wird nur gelesen (BODY.PEEK) – sie bleibt ungelesen und wird nicht verschoben."
+msgstr "The mail is only read (BODY.PEEK) – it stays unread and is not moved."
+
+msgid "Ergebnis: in den Spam verschieben"
+msgstr "Result: move to spam"
+
+msgid "Ergebnis: Whitelist – bleibt im Posteingang"
+msgstr "Result: whitelist – stays in the inbox"
+
+msgid "Ergebnis: unter dem Schwellwert – bleibt im Posteingang"
+msgstr "Result: below the threshold – stays in the inbox"
+
+msgid "Ergebnis: keine Regel greift"
+msgstr "Result: no rule matches"
+
+msgid "Absender-IP"
+msgstr "Sender IP"
+
+msgid "Absenderdomain"
+msgstr "Sender domain"
+
+msgid "Authentifizierung"
+msgstr "Authentication"
+
+msgid "kein Header des eigenen Anbieters"
+msgstr "no header from your own provider"
+
+msgid "Bewertet wie"
+msgstr "Evaluated as"
+
+msgid "Punkte"
+msgstr "Points"
+
+msgid "fester Blacklist-Eintrag entscheidet"
+msgstr "fixed blacklist entry decides"
+
+msgid "Whitelist hat Vorrang"
+msgstr "whitelist takes precedence"
+
+#, python-format
+msgid "%(n)s Authentication-Results-Header ignoriert (fremde oder eingeschleuste)."
+msgstr "%(n)s Authentication-Results headers ignored (foreign or injected)."
+
+msgid "Prüfreihenfolge"
+msgstr "Check order"
+
+msgid "fest"
+msgstr "fixed"
+
+msgid "Timeout"
+msgstr "Timeout"
+
+msgid "übersprungen"
+msgstr "skipped"
+
+msgid "kein Treffer"
+msgstr "no hit"
+
+msgid "Domain auf Blacklist"
+msgstr "Domain on blacklist"
+
+msgid "Absender auf Whitelist"
+msgstr "Sender on whitelist"
+
+msgid ""
+"Header links einfügen und „Prüfen“ wählen. Ein Beispiel: Kopf einer Mail in deinem Mailprogramm über „Original "
+"anzeigen“ bzw. „Quelltext“ kopieren."
+msgstr ""
+"Paste the headers on the left and choose “Check”. For example: copy the header of a mail in your mail program via "
+"“Show original” or “View source”."
+
+msgid "Admin-Protokoll"
+msgstr "Admin log"
+
+msgid "Einträge"
+msgstr "Entries"
+
+msgid ""
+"Änderungen an Benutzern, globalen Listen, Marken, Heuristiken, Abos, DNSBLs und Einstellungen. Passwörter und "
+"Schlüssel werden nie gespeichert."
+msgstr ""
+"Changes to users, global lists, brands, heuristics, subscriptions, DNSBLs and settings. Passwords and keys are never "
+"stored."
+
+msgid "Bereich"
+msgstr "Area"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Filtern"
+msgstr "Filter"
+
+msgid "Zurücksetzen"
+msgstr "Reset"
+
+msgid "Objekt"
+msgstr "Object"
+
+msgid "Änderungen"
+msgstr "Changes"
+
+msgid "Angelegt"
+msgstr "Created"
+
+msgid "Geändert"
+msgstr "Changed"
+
+msgid "Neuer"
+msgstr "Newer"
+
+#, python-format
+msgid "Seite %(p)s von %(n)s"
+msgstr "Page %(p)s of %(n)s"
+
+msgid "Älter"
+msgstr "Older"
+
+msgid "Noch keine Admin-Änderungen protokolliert."
+msgstr "No admin changes logged yet."
+
+msgid "Globale Listen"
+msgstr "Global lists"
+
+msgid "Gelten für alle Benutzer. Jeder kann einzelne Einträge, Heuristiken und DNSBLs für sich abschalten."
+msgstr "Apply to all users. Everyone can switch off individual entries, heuristics and DNSBLs for themselves."
+
+msgid "Globale Abos & DNSBL"
+msgstr "Global subscriptions & DNSBL"
+
+msgid "Exportieren"
+msgstr "Export"
+
+msgid "Globalen Eintrag hinzufügen"
+msgstr "Add global entry"
+
+msgid "Liste"
+msgstr "List"
+
+msgid "Blacklist"
+msgstr "Blacklist"
+
+msgid "Regeltyp"
+msgstr "Rule type"
+
+msgid "Wert"
+msgstr "Value"
+
+msgid "Kommentar"
+msgstr "Comment"
+
+msgid "Hinzufügen"
+msgstr "Add"
+
+msgid "Eintrag"
+msgstr "Entry"
+
+msgid "Typ"
+msgstr "Type"
+
+msgid "Letzter Treffer"
+msgstr "Last hit"
+
+msgid "Aktiv"
+msgstr "Active"
+
+msgid "Bearbeiten"
+msgstr "Edit"
+
+msgid "Noch keine globalen Einträge."
+msgstr "No global entries yet."
+
+msgid "Geschützte Marken und Domains"
+msgstr "Protected brands and domains"
+
+msgid "Grundlage für „Gefälschter Anzeigename“ und „Ähnliche Domains“. Muster mit * sind erlaubt, z. B. sparkasse-*.de."
+msgstr "Basis for “Fake display name” and “Lookalike domains”. Patterns with * are allowed, e.g. sparkasse-*.de."
+
+msgid "aus"
+msgstr "off"
+
+msgid "Domains"
+msgstr "Domains"
+
+msgid "Speichern"
+msgstr "Save"
+
+msgid "Ausschalten"
+msgstr "Switch off"
+
+msgid "Einschalten"
+msgstr "Switch on"
+
+msgid "Marke löschen?"
+msgstr "Delete brand?"
+
+msgid "Löschen"
+msgstr "Delete"
+
+msgid "Marke hinzufügen"
+msgstr "Add brand"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Heuristiken (global)"
+msgstr "Heuristics (global)"
+
+msgid "Für alle eingeschaltet"
+msgstr "Enabled for everyone"
+
+msgid "DMARC = fail greift"
+msgstr "DMARC = fail applies"
+
+msgid "SPF = fail greift"
+msgstr "SPF = fail applies"
+
+msgid "SPF = softfail greift"
+msgstr "SPF = softfail applies"
+
+msgid "fehlende Signatur greift"
+msgstr "missing signature applies"
+
+msgid "ungültige Signatur greift"
+msgstr "invalid signature applies"
+
+msgid "Zusätzliche geschützte Domains"
+msgstr "Additional protected domains"
+
+msgid "System"
+msgstr "System"
+
+msgid "Datenbank"
+msgstr "Database"
+
+msgid "Freier Speicher"
+msgstr "Free disk space"
+
+msgid "Jobs"
+msgstr "Jobs"
+
+msgid "Job"
+msgstr "Job"
+
+msgid "Nächster Lauf"
+msgstr "Next run"
+
+msgid "Der Scheduler läuft nicht (MAILGUARD_DISABLE_SCHEDULER)."
+msgstr "The scheduler is not running (MAILGUARD_DISABLE_SCHEDULER)."
+
+msgid "MQTT / Home Assistant"
+msgstr "MQTT / Home Assistant"
+
+msgid "Verbindung"
+msgstr "Connection"
+
+msgid "verbunden"
+msgstr "connected"
+
+msgid "getrennt"
+msgstr "disconnected"
+
+msgid "Broker"
+msgstr "Broker"
+
+msgid "Topics"
+msgstr "Topics"
+
+msgid "Sensoren"
+msgstr "Sensors"
+
+msgid "Zuletzt gesendet"
+msgstr "Last sent"
+
+msgid ""
+"Aus. Mit MQTT_HOST (und ggf. MQTT_USER, MQTT_PASSWORD) erscheinen Spam-Zahlen und Postfach-Status automatisch in Home"
+" Assistant."
+msgstr ""
+"Off. With MQTT_HOST (and MQTT_USER, MQTT_PASSWORD if needed), spam counts and mailbox status appear automatically in "
+"Home Assistant."
+
+msgid "Variablen"
+msgstr "Variables"
+
+msgid "Geheime Werte werden nie angezeigt, nur ob sie gesetzt sind."
+msgstr "Secret values are never shown, only whether they are set."
+
+msgid "Kennzahlen je Benutzer – ohne Absender, Betreffs oder Zugangsdaten fremder Postfächer."
+msgstr "Figures per user – without senders, subjects or credentials of other people's mailboxes."
+
+msgid "Rolle"
+msgstr "Role"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "2FA"
+msgstr "2FA"
+
+msgid "Treffer 7 Tage"
+msgstr "Hits 7 days"
+
+msgid "Letzte Anmeldung"
+msgstr "Last sign-in"
+
+msgid "Aktionen"
+msgstr "Actions"
+
+msgid "du"
+msgstr "you"
+
+msgid "Gesperrt"
+msgstr "Locked"
+
+msgid "Vorübergehend gesperrt"
+msgstr "Temporarily locked"
+
+msgid "An"
+msgstr "On"
+
+msgid "Verwalten"
+msgstr "Manage"
+
+msgid "Entsperren"
+msgstr "Unlock"
+
+msgid "Sperren"
+msgstr "Lock"
+
+msgid "Zum Benutzer machen"
+msgstr "Make user"
+
+msgid "Zum Admin machen"
+msgstr "Make admin"
+
+msgid "Neues Passwort"
+msgstr "New password"
+
+msgid "Passwort setzen"
+msgstr "Set password"
+
+msgid "2FA zurücksetzen"
+msgstr "Reset 2FA"
+
+msgid "Zwei-Faktor-Anmeldung zurücksetzen? Der Benutzer richtet sie beim nächsten Login neu ein."
+msgstr "Reset two-factor authentication? The user sets it up again at the next sign-in."
+
+msgid "Benutzer samt Postfächern, Listen und Protokoll löschen?"
+msgstr "Delete user including mailboxes, lists and log?"
+
+msgid "Zwei-Faktor-Anmeldung"
+msgstr "Two-factor authentication"
+
+msgid ""
+"Wenn vorgeschrieben, müssen alle Benutzer mit Passwort beim nächsten Seitenaufruf eine Authenticator-App einrichten. "
+"Anmeldungen über SSO oder den Reverse-Proxy sind ausgenommen."
+msgstr ""
+"If required, all users with a password must set up an authenticator app on their next page view. Sign-ins via SSO or "
+"the reverse proxy are exempt."
+
+msgid "Pflicht"
+msgstr "Mandatory"
+
+msgid "Freiwillig"
+msgstr "Optional"
+
+msgid "Wieder freiwillig machen"
+msgstr "Make optional again"
+
+msgid "Für alle vorschreiben"
+msgstr "Require for everyone"
+
+msgid "Benutzer anlegen"
+msgstr "Create user"
+
+msgid "E-Mail (optional)"
+msgstr "Email (optional)"
+
+msgid "Mindestens 10 Zeichen."
+msgstr "At least 10 characters."
+
+msgid "Anlegen"
+msgstr "Create"
+
+msgid "Selbstregistrierung ist eingeschaltet (ALLOW_REGISTRATION)."
+msgstr "Self-registration is enabled (ALLOW_REGISTRATION)."
+
+msgid "Zum Inhalt springen"
+msgstr "Skip to content"
+
+msgid "Hauptnavigation"
+msgstr "Main navigation"
+
+msgid "Menü"
+msgstr "Menu"
+
+msgid "Mein Bereich"
+msgstr "My area"
+
+msgid "offen"
+msgstr "open"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Listen & Regeln"
+msgstr "Lists & rules"
+
+msgid "Regeltester"
+msgstr "Rule tester"
+
+msgid "Abos & DNSBL"
+msgstr "Subscriptions & DNSBL"
+
+msgid "Vorschläge"
+msgstr "Suggestions"
+
+msgid "Protokoll"
+msgstr "Log"
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "Abmelden"
+msgstr "Sign out"
+
+msgid "Sitzung abgelaufen oder Seite veraltet – bitte Seite neu laden."
+msgstr "Session expired or page outdated – please reload the page."
+
+#, python-format
+msgid "Aktion fehlgeschlagen (HTTP %(code)s) – bitte Seite neu laden und erneut versuchen."
+msgstr "Action failed (HTTP %(code)s) – please reload the page and try again."
+
+msgid "Server nicht erreichbar – bitte Seite neu laden."
+msgstr "Server not reachable – please reload the page."
+
+msgid "Letzter Lauf"
+msgstr "Last run"
+
+msgid "Prüfintervall"
+msgstr "Check interval"
+
+msgid "Min."
+msgstr "min"
+
+msgid "Löschfrist"
+msgstr "Retention"
+
+msgid "Tage"
+msgstr "days"
+
+msgid "Über DRY_RUN gesetzt"
+msgstr "Set via DRY_RUN"
+
+msgid "Dry-Run (global)"
+msgstr "Dry run (global)"
+
+msgid "Dry-Run an"
+msgstr "Dry run on"
+
+msgid "Dry-Run aus"
+msgstr "Dry run off"
+
+msgid "Jetzt ausführen"
+msgstr "Run now"
+
+msgid "Willkommen bei mailguard"
+msgstr "Welcome to mailguard"
+
+#, python-format
+msgid "Lege zuerst ein Postfach an. mailguard prüft danach alle %(n)s Minuten neue Mails."
+msgstr "Add a mailbox first. mailguard will then check for new mails every %(n)s minutes."
+
+msgid "Postfach hinzufügen"
+msgstr "Add mailbox"
+
+msgid "Heute in Spam verschoben"
+msgstr "Moved to spam today"
+
+msgid "gegenüber gestern"
+msgstr "compared to yesterday"
+
+msgid "Letzte 7 Tage"
+msgstr "Last 7 days"
+
+msgid "Löschung in den nächsten 24 h"
+msgstr "Deletion in the next 24 h"
+
+msgid "gehen in den Papierkorb"
+msgstr "go to the trash"
+
+msgid "werden gelöscht"
+msgstr "will be deleted"
+
+msgid "Probleme"
+msgstr "Problems"
+
+msgid "alles in Ordnung"
+msgstr "all good"
+
+msgid "Alle verwalten"
+msgstr "Manage all"
+
+msgid "Heute"
+msgstr "Today"
+
+msgid "Frist"
+msgstr "Retention"
+
+msgid "Noch keine Postfächer."
+msgstr "No mailboxes yet."
+
+msgid "Keine offenen Vorschläge."
+msgstr "No open suggestions."
+
+msgid "Alle Vorschläge"
+msgstr "All suggestions"
+
+msgid "Letzte Aktionen"
+msgstr "Recent actions"
+
+msgid "Zum Protokoll"
+msgstr "Go to log"
+
+msgid "Rückgabecodes"
+msgstr "Return codes"
+
+msgid "Zurück"
+msgstr "Back"
+
+msgid ""
+"Formate: exakte Adresse (127.0.0.2), Netz (127.0.1.0/24), Bitmaske (bit:8) oder Bereich des letzten Oktetts "
+"(last:1-3). Fehlercodes werden zuerst geprüft und zählen nie als Treffer – nach mehreren Fehlern wird die Liste "
+"automatisch pausiert."
+msgstr ""
+"Formats: exact address (127.0.0.2), network (127.0.1.0/24), bit mask (bit:8) or range of the last octet (last:1-3). "
+"Error codes are checked first and never count as hits – after several errors the list is paused automatically."
+
+msgid "Punkte bei einem Treffer"
+msgstr "Points per hit"
+
+msgid "Fließt ins Punktesystem ein (Spam ab dem Schwellwert des Postfachs). Leer = 5 Punkte."
+msgstr "Feeds into the points system (spam from the mailbox's threshold). Empty = 5 points."
+
+msgid "Treffer (eine Zeile je Code: „Code = Bedeutung“, optional „| Punkte“)"
+msgstr "Hits (one line per code: “code = meaning”, optionally “| points”)"
+
+msgid "Beispiel: „127.0.0.10 = PBL (ISP) | 2“ – dieser Code zählt dann 2 statt der Punkte der Liste."
+msgstr "Example: “127.0.0.10 = PBL (ISP) | 2” – this code then counts 2 instead of the list's points."
+
+msgid "Fehlercodes (durch Leerzeichen getrennt)"
+msgstr "Error codes (separated by spaces)"
+
+msgid "Zugangsschlüssel ändern"
+msgstr "Change access key"
+
+msgid "Leer lassen, um den gespeicherten zu behalten."
+msgstr "Leave empty to keep the stored one."
+
+msgid "Optional, z. B. Spamhaus-DQS-Schlüssel."
+msgstr "Optional, e.g. Spamhaus DQS key."
+
+msgid "TXT-Begründung abfragen und im Protokoll zeigen"
+msgstr "Query TXT reason and show it in the log"
+
+msgid "Auch Domains aus Links im Mailtext prüfen (max. 20 je Mail)"
+msgstr "Also check domains from links in the mail body (max. 20 per mail)"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Bedeutung"
+msgstr "Meaning"
+
+msgid "Fehler – nie Treffer"
+msgstr "Error – never a hit"
+
+msgid "Zum Dashboard"
+msgstr "Go to dashboard"
+
+msgid ""
+"Reihenfolge: Persönliche Whitelist › Globale Whitelist › DNSWL › Persönliche Blacklist › Global & Abos › Heuristiken."
+" Die Whitelist gewinnt immer."
+msgstr ""
+"Order: personal whitelist › global whitelist › DNSWL › personal blacklist › global & subscriptions › heuristics. The "
+"whitelist always wins."
+
+msgid "Importieren"
+msgstr "Import"
+
+msgid "Datei (TXT, CSV, JSON oder mailguard-Export)"
+msgstr "File (TXT, CSV, JSON or mailguard export)"
+
+msgid "Liste für Einträge ohne eigene Angabe"
+msgstr "List for entries without their own setting"
+
+msgid "automatisch erkennen"
+msgstr "detect automatically"
+
+msgid "Adressen"
+msgstr "Addresses"
+
+msgid "Listen"
+msgstr "Lists"
+
+msgid "Heuristiken"
+msgstr "Heuristics"
+
+msgid "Geteilt"
+msgstr "Shared"
+
+msgid "vom Admin aus"
+msgstr "off by admin"
+
+msgid "Für alle einschalten (Verwaltung → Listen)"
+msgstr "Enable for everyone (Administration → Lists)"
+
+msgid "Ist global ausgeschaltet – nur ein Administrator kann sie einschalten."
+msgstr "Switched off globally – only an administrator can switch it on."
+
+msgid "Beispiel:"
+msgstr "Example:"
+
+msgid "Punkte:"
+msgstr "Points:"
+
+msgid "Treffer bei dir"
+msgstr "Hits for you"
+
+msgid "Eintrag hinzufügen"
+msgstr "Add entry"
+
+msgid "z. B. *@*.xyz oder spam@beispiel.biz"
+msgstr "e.g. *@*.xyz or spam@example.biz"
+
+msgid "Gilt für"
+msgstr "Applies to"
+
+msgid "Alle meine Postfächer"
+msgstr "All my mailboxes"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "Gültig"
+msgstr "Valid"
+
+msgid "unbefristet"
+msgstr "unlimited"
+
+#, python-format
+msgid "%(d)s Tage"
+msgstr "%(d)s days"
+
+msgid "1 Jahr"
+msgstr "1 year"
+
+#, python-format
+msgid "Auch vorhandene Mails der letzten %(days)s Tage prüfen"
+msgstr "Also check existing mails from the last %(days)s days"
+
+msgid "Verschiebt im Posteingang nur Mails, auf die genau dieser Eintrag zutrifft. Die Whitelist hat weiter Vorrang."
+msgstr "In the inbox, only moves mails that exactly this entry applies to. The whitelist still takes precedence."
+
+msgid "Header-Regeln als „Name: Wert“, z. B. „X-Mailer: MassMail*“. Betreff-Regeln prüfen „enthält“."
+msgstr "Header rules as “Name: value”, e.g. “X-Mailer: MassMail*”. Subject rules check “contains”."
+
+msgid "Einträge durchsuchen"
+msgstr "Search entries"
+
+msgid "Einträge durchsuchen …"
+msgstr "Search entries …"
+
+msgid "Quelle:"
+msgstr "Source:"
+
+#, python-format
+msgid "1 Eintrag ohne Treffer seit %(d)s Tagen."
+msgstr "1 entry without hits for %(d)s days."
+
+#, python-format
+msgid "%(n)s Einträge ohne Treffer seit %(d)s Tagen."
+msgstr "%(n)s entries without hits for %(d)s days."
+
+msgid "1 abgelaufener Eintrag."
+msgstr "1 expired entry."
+
+#, python-format
+msgid "%(n)s abgelaufene Einträge."
+msgstr "%(n)s expired entries."
+
+msgid "Alle angezeigten Einträge löschen?"
+msgstr "Delete all displayed entries?"
+
+#, python-format
+msgid "Alle %(n)s löschen"
+msgstr "Delete all %(n)s"
+
+msgid "Ungenutzte ansehen"
+msgstr "Show unused"
+
+msgid "Abgelaufene ansehen"
+msgstr "Show expired"
+
+msgid "Quelle"
+msgstr "Source"
+
+msgid "abgelaufen"
+msgstr "expired"
+
+msgid "bis"
+msgstr "until"
+
+msgid "für alle Benutzer"
+msgstr "for all users"
+
+msgid "Für mich aus"
+msgstr "Off for me"
+
+msgid "abonniert, schreibgeschützt"
+msgstr "subscribed, read-only"
+
+msgid "Domain-Liste"
+msgstr "Domain list"
+
+msgid "Adress-Liste"
+msgstr "Address list"
+
+msgid "Abo:"
+msgstr "Subscription:"
+
+msgid "für mich aktiv"
+msgstr "active for me"
+
+msgid "Abo öffnen"
+msgstr "Open subscription"
+
+#, python-format
+msgid "%(n)s von %(t)s Einträgen angezeigt – Suche verwenden, um weitere zu finden."
+msgstr "Showing %(n)s of %(t)s entries – use search to find more."
+
+msgid "Keine Einträge."
+msgstr "No entries."
+
+msgid "Geteilte Listen"
+msgstr "Shared lists"
+
+msgid ""
+"Geteilte Listen, z. B. eine Familienliste: Einträge gelten für alle Mitglieder und alle ihre Postfächer. Andere sehen"
+" nur Name, Einträge und Benutzernamen – nie deine Postfächer."
+msgstr ""
+"Shared lists, e.g. a family list: entries apply to all members and all their mailboxes. Others only see the name, "
+"entries and usernames – never your mailboxes."
+
+msgid "deine Liste"
+msgstr "your list"
+
+#, python-format
+msgid "von %(o)s"
+msgstr "by %(o)s"
+
+msgid "du darfst bearbeiten"
+msgstr "you can edit"
+
+msgid "nur lesen"
+msgstr "read only"
+
+msgid "Mitglieder"
+msgstr "Members"
+
+msgid "Ersteller"
+msgstr "Creator"
+
+msgid "bearbeitet"
+msgstr "edits"
+
+msgid "Mitglied entfernen"
+msgstr "Remove member"
+
+msgid "darf bearbeiten"
+msgstr "can edit"
+
+msgid "Teilen"
+msgstr "Share"
+
+msgid "automatisch"
+msgstr "automatic"
+
+msgid "z. B. werbung@shop.example oder spam.example"
+msgstr "e.g. ads@shop.example or spam.example"
+
+msgid "an"
+msgstr "on"
+
+msgid "Entfernen"
+msgstr "Remove"
+
+msgid "Eintrag für alle Mitglieder entfernen?"
+msgstr "Remove entry for all members?"
+
+msgid "Noch keine Einträge."
+msgstr "No entries yet."
+
+msgid "Liste löschen"
+msgstr "Delete list"
+
+msgid "Liste für alle Mitglieder löschen?"
+msgstr "Delete list for all members?"
+
+msgid "Liste verlassen"
+msgstr "Leave list"
+
+msgid "Liste verlassen? Ihre Einträge gelten dann nicht mehr für dich."
+msgstr "Leave list? Its entries will no longer apply to you."
+
+msgid "Noch keine geteilten Listen."
+msgstr "No shared lists yet."
+
+msgid "Neue geteilte Liste"
+msgstr "New shared list"
+
+msgid "z. B. Familienliste"
+msgstr "e.g. Family list"
+
+msgid "Art"
+msgstr "Kind"
+
+#, python-format
+msgid "Aufbewahrung %(d)s Tage"
+msgstr "Retention %(d)s days"
+
+msgid "Von"
+msgstr "From"
+
+msgid "Bis"
+msgstr "To"
+
+msgid "Suche"
+msgstr "Search"
+
+msgid "Absender, Betreff, Regel"
+msgstr "Sender, subject, rule"
+
+msgid "Seiten"
+msgstr "Pages"
+
+msgid "Konto anlegen"
+msgstr "Create account"
+
+msgid "Anmelden"
+msgstr "Sign in"
+
+msgid "Bestätigungscode"
+msgstr "Verification code"
+
+msgid "Code aus der Authenticator-App eingeben – oder einen Wiederherstellungscode."
+msgstr "Enter the code from your authenticator app – or a recovery code."
+
+msgid "Bestätigen"
+msgstr "Confirm"
+
+msgid "Abbrechen"
+msgstr "Cancel"
+
+msgid "Mit SSO anmelden"
+msgstr "Sign in with SSO"
+
+msgid "Postfach bearbeiten"
+msgstr "Edit mailbox"
+
+msgid "Zugang"
+msgstr "Access"
+
+msgid "Ordner"
+msgstr "Folders"
+
+msgid "Spam-Ordner"
+msgstr "Spam folder"
+
+msgid "Newsletter-Ordner"
+msgstr "Newsletter folder"
+
+msgid ""
+"Erkannte Newsletter (List-Unsubscribe, List-Id) dorthin verschieben; der Ordner wird bei Bedarf angelegt. Leer = "
+"Newsletter bleiben, wo sie sind. Absender auf der Whitelist bleiben immer im Posteingang."
+msgstr ""
+"Move detected newsletters (List-Unsubscribe, List-Id) there; the folder is created if needed. Empty = newsletters "
+"stay where they are. Senders on the whitelist always stay in the inbox."
+
+msgid "Zu prüfende Ordner"
+msgstr "Folders to check"
+
+msgid "Mehrere durch Komma trennen. Standard: INBOX. Ordner werden beim Verbindungstest automatisch erkannt (SPECIAL-USE)."
+msgstr ""
+"Separate several with commas. Default: INBOX. Folders are detected automatically during the connection test (SPECIAL-"
+"USE)."
+
+msgid "Erweitert: Erkennung des eigenen Servers"
+msgstr "Advanced: detection of your own server"
+
+msgid "Received-Muster des Servers"
+msgstr "Received patterns of the server"
+
+msgid ""
+"Hostnamen im „by“-Teil der Received-Header, z. B. mx.beispiel.de, *.beispiel.de. Leer = aus Adresse und Server "
+"abgeleitet."
+msgstr ""
+"Host names in the “by” part of the Received headers, e.g. mx.example.com, *.example.com. Empty = derived from address"
+" and server."
+
+msgid "authserv-id für Authentication-Results"
+msgstr "authserv-id for Authentication-Results"
+
+msgid "Kennung, mit der dein Server Authentication-Results schreibt. Leer = aus Adresse und Server abgeleitet."
+msgstr "Identifier your server uses when writing Authentication-Results. Empty = derived from address and server."
+
+msgid "Optionen"
+msgstr "Options"
+
+msgid "Postfach aktiv"
+msgstr "Mailbox active"
+
+msgid "Gesendet-Ordner als Whitelist lernen"
+msgstr "Learn sent folder as whitelist"
+
+msgid "Steuerordner verwenden"
+msgstr "Use control folders"
+
+msgid "Dry-Run (nur simulieren)"
+msgstr "Dry run (simulate only)"
+
+msgid "Neue Mails sofort per IDLE erkennen (INBOX)"
+msgstr "Detect new mails immediately via IDLE (INBOX)"
+
+msgid "Name der Steuerordner"
+msgstr "Name of the control folders"
+
+msgid "Es entstehen <Name>/Blacklist und <Name>/Whitelist."
+msgstr "Creates <Name>/Blacklist and <Name>/Whitelist."
+
+msgid "Steuerordner lernen"
+msgstr "Control folders learn"
+
+msgid "die Adresse"
+msgstr "the address"
+
+msgid "die ganze Domain"
+msgstr "the whole domain"
+
+msgid "Spam ab Punkten"
+msgstr "Spam from points"
+
+msgid ""
+"Heuristiken und DNSBLs vergeben Punkte (z. B. DMARC = fail 5, Spamhaus PBL 2). Ab dieser Summe wird verschoben. "
+"Whitelist und feste Blacklist-Einträge gelten unabhängig davon."
+msgstr ""
+"Heuristics and DNSBLs award points (e.g. DMARC = fail 5, Spamhaus PBL 2). Mails are moved from this total. Whitelist "
+"and fixed blacklist entries apply regardless."
+
+#, python-format
+msgid "Löschfrist (max. %(d)s Tage)"
+msgstr "Retention (max. %(d)s days)"
+
+msgid "Postfach entfernen"
+msgstr "Remove mailbox"
+
+msgid "Entfernt das Postfach aus mailguard. Im Postfach selbst wird nichts gelöscht; gelernte Listen bleiben erhalten."
+msgstr "Removes the mailbox from mailguard. Nothing is deleted in the mailbox itself; learned lists are kept."
+
+msgid "Postfach wirklich entfernen?"
+msgstr "Really remove mailbox?"
+
+msgid "1. Öffne"
+msgstr "1. Open"
+
+msgid "2. Gib diesen Code ein und melde dich an mit:"
+msgstr "2. Enter this code and sign in with:"
+
+msgid "Gerätecode"
+msgstr "Device code"
+
+#, python-format
+msgid "Der Code ist noch etwa %(m)s Minuten gültig."
+msgstr "The code is valid for about %(m)s more minutes."
+
+msgid "Status prüfen"
+msgstr "Check status"
+
+msgid "Du wirst zu Google weitergeleitet. Erlaube dort den Zugriff auf deine Mails (IMAP)."
+msgstr "You will be redirected to Google. Allow access to your mails (IMAP) there."
+
+msgid "Hinweis: Die Google-App muss „In Produktion“ sein – im Testmodus laufen die Anmeldungen nach 7 Tagen ab."
+msgstr "Note: the Google app must be “In production” – in testing mode, sign-ins expire after 7 days."
+
+msgid ""
+"Outlook.com erlaubt nur die Anmeldung über Microsoft. Du bekommst gleich einen Gerätecode, den du auf einer "
+"Microsoft-Seite eingibst – das funktioniert ohne öffentliche Adresse von mailguard."
+msgstr ""
+"Outlook.com only allows signing in via Microsoft. You will get a device code to enter on a Microsoft page – this "
+"works without a public address for mailguard."
+
+msgid "Mit Google anmelden"
+msgstr "Sign in with Google"
+
+msgid "Gerätecode anfordern"
+msgstr "Request device code"
+
+msgid "nur für dich sichtbar"
+msgstr "only visible to you"
+
+#, python-format
+msgid "Systemfrist %(d)s Tage, pro Postfach nur verkürzbar"
+msgstr "System retention %(d)s days, can only be shortened per mailbox"
+
+msgid "Übersicht"
+msgstr "Overview"
+
+msgid "Bis zur neuen Anmeldung wird dieses Postfach nicht geprüft."
+msgstr "This mailbox will not be checked until you sign in again."
+
+msgid "Spam"
+msgstr "Spam"
+
+msgid "– nicht erkannt –"
+msgstr "– not detected –"
+
+msgid "Geprüft"
+msgstr "Checked"
+
+msgid "verkürzt"
+msgstr "shortened"
+
+msgid "Gesendet aus"
+msgstr "Sent off"
+
+msgid "Steuerordner aus"
+msgstr "Control folders off"
+
+msgid "IDLE aus"
+msgstr "IDLE off"
+
+msgid "Testen"
+msgstr "Test"
+
+msgid "Verbindung testen"
+msgstr "Test connection"
+
+msgid "Bestehende Mails rückwirkend prüfen"
+msgstr "Check existing mails retroactively"
+
+msgid "Rückwirkend"
+msgstr "Retroactive"
+
+msgid "Mails der letzten"
+msgstr "Mails from the last"
+
+msgid "Starten"
+msgstr "Start"
+
+msgid "Prüft bestehende Mails einmalig (höchstens 5000 je Ordner). Im Dry-Run wird nur protokolliert."
+msgstr "Checks existing mails once (at most 5000 per folder). In dry run, actions are only logged."
+
+#, python-format
+msgid "Regeln auf ALLE Mails in %(f)s anwenden? Treffer werden in den Spam (bzw. Newsletter-Ordner) verschoben."
+msgstr "Apply rules to ALL mails in %(f)s? Matches are moved to spam (or the newsletter folder)."
+
+msgid "Regeln im Dry-Run auf alle Mails anwenden (nur protokollieren)?"
+msgstr "Apply rules to all mails in dry run (log only)?"
+
+msgid "Regeln auf alle Mails anwenden"
+msgstr "Apply rules to all mails"
+
+msgid "Alle Mails der geprüften Ordner, in Blöcken zu 500. Zurückgeholte Mails und die Whitelist bleiben unangetastet."
+msgstr "All mails in the checked folders, in blocks of 500. Rescued mails and the whitelist are left untouched."
+
+msgid "Noch keine Postfächer – unten eins hinzufügen."
+msgstr "No mailboxes yet – add one below."
+
+msgid "Anbieter"
+msgstr "Provider"
+
+msgid "Anderer IMAP"
+msgstr "Other IMAP"
+
+msgid "Ohne JavaScript: Anbieter wählen und"
+msgstr "Without JavaScript: choose a provider and"
+
+msgid "Felder anzeigen"
+msgstr "show fields"
+
+msgid "Steuerordner mailguard/… anlegen"
+msgstr "Create control folders mailguard/…"
+
+msgid "Erst im Dry-Run starten"
+msgstr "Start in dry run first"
+
+msgid "Neue Mails sofort per IDLE erkennen"
+msgstr "Detect new mails immediately via IDLE"
+
+msgid "Newsletter abmelden"
+msgstr "Unsubscribe from newsletter"
+
+msgid "Absender"
+msgstr "Sender"
+
+msgid "Abmeldung an"
+msgstr "Unsubscribe to"
+
+msgid "Mails bisher"
+msgstr "Mails so far"
+
+msgid ""
+"mailguard schickt die standardisierte Abmeldung (RFC 8058) direkt an den Anbieter – ohne deine Adresse zu bestätigen "
+"oder eine Webseite zu öffnen. Erlaubt nur bei geprüften Absendern und nur an öffentliche https-Adressen."
+msgstr ""
+"mailguard sends the standardised unsubscribe request (RFC 8058) directly to the provider – without confirming your "
+"address or opening a web page. Only allowed for verified senders and only to public https URLs."
+
+msgid "Weitere Mails dieses Absenders in den Spam verschieben (Blacklist)"
+msgstr "Move further mails from this sender to spam (blacklist)"
+
+msgid "Jetzt abmelden"
+msgstr "Unsubscribe now"
+
+msgid "erkannt"
+msgstr "detected"
+
+msgid "abgemeldet"
+msgstr "unsubscribed"
+
+msgid "anhand von List-Unsubscribe, List-Id und Precedence: bulk. Spam hat immer Vorrang."
+msgstr "based on List-Unsubscribe, List-Id and Precedence: bulk. Spam always takes precedence."
+
+msgid ""
+"Newsletter bleiben im Moment im Posteingang. Unter Postfächer → Bearbeiten kannst du einen Newsletter-Ordner "
+"festlegen, dann verschiebt mailguard sie dorthin."
+msgstr ""
+"Newsletters currently stay in the inbox. Under Mailboxes → Edit you can set a newsletter folder; mailguard will then "
+"move them there."
+
+msgid "Mails"
+msgstr "Mails"
+
+msgid "Zuletzt"
+msgstr "Last"
+
+msgid "Absender geprüft"
+msgstr "Sender verified"
+
+msgid "Ziel"
+msgstr "Target"
+
+msgid "geprüft"
+msgstr "verified"
+
+msgid "nicht geprüft"
+msgstr "not verified"
+
+msgid "Abmelden fehlgeschlagen"
+msgstr "Unsubscribe failed"
+
+msgid "Posteingang"
+msgstr "Inbox"
+
+msgid "Öffnet dein Mailprogramm mit der Abmelde-Mail"
+msgstr "Opens your mail program with the unsubscribe mail"
+
+msgid "Per Mail abmelden"
+msgstr "Unsubscribe by mail"
+
+msgid "Als Spam"
+msgstr "Mark as spam"
+
+#, python-format
+msgid "Absender %(s)s auf die Blacklist setzen und vorhandene Mails in den Spam verschieben?"
+msgstr "Put sender %(s)s on the blacklist and move existing mails to spam?"
+
+msgid "Absender auf die Blacklist, vorhandene Mails in den Spam"
+msgstr "Sender to the blacklist, existing mails to spam"
+
+msgid "In Ordner"
+msgstr "To folder"
+
+msgid "Im Posteingang lassen"
+msgstr "Keep in inbox"
+
+msgid "Aus der Übersicht entfernen"
+msgstr "Remove from overview"
+
+msgid "Noch keine Newsletter erkannt. Sie erscheinen hier, sobald neue Mails mit List-Unsubscribe oder List-Id ankommen."
+msgstr "No newsletters detected yet. They appear here as soon as new mails with List-Unsubscribe or List-Id arrive."
+
+msgid "Kein Spam"
+msgstr "Not spam"
+
+msgid "Verschoben"
+msgstr "Moved"
+
+msgid "Erledigt:"
+msgstr "Done:"
+
+msgid "Du kannst dieses Fenster schließen."
+msgstr "You can close this window."
+
+msgid "Absender auf meine Whitelist setzen"
+msgstr "Add sender to my whitelist"
+
+msgid "Künftige Mails von dieser Adresse werden nie mehr verschoben."
+msgstr "Future mails from this address will never be moved again."
+
+msgid "Kein Spam – zurück in den Posteingang"
+msgstr "Not spam – back to the inbox"
+
+msgid "Passwort ändern"
+msgstr "Change password"
+
+msgid "Aktuelles Passwort"
+msgstr "Current password"
+
+msgid "Neues Passwort wiederholen"
+msgstr "Repeat new password"
+
+msgid "Du meldest dich über SSO bzw. den Reverse-Proxy an – das Passwort wird dort verwaltet."
+msgstr "You sign in via SSO or the reverse proxy – the password is managed there."
+
+msgid "Du meldest dich über SSO bzw. den Reverse-Proxy an – den zweiten Faktor regelt dieser."
+msgstr "You sign in via SSO or the reverse proxy – the second factor is handled there."
+
+msgid "Eingeschaltet"
+msgstr "Enabled"
+
+#, python-format
+msgid "Noch %(n)s Wiederherstellungscodes."
+msgstr "%(n)s recovery codes left."
+
+msgid "Neue Wiederherstellungscodes"
+msgstr "New recovery codes"
+
+msgid "Aktueller Code aus der App"
+msgstr "Current code from the app"
+
+msgid "Neue Codes erzeugen"
+msgstr "Generate new codes"
+
+msgid "Die bisherigen Codes werden ungültig."
+msgstr "The previous codes become invalid."
+
+msgid "Code oder Wiederherstellungscode"
+msgstr "Code or recovery code"
+
+msgid "Zwei-Faktor ausschalten"
+msgstr "Disable two-factor"
+
+msgid "Vom Administrator vorgeschrieben."
+msgstr "Required by the administrator."
+
+msgid "Schützt dein Konto und die Zugangsdaten deiner Postfächer, falls das Passwort bekannt wird."
+msgstr "Protects your account and your mailbox credentials if your password becomes known."
+
+msgid "Einrichten"
+msgstr "Set up"
+
+msgid "Benachrichtigungen"
+msgstr "Notifications"
+
+msgid "Per Apprise an ntfy, Gotify, Telegram, E-Mail und viele mehr."
+msgstr "Via Apprise to ntfy, Gotify, Telegram, email and many more."
+
+msgid "Eingerichtet."
+msgstr "Set up."
+
+msgid "Apprise-URL"
+msgstr "Apprise URL"
+
+msgid "Leer lassen, um die gespeicherte URL zu behalten."
+msgstr "Leave empty to keep the stored URL."
+
+msgid "Beispiele: ntfys://ntfy.sh/thema, gotifys://host/token, tgram://bot-token/chat-id, mailtos://user:pass@host"
+msgstr "Examples: ntfys://ntfy.sh/topic, gotifys://host/token, tgram://bot-token/chat-id, mailtos://user:pass@host"
+
+msgid "Benachrichtigen bei"
+msgstr "Notify on"
+
+msgid "Testnachricht senden"
+msgstr "Send test message"
+
+msgid "Tägliche Zusammenfassung"
+msgstr "Daily summary"
+
+#, python-format
+msgid ""
+"Jeden Morgen um %(h)s:00 Uhr die neuen Spam-Mails per Apprise – mit einem Link „Kein Spam“ je Mail, der sie "
+"zurückholt."
+msgstr "Every morning at %(h)s:00, the new spam mails via Apprise – with a “Not spam” link per mail that brings it back."
+
+msgid "Dafür zuerst unter „Benachrichtigungen“ eine Apprise-URL einrichten."
+msgstr "Set up an Apprise URL under “Notifications” first."
+
+msgid "BASE_URL ist nicht gesetzt – die Zusammenfassung kommt dann ohne „Kein Spam“-Links."
+msgstr "BASE_URL is not set – the summary will then come without “Not spam” links."
+
+msgid "Zusammenfassung schicken"
+msgstr "Send summary"
+
+msgid "Nur an Tagen mit neuen Spam-Mails. DIGEST_HOUR legt die Uhrzeit fest."
+msgstr "Only on days with new spam mails. DIGEST_HOUR sets the time."
+
+msgid "Vorschau senden"
+msgstr "Send preview"
+
+msgid "Export & Import"
+msgstr "Export & import"
+
+msgid ""
+"Alle deine Einstellungen als JSON-Datei: Listen, geteilte Listen, Abschaltungen, Postfach-Optionen, Abos, DNSBLs, "
+"Newsletter- und Profil-Optionen – ohne Passwörter, Tokens oder Schlüssel. Der Import ergänzt nur und überträgt "
+"Postfach-Optionen auf Postfächer mit gleicher Adresse."
+msgstr ""
+"All your settings as a JSON file: lists, shared lists, overrides, mailbox options, subscriptions, DNSBLs, newsletter "
+"and profile options – without passwords, tokens or keys. The import only adds and applies mailbox options to "
+"mailboxes with the same address."
+
+msgid "Einstellungen exportieren"
+msgstr "Export settings"
+
+msgid "Exportdatei"
+msgstr "Export file"
+
+msgid "API-Tokens"
+msgstr "API tokens"
+
+msgid ""
+"Für Skripte und Hausautomation: Header „Authorization: Bearer …“. Ein Token hat deine Rechte – „Lesen“ reicht für "
+"Kennzahlen und Protokoll."
+msgstr ""
+"For scripts and home automation: header “Authorization: Bearer …”. A token has your permissions – “Read” is enough "
+"for figures and the log."
+
+msgid "API-Dokumentation"
+msgstr "API documentation"
+
+#, python-format
+msgid "Token „%(n)s“ angelegt."
+msgstr "Token “%(n)s” created."
+
+msgid "Jetzt kopieren – es wird nicht noch einmal angezeigt."
+msgstr "Copy it now – it will not be shown again."
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Berechtigung"
+msgstr "Permission"
+
+msgid "Zuletzt benutzt"
+msgstr "Last used"
+
+msgid "Gültig bis"
+msgstr "Valid until"
+
+msgid "Lesen & Ändern"
+msgstr "Read & write"
+
+msgid "Lesen"
+msgstr "Read"
+
+msgid "Token wirklich widerrufen? Programme, die es nutzen, verlieren den Zugriff."
+msgstr "Really revoke the token? Programs using it will lose access."
+
+msgid "Widerrufen"
+msgstr "Revoke"
+
+msgid "Gültigkeit"
+msgstr "Validity"
+
+msgid "30 Tage"
+msgstr "30 days"
+
+msgid "90 Tage"
+msgstr "90 days"
+
+msgid "Token anlegen"
+msgstr "Create token"
+
+msgid "Eintrag bearbeiten"
+msgstr "Edit entry"
+
+msgid "global"
+msgstr "global"
+
+msgid "Vergleich"
+msgstr "Comparison"
+
+msgid "enthält"
+msgstr "contains"
+
+msgid "Regex"
+msgstr "Regex"
+
+msgid "Wildcard"
+msgstr "Wildcard"
+
+#, python-format
+msgid "unverändert – bis %(d)s"
+msgstr "unchanged – until %(d)s"
+
+msgid "unverändert – unbefristet"
+msgstr "unchanged – unlimited"
+
+#, python-format
+msgid "ab heute %(d)s Tage"
+msgstr "%(d)s days from today"
+
+msgid "ab heute 1 Jahr"
+msgstr "1 year from today"
+
+msgid "Nach Ablauf greift der Eintrag nicht mehr; er bleibt sichtbar, bis du ihn löschst oder verlängerst."
+msgstr "After expiry the entry no longer applies; it stays visible until you delete or extend it."
+
+msgid "Eintrag löschen"
+msgstr "Delete entry"
+
+msgid "Eintrag wirklich löschen?"
+msgstr "Really delete entry?"
+
+msgid "Externe Listen per URL abonnieren und Online-Reputationslisten nach RFC 5782 abfragen"
+msgstr "Subscribe to external lists by URL and query online reputation lists according to RFC 5782"
+
+msgid "Datei importieren"
+msgstr "Import file"
+
+msgid "Listen-Abonnements"
+msgstr "List subscriptions"
+
+#, python-format
+msgid "Nur HTTPS · max. 50 MB · verworfen bei leerer Liste oder mehr als 50 %% Schwund"
+msgstr "HTTPS only · max. 50 MB · discarded if the list is empty or shrinks by more than 50 %%"
+
+msgid "Ebene"
+msgstr "Level"
+
+msgid "Aktualisiert"
+msgstr "Updated"
+
+msgid "Kontakte"
+msgstr "Contacts"
+
+msgid "Global"
+msgstr "Global"
+
+msgid "Persönlich"
+msgstr "Personal"
+
+msgid "Verworfen"
+msgstr "Discarded"
+
+msgid "Ausstehend"
+msgstr "Pending"
+
+msgid "für dich aus"
+msgstr "off for you"
+
+msgid "Jetzt aktualisieren"
+msgstr "Update now"
+
+msgid "Abo wirklich entfernen?"
+msgstr "Really remove subscription?"
+
+msgid "Für mich an"
+msgstr "On for me"
+
+msgid "Noch keine Abonnements."
+msgstr "No subscriptions yet."
+
+msgid "Abo hinzufügen"
+msgstr "Add subscription"
+
+msgid "Aus Vorlage"
+msgstr "From template"
+
+msgid "Vorlage"
+msgstr "Template"
+
+msgid "global für alle Benutzer"
+msgstr "global for all users"
+
+msgid "Vorlage abonnieren"
+msgstr "Subscribe to template"
+
+msgid "Eigene Liste"
+msgstr "Own list"
+
+msgid "URL (nur HTTPS)"
+msgstr "URL (HTTPS only)"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "mailguard-Export"
+msgstr "mailguard export"
+
+msgid "Einträge sind"
+msgstr "Entries are"
+
+msgid "Intervall (Stunden)"
+msgstr "Interval (hours)"
+
+msgid "Kontakte als Whitelist (CardDAV)"
+msgstr "Contacts as whitelist (CardDAV)"
+
+msgid ""
+"Alle E-Mail-Adressen deiner Kontakte kommen auf deine Whitelist und werden regelmäßig aktualisiert. iCloud: "
+"https://contacts.icloud.com mit App-Passwort · Nextcloud: https://cloud.example/remote.php/dav · Google wird nicht "
+"unterstützt (nur OAuth)."
+msgstr ""
+"All email addresses of your contacts go onto your whitelist and are updated regularly. iCloud: "
+"https://contacts.icloud.com with an app password · Nextcloud: https://cloud.example/remote.php/dav · Google is not "
+"supported (OAuth only)."
+
+msgid "Server- oder Adressbuch-Adresse"
+msgstr "Server or address book URL"
+
+msgid "Passwort / App-Passwort"
+msgstr "Password / app password"
+
+msgid "Kontakte abonnieren"
+msgstr "Subscribe to contacts"
+
+msgid "DNSBL-Listen (RFC 5782)"
+msgstr "DNSBL lists (RFC 5782)"
+
+msgid "Eigener Resolver:"
+msgstr "Own resolver:"
+
+msgid "Cache 5–60 Min. · Timeout 2 s"
+msgstr "Cache 5–60 min · timeout 2 s"
+
+#, python-format
+msgid "%(n)s Punkte"
+msgstr "%(n)s points"
+
+msgid "Abfragen"
+msgstr "Queries"
+
+msgid "Antwort"
+msgstr "Response"
+
+msgid "Braucht einen eigenen Resolver."
+msgstr "Needs its own resolver."
+
+msgid "Nutzungsbedingungen"
+msgstr "Terms of use"
+
+msgid "Testeintrag prüfen"
+msgstr "Check test entry"
+
+msgid "DNSBL wirklich entfernen?"
+msgstr "Really remove DNSBL?"
+
+msgid "Noch keine DNSBL-Listen. Unten aus einer Vorlage anlegen – standardmäßig ist keine Liste aktiv."
+msgstr "No DNSBL lists yet. Add one from a template below – by default no list is active."
+
+msgid "DNSBL hinzufügen"
+msgstr "Add DNSBL"
+
+msgid "Aus Vorlage (Erreichbarkeit und Rückgabecodes geprüft)"
+msgstr "From template (reachability and return codes checked)"
+
+msgid "Zone"
+msgstr "Zone"
+
+#, python-brace-format
+msgid "Mit Schlüssel: {key}.zone.example"
+msgstr "With key: {key}.zone.example"
+
+msgid "Zugangsschlüssel (optional)"
+msgstr "Access key (optional)"
+
+msgid "Rückgabecodes, die als Treffer gelten"
+msgstr "Return codes that count as hits"
+
+msgid "Fehlercodes (nie Treffer)"
+msgstr "Error codes (never hits)"
+
+msgid "Testeintrag"
+msgstr "Test entry"
+
+msgid "TXT-Begründung abfragen"
+msgstr "Query TXT reason"
+
+msgid "RHSBL auch auf Link-Domains"
+msgstr "RHSBL also on link domains"
+
+msgid ""
+"Aus deinem Verhalten gelernt: zurückgeholte Mails, selbst in den Spam verschobene Mails, Konflikte mit der Gesendet-"
+"Whitelist und Steuerordnern. Nichts wird automatisch übernommen."
+msgstr ""
+"Learned from your behaviour: rescued mails, mails you moved to spam yourself, conflicts with the sent whitelist and "
+"control folders. Nothing is applied automatically."
+
+msgid "Zeigt, welche Regeln greifen würden und warum. Im Postfach passiert dabei nichts."
+msgstr "Shows which rules would match and why. Nothing happens in the mailbox."
+
+msgid "Header einfügen"
+msgstr "Paste headers"
+
+msgid "Mail aus Postfach"
+msgstr "Mail from mailbox"
+
+msgid "Letzte Mails laden"
+msgstr "Load recent mails"
+
+msgid "Noch kein Postfach angelegt."
+msgstr "No mailbox added yet."
+
+msgid "Mail-Header"
+msgstr "Mail headers"
+
+msgid "Bewerten wie"
+msgstr "Evaluate as"
+
+msgid "Das Postfach bzw. Profil bestimmt, welche Authentication-Results und Received-Header als vertrauenswürdig gelten."
+msgstr "The mailbox or profile determines which Authentication-Results and Received headers are trusted."
+
+msgid "DNSBL live abfragen"
+msgstr "Query DNSBL live"
+
+msgid "Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, 2FAS, Google Authenticator, 1Password)."
+msgstr "In addition to the password, a code from an authenticator app (e.g. Aegis, 2FAS, Google Authenticator, 1Password)."
+
+msgid "Wiederherstellungscodes"
+msgstr "Recovery codes"
+
+msgid "Zwei-Faktor-Anmeldung ist eingeschaltet."
+msgstr "Two-factor authentication is enabled."
+
+msgid ""
+"Diese Codes jetzt sicher aufbewahren (z. B. im Passwortmanager). Jeder Code gilt einmal, falls das Telefon fehlt. Sie"
+" werden nur jetzt angezeigt."
+msgstr ""
+"Store these codes safely now (e.g. in your password manager). Each code works once if your phone is missing. They are"
+" only shown now."
+
+msgid "Gespeichert – weiter"
+msgstr "Saved – continue"
+
+msgid "Der Administrator schreibt die Zwei-Faktor-Anmeldung vor. Bitte jetzt einrichten."
+msgstr "The administrator requires two-factor authentication. Please set it up now."
+
+msgid "1. QR-Code scannen"
+msgstr "1. Scan QR code"
+
+msgid "Oder den Schlüssel von Hand eingeben:"
+msgstr "Or enter the key manually:"
+
+msgid "2. Code bestätigen"
+msgstr "2. Confirm code"
+

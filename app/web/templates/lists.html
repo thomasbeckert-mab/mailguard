@@ -37,13 +37,13 @@
 <div class="cards">
   {% for h in heuristics %}
   <article class="card heur-card">
-    <div class="mb-head"><h2 style="margin:0;font-size:17px">{{ h.title }}</h2>
+    <div class="mb-head"><h2 style="margin:0;font-size:17px">{{ _(h.title) }}</h2>
       {% if h.global_on %}{% include "_heur_toggle.html" %}{% else %}{{ pill(_("vom Admin aus"), 'muted') }}{% endif %}</div>
-    <p style="margin:0">{{ h.description }}</p>
+    <p style="margin:0">{{ _(h.description) }}</p>
     {% if not h.global_on %}
     <p class="hint" style="margin:0">{% if user.is_admin %}<a href="/admin/lists#heuristic-{{ h.key }}">{{ _("Für alle einschalten (Verwaltung → Listen)") }}</a>{% else %}{{ _("Ist global ausgeschaltet – nur ein Administrator kann sie einschalten.") }}{% endif %}</p>
     {% endif %}
-    <p class="hint" style="margin:0">{{ _("Beispiel:") }} <span class="mono">{{ h.example }}</span></p>
+    <p class="hint" style="margin:0">{{ _("Beispiel:") }} <span class="mono">{{ _(h.example) }}</span></p>
     <p class="hint score" style="margin:0">{{ _("Punkte:") }} {% for label, w in h.points %}{% if label %}{{ _(label) }} {% endif %}{{ w|pts }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
     <p style="margin:0"><strong>{{ h.hits }}</strong> <span class="muted">{{ _("Treffer bei dir") }}</span></p>
   </article>
@@ -56,7 +56,7 @@
     <input type="hidden" name="kind" value="{{ tab }}">
     <div class="field"><label for="r-type">{{ _("Regeltyp") }}</label>
       <select id="r-type" name="type">
-        {% for k, label in types.items() %}<option value="{{ k }}" {% if form.get('type', 'address') == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        {% for k, label in types.items() %}<option value="{{ k }}" {% if form.get('type', 'address') == k %}selected{% endif %}>{{ _(label) }}</option>{% endfor %}
       </select></div>
     <div class="field field-wide"><label for="r-value">{{ _("Wert") }}</label>
       <input id="r-value" name="value" class="mono" value="{{ form.get('value', '') }}" required placeholder="{{ _('z. B. *@*.xyz oder spam@beispiel.biz') }}"></div>
@@ -108,7 +108,7 @@
       {% set on = (r.enabled and (r.id|string) not in overrides) %}
       <tr>
         <td><div class="mono">{% if r.type == 'header' %}{{ r.header_name }}: {% endif %}{{ r.value }}{% if r.expires_at %} {% if r.expires_at <= now %}{{ pill(_("abgelaufen"), 'err') }}{% else %}{{ pill(_("bis") ~ " " ~ (r.expires_at|date), 'warn') }}{% endif %}{% endif %}</div>{% if r.comment %}<div class="sub">{{ r.comment }}</div>{% elif is_global %}<div class="sub">{{ _("für alle Benutzer") }}</div>{% endif %}</td>
-        <td>{{ types.get(r.type, r.type) }}{% if r.match_mode == 'regex' %} · Regex{% endif %}</td>
+        <td>{{ _(types.get(r.type, r.type)) }}{% if r.match_mode == 'regex' %} · Regex{% endif %}</td>
         <td>{{ pill(r.source|source, 'purple' if is_global else ('info' if r.source in ('control', 'suggestion') else ('ok' if r.source == 'sent' else 'muted'))) }}</td>
         <td class="num">{{ r.hits }}</td>
         <td class="nowrap">{{ r.last_hit_at|day }}</td>

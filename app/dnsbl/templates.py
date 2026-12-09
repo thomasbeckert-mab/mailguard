@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.i18n import N_
+
 SPAMHAUS_ERRORS = ["127.255.255.0/24"]
 
 
@@ -56,7 +58,7 @@ _T = [
         error_codes=SPAMHAUS_ERRORS,
         test_entry="127.0.0.2",
         terms_url="https://www.spamhaus.org/blocklists/dnsbl-fair-use-policy/",
-        description="Kostenlos mit Fair-Use-Regel. 127.255.255.x gilt als Fehler, nie als Treffer.",
+        description=N_("Kostenlos mit Fair-Use-Regel. 127.255.255.x gilt als Fehler, nie als Treffer."),
         blocks_public_resolvers=True,
     ),
     DnsblTemplate(
@@ -80,7 +82,7 @@ _T = [
         error_codes=SPAMHAUS_ERRORS,
         test_entry="dbltest.com",
         terms_url="https://www.spamhaus.org/blocklists/dnsbl-fair-use-policy/",
-        description="Prüft Absenderdomain und Link-Domains (max. 20 je Mail).",
+        description=N_("Prüft Absenderdomain und Link-Domains (max. 20 je Mail)."),
         blocks_public_resolvers=True,
     ),
     DnsblTemplate(
@@ -94,7 +96,7 @@ _T = [
         return_codes=[{"match": "127.0.2.0/24", "meaning": "sehr neu registrierte Domain"}],
         error_codes=SPAMHAUS_ERRORS,
         terms_url="https://www.spamhaus.com/data-access/free-data-query-service/",
-        description="Sehr neu registrierte Domains (bis 24 h). Nur mit kostenlosem DQS-Schlüssel (SPAMHAUS_DQS_KEY).",
+        description=N_("Sehr neu registrierte Domains (bis 24 h). Nur mit kostenlosem DQS-Schlüssel (SPAMHAUS_DQS_KEY)."),
         blocks_public_resolvers=True,
     ),
     DnsblTemplate(
@@ -106,7 +108,7 @@ _T = [
         return_codes=[{"match": "127.0.0.2", "meaning": "gelistet"}],
         test_entry="127.0.0.2",
         terms_url="https://www.spamcop.net/bl.shtml",
-        description="Kurzlebige Liste aus Spam-Meldungen.",
+        description=N_("Kurzlebige Liste aus Spam-Meldungen."),
         query_txt=True,
     ),
     DnsblTemplate(
@@ -123,7 +125,7 @@ _T = [
         ],
         test_entry="127.0.0.2",
         terms_url="https://mailspike.io/",
-        description="Reputationsliste; 127.0.0.13/.14 (geringes Risiko) gelten nicht als Treffer.",
+        description=N_("Reputationsliste; 127.0.0.13/.14 (geringes Risiko) gelten nicht als Treffer."),
     ),
     DnsblTemplate(
         key="barracuda",
@@ -134,7 +136,7 @@ _T = [
         return_codes=[{"match": "127.0.0.2", "meaning": "gelistet"}],
         test_entry="127.0.0.2",
         terms_url="https://www.barracudacentral.org/rbl",
-        description="Kostenlose Registrierung des Resolvers nötig.",
+        description=N_("Kostenlose Registrierung des Resolvers nötig."),
     ),
     DnsblTemplate(
         key="surbl",
@@ -151,7 +153,7 @@ _T = [
         error_codes=["127.0.0.1"],
         test_entry="test.surbl.org",
         terms_url="https://www.surbl.org/usage-policy",
-        description="Domains aus Links im Mailtext. Kostenlos für kleine Installationen.",
+        description=N_("Domains aus Links im Mailtext. Kostenlos für kleine Installationen."),
     ),
     DnsblTemplate(
         key="uribl",
@@ -166,7 +168,7 @@ _T = [
         error_codes=["127.0.0.1"],
         test_entry="test.uribl.com",
         terms_url="https://uribl.com/about.shtml",
-        description="Domains aus Links im Mailtext; „grey“ (Bit 4) gilt nicht als Treffer.",
+        description=N_("Domains aus Links im Mailtext; „grey“ (Bit 4) gilt nicht als Treffer."),
         blocks_public_resolvers=True,
     ),
     DnsblTemplate(
@@ -182,8 +184,8 @@ _T = [
         error_codes=["127.0.0.255"],
         test_entry="127.0.0.2",
         terms_url="https://www.dnswl.org/?page_id=9",
-        description="Treffer wirkt als Whitelist, zwischen globaler Whitelist und persönlicher Blacklist. "
-                    "Vertrauensstufe 0 gilt nicht als Treffer.",
+        description=N_("Treffer wirkt als Whitelist, zwischen globaler Whitelist und persönlicher Blacklist. "
+                    "Vertrauensstufe 0 gilt nicht als Treffer."),
         blocks_public_resolvers=True,
     ),
 ]

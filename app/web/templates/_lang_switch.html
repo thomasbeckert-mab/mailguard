@@ -1,0 +1,8 @@
+{# Sprachumschalter: Links setzen das Cookie mg_lang und führen auf dieselbe Seite zurück #}
+<nav class="lang-switch" aria-label="{{ _('Sprache') }}">
+  {%- for code, name in LANGUAGES.items() %}
+  {%- if code == get_lang() %}<span aria-current="true" lang="{{ code }}">{{ name }}</span>
+  {%- else %}<a href="/lang/{{ code }}?next={{ request.url.path|urlencode }}" lang="{{ code }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}
+  {%- if not loop.last %} · {% endif %}
+  {%- endfor %}
+</nav>

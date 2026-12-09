@@ -6,6 +6,7 @@ Antwort an einen Freemail-Anbieter gehen soll, der Absender aber keiner ist.
 """
 from __future__ import annotations
 
+from app.i18n import N_
 from app.rules.base import EvalContext, Heuristic, Hit, register_heuristic
 from app.rules.confusables import registrable_domain
 from app.rules.message import ParsedMessage, domain_of
@@ -21,14 +22,14 @@ FREEMAIL = {
 @register_heuristic
 class ReplyToHeuristic(Heuristic):
     key = "reply_to"
-    title = "Antwortadresse weicht ab"
+    title = N_("Antwortadresse weicht ab")
     description = (
-        "Reply-To zeigt auf eine andere Domain als der Absender. Wenige Punkte, weil Newsletter das oft tun – "
-        "mehr, wenn Antworten an einen Freemail-Anbieter (z. B. Gmail, GMX) gehen sollen."
+        N_("Reply-To zeigt auf eine andere Domain als der Absender. Wenige Punkte, weil Newsletter das oft tun – "
+        "mehr, wenn Antworten an einen Freemail-Anbieter (z. B. Gmail, GMX) gehen sollen.")
     )
-    example = 'From: rechnung@firma.example · Reply-To: firma.buchhaltung@gmail.com'
+    example = N_('From: rechnung@firma.example · Reply-To: firma.buchhaltung@gmail.com')
     default_weights = {"other_domain": 1.0, "freemail": 3.0}
-    weight_labels = {"other_domain": "andere Domain", "freemail": "an Freemail-Anbieter"}
+    weight_labels = {"other_domain": N_("andere Domain"), "freemail": N_("an Freemail-Anbieter")}
 
     def evaluate(self, message: ParsedMessage, ctx: EvalContext) -> list[Hit]:
         reply_domain = domain_of(message.reply_to)

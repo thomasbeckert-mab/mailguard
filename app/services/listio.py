@@ -13,6 +13,7 @@ from app.config import VERSION
 from app.db.base import utcnow
 from app.db.models import LIST_BLACK, LIST_WHITE, SOURCE_GLOBAL, SOURCE_IMPORT, Rule, User
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _
 from app.lists.parsers import MAILGUARD_FORMAT, ParseError, parse
 from app.lists.validation import InvalidValue, normalize_rule
 from app.services.errors import Forbidden, ValidationError
@@ -31,11 +32,11 @@ class ImportResult:
 
     @property
     def message(self) -> str:
-        parts = [f"{self.added} Einträge übernommen"]
+        parts = [_("%(n)s Einträge übernommen", n=self.added)]
         if self.duplicates:
-            parts.append(f"{self.duplicates} schon vorhanden")
+            parts.append(_("%(n)s schon vorhanden", n=self.duplicates))
         if self.invalid:
-            parts.append(f"{self.invalid} ungültig übersprungen")
+            parts.append(_("%(n)s ungültig übersprungen", n=self.invalid))
         return ", ".join(parts) + "."
 
 
@@ -58,9 +59,9 @@ def import_file(
     if global_ and not actor.is_admin:
         raise Forbidden()
     if kind not in (LIST_WHITE, LIST_BLACK):
-        raise ValidationError("Bitte Whitelist oder Blacklist wählen.", "kind")
+        raise ValidationError(_("Bitte Whitelist oder Blacklist wählen."), "kind")
     if len(data) > MAX_IMPORT_BYTES:
-        raise ValidationError("Die Datei ist zu groß (max. 50 MB).", "file")
+        raise ValidationError(_("Die Datei ist zu groß (max. 50 MB)."), "file")
     try:
         parsed = parse(data, fmt, filename)
     except ParseError as exc:
@@ -131,11 +132,11 @@ def export_lists(db: Session, actor: User, fmt: str, kind: str | None = None, gl
     """Liefert (Inhalt, MIME-Typ, Dateiname). Abonnierte Einträge werden nicht exportiert."""
     fmt = fmt.lower()
     if fmt not in EXPORT_FORMATS:
-        raise ValidationError("Unbekanntes Exportformat.")
+        raise ValidationError(_("Unbekanntes Exportformat."))
     if kind is not None and kind not in (LIST_WHITE, LIST_BLACK):
-        raise ValidationError("Unbekannte Liste.")
+        raise ValidationError(_("Unbekannte Liste."))
     if fmt == "txt" and kind is None:
-        raise ValidationError("Für TXT bitte Whitelist oder Blacklist wählen.")
+        raise ValidationError(_("Für TXT bitte Whitelist oder Blacklist wählen."))
     rules = _export_rows(db, actor, kind, global_)
     stamp = utcnow().strftime("%Y%m%d")
     scope = "global" if global_ else "meine"

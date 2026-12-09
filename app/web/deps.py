@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.db.base import session_factory
 from app.db.models import User
+from app.i18n import _
 from app.services import audit
 from app.services.users import UserService
 
@@ -100,7 +101,7 @@ def current_user(request: Request, user: User | None = Depends(optional_user), d
 
 def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
-        raise HTTPException(status_code=403, detail="Nur für Administratoren")
+        raise HTTPException(status_code=403, detail=_("Nur für Administratoren"))
     return user
 
 
@@ -114,4 +115,4 @@ async def verify_csrf(request: Request, user: User = Depends(current_user)) -> N
         form = await request.form()
         sent = form.get("csrf_token")  # type: ignore[assignment]
     if not expected or not sent or not secrets.compare_digest(str(sent), str(expected)):
-        raise HTTPException(status_code=403, detail="CSRF-Prüfung fehlgeschlagen")
+        raise HTTPException(status_code=403, detail=_("CSRF-Prüfung fehlgeschlagen"))

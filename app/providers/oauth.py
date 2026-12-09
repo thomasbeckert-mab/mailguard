@@ -22,6 +22,7 @@ from urllib.parse import urlencode
 import httpx
 
 from app.config import Settings
+from app.i18n import _
 
 MS_SCOPE = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access"
 GOOGLE_SCOPE = "https://mail.google.com/"
@@ -48,7 +49,7 @@ class TokenSet:
     @classmethod
     def from_response(cls, data: dict[str, Any], old_refresh: str | None = None) -> "TokenSet":
         if "access_token" not in data:
-            raise OAuthError("Antwort ohne access_token")
+            raise OAuthError(_("Antwort ohne access_token"))
         return cls(
             access_token=data["access_token"],
             # Google schickt bei der Erneuerung meist keinen neuen Refresh-Token
@@ -104,7 +105,7 @@ class DevicePoll:
 class MicrosoftOAuth:
     def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None):
         if not settings.ms_client_id:
-            raise OAuthError("MS_CLIENT_ID ist nicht gesetzt – Outlook.com braucht eine App-Registrierung.")
+            raise OAuthError(_("MS_CLIENT_ID ist nicht gesetzt – Outlook.com braucht eine App-Registrierung."))
         self.client_id = settings.ms_client_id
         self.base = f"https://login.microsoftonline.com/{settings.ms_tenant or 'consumers'}/oauth2/v2.0"
         self._http = http
@@ -119,10 +120,10 @@ class MicrosoftOAuth:
         try:
             resp = await self._post(f"{self.base}/devicecode", {"client_id": self.client_id, "scope": MS_SCOPE})
         except httpx.HTTPError as exc:
-            raise OAuthError(f"Microsoft nicht erreichbar: {type(exc).__name__}") from None
+            raise OAuthError(_("Microsoft nicht erreichbar: %(error)s", error=type(exc).__name__)) from None
         if resp.status_code != 200:
             code, desc = _error_code(resp)
-            raise OAuthError(f"Gerätecode abgelehnt: {code} {desc}".strip())
+            raise OAuthError(_("Gerätecode abgelehnt: %(code)s %(desc)s", code=code, desc=desc).strip())
         d = resp.json()
         return DeviceCode(
             device_code=d["device_code"],
@@ -135,7 +136,7 @@ class MicrosoftOAuth:
 
     async def poll_device_flow(self, device: DeviceCode) -> DevicePoll:
         if time.time() >= device.expires_at:
-            return DevicePoll("expired", message="Der Code ist abgelaufen. Bitte neu starten.")
+            return DevicePoll("expired", message=_("Der Code ist abgelaufen. Bitte neu starten."))
         try:
             resp = await self._post(
                 f"{self.base}/token",
@@ -143,7 +144,7 @@ class MicrosoftOAuth:
                  "device_code": device.device_code},
             )
         except httpx.HTTPError as exc:
-            return DevicePoll("error", message=f"Microsoft nicht erreichbar: {type(exc).__name__}")
+            return DevicePoll("error", message=_("Microsoft nicht erreichbar: %(error)s", error=type(exc).__name__))
         if resp.status_code == 200:
             return DevicePoll("success", TokenSet.from_response(resp.json()))
         code, desc = _error_code(resp)
@@ -153,14 +154,14 @@ class MicrosoftOAuth:
             device.interval += 5
             return DevicePoll("slow_down")
         if code in ("expired_token", "code_expired"):
-            return DevicePoll("expired", message="Der Code ist abgelaufen. Bitte neu starten.")
+            return DevicePoll("expired", message=_("Der Code ist abgelaufen. Bitte neu starten."))
         if code in ("authorization_declined", "access_denied"):
-            return DevicePoll("declined", message="Die Anmeldung wurde abgelehnt.")
+            return DevicePoll("declined", message=_("Die Anmeldung wurde abgelehnt."))
         return DevicePoll("error", message=f"{code}: {desc}")
 
     async def refresh(self, tokens: TokenSet) -> TokenSet:
         if not tokens.refresh_token:
-            raise ReauthRequired("Kein Refresh-Token vorhanden.")
+            raise ReauthRequired(_("Kein Refresh-Token vorhanden."))
         try:
             resp = await self._post(
                 f"{self.base}/token",
@@ -168,13 +169,13 @@ class MicrosoftOAuth:
                  "scope": MS_SCOPE},
             )
         except httpx.HTTPError as exc:
-            raise OAuthError(f"Microsoft nicht erreichbar: {type(exc).__name__}") from None
+            raise OAuthError(_("Microsoft nicht erreichbar: %(error)s", error=type(exc).__name__)) from None
         if resp.status_code == 200:
             return TokenSet.from_response(resp.json(), tokens.refresh_token)
         code, desc = _error_code(resp)
         if code in ("invalid_grant", "interaction_required", "consent_required", "unauthorized_client"):
-            raise ReauthRequired(f"Refresh-Token ungültig ({code}).")
-        raise OAuthError(f"Token-Erneuerung fehlgeschlagen: {code}")
+            raise ReauthRequired(_("Refresh-Token ungültig (%(code)s).", code=code))
+        raise OAuthError(_("Token-Erneuerung fehlgeschlagen: %(code)s", code=code))
 
 
 # --------------------------------------------------------------------------- Google
@@ -183,9 +184,9 @@ class MicrosoftOAuth:
 class GoogleOAuth:
     def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None):
         if not settings.google_oauth_enabled:
-            raise OAuthError("GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET sind nicht gesetzt.")
+            raise OAuthError(_("GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET sind nicht gesetzt."))
         if not settings.base_url:
-            raise OAuthError("Für Google-OAuth muss BASE_URL gesetzt sein.")
+            raise OAuthError(_("Für Google-OAuth muss BASE_URL gesetzt sein."))
         self.client_id = settings.google_client_id
         self.client_secret = settings.google_client_secret
         self.redirect_uri = f"{settings.base_url}/oauth/google/callback"
@@ -223,33 +224,32 @@ class GoogleOAuth:
                 "client_id": self.client_id, "client_secret": self.client_secret, "code_verifier": verifier,
             })
         except httpx.HTTPError as exc:
-            raise OAuthError(f"Google nicht erreichbar: {type(exc).__name__}") from None
+            raise OAuthError(_("Google nicht erreichbar: %(error)s", error=type(exc).__name__)) from None
         if resp.status_code != 200:
             code_, desc = _error_code(resp)
-            raise OAuthError(f"Google-Anmeldung fehlgeschlagen: {code_} {desc}".strip())
+            raise OAuthError(_("Google-Anmeldung fehlgeschlagen: %(code_)s %(desc)s", code_=code_, desc=desc).strip())
         tokens = TokenSet.from_response(resp.json())
         if not tokens.refresh_token:
-            raise OAuthError("Google hat keinen Refresh-Token geliefert. Zugriff unter myaccount.google.com "
-                             "entfernen und erneut anmelden.")
+            raise OAuthError(_("Google hat keinen Refresh-Token geliefert. Zugriff unter myaccount.google.com "
+                             "entfernen und erneut anmelden."))
         return tokens
 
     async def refresh(self, tokens: TokenSet) -> TokenSet:
         if not tokens.refresh_token:
-            raise ReauthRequired("Kein Refresh-Token vorhanden.")
+            raise ReauthRequired(_("Kein Refresh-Token vorhanden."))
         try:
             resp = await self._post({
                 "grant_type": "refresh_token", "refresh_token": tokens.refresh_token,
                 "client_id": self.client_id, "client_secret": self.client_secret,
             })
         except httpx.HTTPError as exc:
-            raise OAuthError(f"Google nicht erreichbar: {type(exc).__name__}") from None
+            raise OAuthError(_("Google nicht erreichbar: %(error)s", error=type(exc).__name__)) from None
         if resp.status_code == 200:
             return TokenSet.from_response(resp.json(), tokens.refresh_token)
-        code, _ = _error_code(resp)
+        code, _x = _error_code(resp)
         if code in ("invalid_grant", "unauthorized_client"):
-            raise ReauthRequired(f"Refresh-Token ungültig ({code}). Im Testmodus der Google-App laufen "
-                                 "Tokens nach 7 Tagen ab.")
-        raise OAuthError(f"Token-Erneuerung fehlgeschlagen: {code}")
+            raise ReauthRequired(_("Refresh-Token ungültig (%(code)s). Im Testmodus der Google-App laufen Tokens nach 7 Tagen ab.", code=code))
+        raise OAuthError(_("Token-Erneuerung fehlgeschlagen: %(code)s", code=code))
 
 
 # --------------------------------------------------------------------------- Zwischenspeicher
@@ -294,4 +294,4 @@ def oauth_client(provider: str, settings: Settings, http: httpx.AsyncClient | No
         return MicrosoftOAuth(settings, http)
     if provider == "gmail":
         return GoogleOAuth(settings, http)
-    raise OAuthError(f"Kein OAuth2 für Anbieter {provider}")
+    raise OAuthError(_("Kein OAuth2 für Anbieter %(provider)s", provider=provider))

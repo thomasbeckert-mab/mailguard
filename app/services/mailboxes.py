@@ -14,6 +14,7 @@ from app.config import Settings
 from app.db.models import Mailbox, User
 from app.db.scoping import get_owned, owned
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _
 from app.imap.connection import ImapError
 from app.imap.folders import SpecialFolders, detect_special
 from app.imap.manager import MailboxConnector, MailboxUnavailable
@@ -75,13 +76,12 @@ class MailboxService:
         try:
             days = int(value)
         except (TypeError, ValueError):
-            raise ValidationError("Löschfrist muss eine Zahl sein.", "retention_days") from None
+            raise ValidationError(_("Löschfrist muss eine Zahl sein."), "retention_days") from None
         if days < 1:
-            raise ValidationError("Löschfrist muss mindestens 1 Tag sein.", "retention_days")
+            raise ValidationError(_("Löschfrist muss mindestens 1 Tag sein."), "retention_days")
         if days > self.settings.spam_retention_days:
             raise ValidationError(
-                f"Die Löschfrist darf den Systemwert von {self.settings.spam_retention_days} Tagen nicht "
-                "überschreiten.", "retention_days")
+                _("Die Löschfrist darf den Systemwert von %(spam_retention_days)s Tagen nicht überschreiten.", spam_retention_days=self.settings.spam_retention_days), "retention_days")
         return None if days == self.settings.spam_retention_days else days
 
     @staticmethod
@@ -89,9 +89,9 @@ class MailboxService:
         try:
             t = float(str(value).replace(",", "."))
         except (TypeError, ValueError):
-            raise ValidationError("Schwellwert bitte als Zahl angeben, z. B. 5.", "score_threshold") from None
+            raise ValidationError(_("Schwellwert bitte als Zahl angeben, z. B. 5."), "score_threshold") from None
         if not 0.5 <= t <= 100:
-            raise ValidationError("Schwellwert muss zwischen 0,5 und 100 Punkten liegen.", "score_threshold")
+            raise ValidationError(_("Schwellwert muss zwischen 0,5 und 100 Punkten liegen."), "score_threshold")
         return t
 
     @staticmethod
@@ -109,36 +109,36 @@ class MailboxService:
     def _build(self, actor: User, data: dict[str, Any], mailbox: Mailbox | None = None) -> tuple[Mailbox, dict | None]:
         provider = (data.get("provider") or (mailbox.provider if mailbox else "")).strip().lower()
         if provider not in PROVIDERS and provider not in ("gmail", "outlook", "icloud", "generic"):
-            raise ValidationError("Bitte einen Anbieter wählen.", "provider")
+            raise ValidationError(_("Bitte einen Anbieter wählen."), "provider")
         profile = get_profile(provider)
         email = (data.get("email") or (mailbox.email if mailbox else "")).strip().lower()
         if not EMAIL_RE.match(email):
-            raise ValidationError("Bitte eine gültige E-Mail-Adresse angeben.", "email")
+            raise ValidationError(_("Bitte eine gültige E-Mail-Adresse angeben."), "email")
 
         auth_type = (data.get("auth_type") or (mailbox.auth_type if mailbox else profile.default_auth)).strip()
         if auth_type not in profile.auth_types:
-            raise ValidationError(f"Anmeldeart für {profile.name} nicht möglich.", "auth_type")
+            raise ValidationError(_("Anmeldeart für %(name)s nicht möglich.", name=profile.name), "auth_type")
         if auth_type == "oauth2" and provider == "outlook" and not self.settings.ms_oauth_enabled:
-            raise ValidationError("Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in "
-                                  "Microsoft Entra ID).", "auth_type")
+            raise ValidationError(_("Für Outlook.com muss MS_CLIENT_ID gesetzt sein (App-Registrierung in "
+                                  "Microsoft Entra ID)."), "auth_type")
         if auth_type == "oauth2" and provider == "gmail" and not (self.settings.google_oauth_enabled
                                                                  and self.settings.base_url):
-            raise ValidationError("Für Gmail-OAuth2 müssen GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET und BASE_URL "
-                                  "gesetzt sein. Alternativ ein App-Passwort verwenden.", "auth_type")
+            raise ValidationError(_("Für Gmail-OAuth2 müssen GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET und BASE_URL "
+                                  "gesetzt sein. Alternativ ein App-Passwort verwenden."), "auth_type")
 
         if provider == "generic":
             host = (data.get("host") or (mailbox.host if mailbox else "")).strip()
             if not host or not HOST_RE.match(host):
-                raise ValidationError("Bitte einen gültigen Server angeben.", "host")
+                raise ValidationError(_("Bitte einen gültigen Server angeben."), "host")
             security = (data.get("security") or (mailbox.security if mailbox else "ssl")).strip().lower()
             if security not in SECURITY:
-                raise ValidationError("Unbekannte Verschlüsselung.", "security")
+                raise ValidationError(_("Unbekannte Verschlüsselung."), "security")
             try:
                 port = int(data.get("port") or (mailbox.port if mailbox else (993 if security == "ssl" else 143)))
             except (TypeError, ValueError):
-                raise ValidationError("Ungültiger Port.", "port") from None
+                raise ValidationError(_("Ungültiger Port."), "port") from None
             if not 1 <= port <= 65535:
-                raise ValidationError("Ungültiger Port.", "port")
+                raise ValidationError(_("Ungültiger Port."), "port")
             username = (data.get("username") or (mailbox.username if mailbox else "") or email).strip()
         else:
             host, port, security = profile.host, profile.port, profile.security  # type: ignore[assignment]
@@ -154,7 +154,7 @@ class MailboxService:
                 creds = {"password": pw}
             elif mailbox is None or mailbox.auth_type != auth_type or not mailbox.credentials_enc:
                 label = "App-Passwort" if auth_type == "app_password" else "Passwort"
-                raise ValidationError(f"Bitte das {label} angeben.", "password")
+                raise ValidationError(_("Bitte das %(label)s angeben.", label=label), "password")
         elif mailbox is not None and mailbox.auth_type != "oauth2":
             creds = {}  # Wechsel auf OAuth2: altes Passwort verwerfen
 
@@ -173,23 +173,23 @@ class MailboxService:
         if mb.newsletter_folder:
             nf = mb.newsletter_folder
             if nf.upper() == "INBOX" or nf in (mb.checked_folders or ["INBOX"]):
-                raise ValidationError("Der Newsletter-Ordner darf kein zu prüfender Ordner sein.", "newsletter_folder")
+                raise ValidationError(_("Der Newsletter-Ordner darf kein zu prüfender Ordner sein."), "newsletter_folder")
             if nf in (mb.spam_folder, mb.trash_folder, mb.sent_folder):
-                raise ValidationError("Bitte einen eigenen Ordner für Newsletter wählen, z. B. „Newsletter“.",
+                raise ValidationError(_("Bitte einen eigenen Ordner für Newsletter wählen, z. B. „Newsletter“."),
                                       "newsletter_folder")
             if len(nf) > 255:
-                raise ValidationError("Ordnername zu lang.", "newsletter_folder")
+                raise ValidationError(_("Ordnername zu lang."), "newsletter_folder")
         for key in OPTION_FIELDS:
             if key in data:
                 setattr(mb, key, bool(data[key]))
         if "control_prefix" in data:
             prefix = (data.get("control_prefix") or "mailguard").strip().strip("/.") or "mailguard"
             if len(prefix) > 100:
-                raise ValidationError("Name der Steuerordner ist zu lang.", "control_prefix")
+                raise ValidationError(_("Name der Steuerordner ist zu lang."), "control_prefix")
             mb.control_prefix = prefix
         if "control_mode" in data:
             if data["control_mode"] not in ("address", "domain"):
-                raise ValidationError("Steuerordner: Adresse oder Domain wählen.", "control_mode")
+                raise ValidationError(_("Steuerordner: Adresse oder Domain wählen."), "control_mode")
             mb.control_mode = data["control_mode"]
         if provider == "generic":
             for key in ("received_patterns", "authserv_ids"):
@@ -206,7 +206,7 @@ class MailboxService:
         dup = self.db.scalar(select(func.count(Mailbox.id)).where(
             Mailbox.owner_id == actor.id, func.lower(Mailbox.email) == mb.email, Mailbox.provider == mb.provider))
         if dup:
-            raise ValidationError("Dieses Postfach hast du schon angelegt.", "email")
+            raise ValidationError(_("Dieses Postfach hast du schon angelegt."), "email")
         if creds is not None:
             mb.credentials_enc = get_secret_box().encrypt_json(creds)
         self.db.add(mb)
@@ -241,7 +241,7 @@ class MailboxService:
         except MailboxUnavailable as exc:
             return ConnectionReport(False, exc.message)
         except ReauthRequired as exc:
-            return ConnectionReport(False, f"Neu anmelden erforderlich: {exc}")
+            return ConnectionReport(False, _("Neu anmelden erforderlich: %(exc)s", exc=exc))
         except OAuthError as exc:
             return ConnectionReport(False, str(exc))
         except ImapError as exc:
@@ -255,7 +255,7 @@ class MailboxService:
             current = getattr(mb, attr)
             found = getattr(special, key)
             if current and current not in names:
-                warnings.append(f"Der Ordner „{current}“ existiert nicht.")
+                warnings.append(_("Der Ordner „%(current)s“ existiert nicht.", current=current))
                 current = None
             if not current and found:
                 changes[attr] = found
@@ -263,20 +263,20 @@ class MailboxService:
                     setattr(mb, attr, found)
         spam = getattr(mb, "spam_folder") or changes.get("spam_folder")
         if not spam:
-            warnings.append("Kein Spam-Ordner erkannt – bitte manuell wählen.")
+            warnings.append(_("Kein Spam-Ordner erkannt – bitte manuell wählen."))
         for f in mb.checked_folders or ["INBOX"]:
             if f not in names and f.upper() != "INBOX":
-                warnings.append(f"Der zu prüfende Ordner „{f}“ existiert nicht.")
+                warnings.append(_("Der zu prüfende Ordner „%(folder)s“ existiert nicht.", folder=f))
         if not info.has_move and not info.has_uidplus:
-            warnings.append("Der Server unterstützt weder MOVE noch UIDPLUS – Mails können nicht sicher "
-                            "verschoben werden.")
+            warnings.append(_("Der Server unterstützt weder MOVE noch UIDPLUS – Mails können nicht sicher "
+                            "verschoben werden."))
         if mb.use_idle and not info.has_idle:
-            warnings.append("Der Server unterstützt kein IDLE – es wird nur im Intervall geprüft.")
+            warnings.append(_("Der Server unterstützt kein IDLE – es wird nur im Intervall geprüft."))
         caps = sorted(c for c in info.capabilities if c in ("MOVE", "IDLE", "UIDPLUS", "SPECIAL-USE", "XLIST",
                                                             "CONDSTORE", "ENABLE", "UTF8=ACCEPT"))
-        msg = "Verbindung erfolgreich."
+        msg = _("Verbindung erfolgreich.")
         if spam:
-            msg += f" Spam-Ordner: {spam}."
+            msg += _(" Spam-Ordner: %(spam)s.", spam=spam)
         return ConnectionReport(True, msg, caps, names, special, warnings, changes)
 
     async def test_connection(self, actor: User, mailbox_id: int) -> ConnectionReport:
@@ -289,7 +289,7 @@ class MailboxService:
         """'Verbindung testen' im Formular, bevor das Postfach gespeichert wird."""
         mb, creds = self._build(actor, {**data, "provider": data.get("provider")})
         if mb.auth_type == "oauth2":
-            return ConnectionReport(False, "OAuth2-Postfächer bitte erst speichern und dann anmelden.")
+            return ConnectionReport(False, _("OAuth2-Postfächer bitte erst speichern und dann anmelden."))
         mb.id = -secrets.randbelow(10**9) - 1  # eigene Sperre, kein DB-Eintrag
         mb.enabled = True
         mb.credentials_enc = get_secret_box().encrypt_json(creds or {})
@@ -304,7 +304,7 @@ class MailboxService:
     async def start_device_flow(self, actor: User, mailbox_id: int) -> DeviceCode:
         mb = self.get(actor, mailbox_id)
         if mb.provider != "outlook" or mb.auth_type != "oauth2":
-            raise ValidationError("Gerätecode-Anmeldung gibt es nur für Outlook.com.")
+            raise ValidationError(_("Gerätecode-Anmeldung gibt es nur für Outlook.com."))
         device = await MicrosoftOAuth(self.settings, self._http).start_device_flow()
         pending.put(f"ms:{mb.id}", device, ttl=max(60, device.seconds_left))
         return device
@@ -313,7 +313,7 @@ class MailboxService:
         mb = self.get(actor, mailbox_id)
         device: DeviceCode | None = pending.get(f"ms:{mb.id}")
         if device is None:
-            return DevicePoll("expired", message="Kein aktiver Code. Bitte die Anmeldung neu starten.")
+            return DevicePoll("expired", message=_("Kein aktiver Code. Bitte die Anmeldung neu starten."))
         res = await MicrosoftOAuth(self.settings, self._http).poll_device_flow(device)
         if res.state == "success" and res.tokens:
             pending.pop(f"ms:{mb.id}")
@@ -327,7 +327,7 @@ class MailboxService:
     def start_google_auth(self, actor: User, mailbox_id: int) -> str:
         mb = self.get(actor, mailbox_id)
         if mb.provider != "gmail" or mb.auth_type != "oauth2":
-            raise ValidationError("Google-Anmeldung gibt es nur für Gmail mit OAuth2.")
+            raise ValidationError(_("Google-Anmeldung gibt es nur für Gmail mit OAuth2."))
         state = secrets.token_urlsafe(24)
         url, verifier = GoogleOAuth(self.settings, self._http).authorization_url(state, login_hint=mb.email)
         pending.put(f"g:{state}", {"mailbox_id": mb.id, "user_id": actor.id, "verifier": verifier}, ttl=600)
@@ -336,7 +336,7 @@ class MailboxService:
     async def finish_google_auth(self, actor: User, code: str, state: str) -> Mailbox:
         data = pending.pop(f"g:{state}") if state else None
         if not data or data["user_id"] != actor.id:
-            raise ValidationError("Die Google-Anmeldung ist abgelaufen oder ungültig. Bitte neu starten.")
+            raise ValidationError(_("Die Google-Anmeldung ist abgelaufen oder ungültig. Bitte neu starten."))
         mb = self.get(actor, data["mailbox_id"])
         tokens = await GoogleOAuth(self.settings, self._http).exchange(code, data["verifier"])
         self._store_tokens(mb, tokens.to_credentials())

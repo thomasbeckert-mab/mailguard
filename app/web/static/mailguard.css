@@ -397,3 +397,8 @@ input.mono { font-family: var(--mono); }
   input[type=file] { width: 100% !important; min-width: 0; }
   .gap > form { max-width: 100%; min-width: 0; }
 }
+
+/* Sprachumschalter (Anmeldung, Kein-Spam-Seite, Profil) */
+.lang-switch { margin-top: 16px; font-size: 13px; color: var(--muted, #8b95a7); text-align: center; }
+.page-head .lang-switch { margin-top: 0; font-size: 14px; }
+.lang-switch [aria-current] { font-weight: 600; color: inherit; }

@@ -13,6 +13,7 @@ from app.auth.crypto import get_secret_box
 from app.auth.oidc import OIDCClient, OIDCError
 from app.config import Settings
 from app.db.models import User
+from app.i18n import _
 from app.services.errors import AuthError, Forbidden, ValidationError
 from app.services.users import UserService
 from app.web.deps import PRELOGIN_CSRF_COOKIE, SESSION_COOKIE, get_db, optional_user, settings_dep
@@ -44,7 +45,7 @@ def _prelogin_csrf(request: Request) -> str:
 def _check_prelogin_csrf(request: Request, sent: str) -> None:
     expected = request.cookies.get(PRELOGIN_CSRF_COOKIE)
     if not expected or not sent or not secrets.compare_digest(expected, sent):
-        raise HTTPException(status_code=403, detail="CSRF-Prüfung fehlgeschlagen")
+        raise HTTPException(status_code=403, detail=_("CSRF-Prüfung fehlgeschlagen"))
 
 
 def _login_page(request: Request, settings: Settings, error: str | None = None, status: int = 200, **extra):
@@ -119,7 +120,7 @@ def login_second_factor(
         pending = {}
     user = db.get(User, int(pending.get("u", 0) or 0)) if pending.get("exp", 0) > time.time() else None
     if user is None:
-        return _login_page(request, settings, error="Die Anmeldung ist abgelaufen. Bitte erneut anmelden.", status=401)
+        return _login_page(request, settings, error=_("Die Anmeldung ist abgelaufen. Bitte erneut anmelden."), status=401)
     svc = UserService(db, settings)
     try:
         svc.verify_second_factor(user, code)
@@ -141,7 +142,7 @@ async def logout(
     sent = request.headers.get("x-csrf-token") or form.get("csrf_token") or ""
     if sess is not None:
         if not secrets.compare_digest(str(sent), sess.csrf_token):
-            raise HTTPException(status_code=403, detail="CSRF-Prüfung fehlgeschlagen")
+            raise HTTPException(status_code=403, detail=_("CSRF-Prüfung fehlgeschlagen"))
         svc.destroy_session(request.cookies.get(SESSION_COOKIE))
     resp = RedirectResponse("/login", status_code=303)
     resp.delete_cookie(SESSION_COOKIE, path="/")
@@ -171,7 +172,7 @@ def register(
     try:
         user = svc.register(username, password)
     except (ValidationError, Forbidden) as exc:
-        msg = getattr(exc, "message", "Registrierung nicht möglich.")
+        msg = getattr(exc, "message", None) or _("Registrierung nicht möglich.")
         return _login_page(request, settings, error=msg, status=400, register=True, username=username)
     info = svc.create_session(user, request.headers.get("user-agent"))
     resp = RedirectResponse("/", status_code=303)
@@ -186,7 +187,7 @@ async def oidc_login(settings: Settings = Depends(settings_dep)):
     try:
         url, state = await OIDCClient(settings).authorization_url()
     except (OIDCError, Exception) as exc:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail="OIDC-Anbieter nicht erreichbar") from exc
+        raise HTTPException(status_code=502, detail=_("OIDC-Anbieter nicht erreichbar")) from exc
     resp = RedirectResponse(url, status_code=303)
     resp.set_cookie(
         OIDC_STATE_COOKIE,
@@ -216,7 +217,7 @@ async def oidc_callback(
     except AuthError as exc:
         return _login_page(request, settings, error=exc.message, status=403)
     except Exception:  # noqa: BLE001
-        return _login_page(request, settings, error="SSO-Anmeldung fehlgeschlagen.", status=400)
+        return _login_page(request, settings, error=_("SSO-Anmeldung fehlgeschlagen."), status=400)
     info = UserService(db, settings).create_session(user, request.headers.get("user-agent"))
     resp = RedirectResponse("/", status_code=303)
     _set_session_cookie(resp, info.token, settings)

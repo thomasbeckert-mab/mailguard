@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db.base import utcnow
 from app.db.models import LogEntry, Mailbox, MovedMail, User
+from app.i18n import _
 
 
 def local_day_start_utc(settings: Settings, days_ago: int = 0) -> datetime:
@@ -51,10 +52,10 @@ class Dashboard:
         heur = self.week_by_source.get("Heuristik", 0)
         parts = []
         if dnsbl:
-            parts.append(f"{dnsbl} per DNSBL")
+            parts.append(_("%(n)s per DNSBL", n=dnsbl))
         if heur:
-            parts.append(f"{heur} per Heuristik")
-        return ("davon " + ", ".join(parts)) if parts else "aus Listen und Regeln"
+            parts.append(_("%(n)s per Heuristik", n=heur))
+        return _("davon %(parts)s", parts=", ".join(parts)) if parts else _("aus Listen und Regeln")
 
 
 def _moves(db: Session, owner_id: int, since: datetime, until: datetime | None = None):
@@ -100,9 +101,9 @@ def dashboard(db: Session, settings: Settings, user: User) -> Dashboard:
             MovedMail.mailbox_id == mb.id, MovedMail.deleted_at.is_(None), MovedMail.rescued_at.is_(None),
             MovedMail.moved_at < due_before)) or 0
         if mb.status == "reauth":
-            d.problems.append(f"{mb.email}: neu anmelden erforderlich")
+            d.problems.append(_("%(email)s: neu anmelden erforderlich", email=mb.email))
         elif mb.status == "error":
-            d.problems.append(f"{mb.email}: {mb.last_error or 'Fehler'}")
+            d.problems.append(f"{mb.email}: {mb.last_error or _('Fehler')}")
         if mb.last_run_at and (d.last_run is None or mb.last_run_at > d.last_run):
             d.last_run = mb.last_run_at
     d.deletion_mode = "trash" if settings.trash_before_delete else "delete"

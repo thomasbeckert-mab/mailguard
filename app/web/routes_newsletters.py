@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Mailbox, User
+from app.i18n import _
 from app.services.errors import ValidationError
 from app.services.newsletter_spam import blacklist_newsletter, move_existing
 from app.services.newsletters import NewsletterService, can_unsubscribe
@@ -32,8 +33,8 @@ async def keep(nid: int, request: Request, user: User = Depends(current_user), d
     data = await form_dict(request, checkboxes=("keep",))
     n = NewsletterService(db).set_keep_inbox(user, nid, data["keep"])
     label = n.name or n.sender or n.list_key
-    return redirect("/newsletters", f"„{label}“ bleibt künftig im Posteingang." if n.keep_inbox
-                    else f"„{label}“ kommt künftig in den Newsletter-Ordner.")
+    return redirect("/newsletters", _("„%(name)s“ bleibt künftig im Posteingang.", name=label) if n.keep_inbox
+                    else _("„%(name)s“ kommt künftig in den Newsletter-Ordner.", name=label))
 
 
 @router.post("/{nid}/spam", dependencies=write_guard)
@@ -72,11 +73,11 @@ async def unsubscribe(nid: int, request: Request, user: User = Depends(current_u
         res = await NewsletterService(db).unsubscribe(user, nid, blacklist=data["blacklist"])
     except ValidationError as exc:
         return redirect("/newsletters", exc.message, "warn")
-    return redirect("/newsletters", res.message if res.ok else f"Abmelden fehlgeschlagen: {res.message}",
+    return redirect("/newsletters", res.message if res.ok else _("Abmelden fehlgeschlagen: %(msg)s", msg=res.message),
                     "ok" if res.ok else "err")
 
 
 @router.post("/{nid}/delete", dependencies=write_guard)
 async def forget(nid: int, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     NewsletterService(db).delete(user, nid)
-    return redirect("/newsletters", "Aus der Übersicht entfernt. Bei der nächsten Mail taucht er wieder auf.")
+    return redirect("/newsletters", _("Aus der Übersicht entfernt. Bei der nächsten Mail taucht er wieder auf."))

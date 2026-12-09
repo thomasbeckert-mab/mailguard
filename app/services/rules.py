@@ -22,6 +22,7 @@ from app.db.models import (
 from app.db.base import utcnow
 from app.db.scoping import get_editable, get_visible
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _
 from app.lists.validation import InvalidValue, normalize_rule
 from app.services.errors import Forbidden, ValidationError
 
@@ -45,9 +46,9 @@ def expiry_from_days(days) -> datetime | None:
     try:
         n = int(days) if days not in (None, "") else 0
     except (TypeError, ValueError):
-        raise ValidationError("Ungültige Gültigkeitsdauer.", "days") from None
+        raise ValidationError(_("Ungültige Gültigkeitsdauer."), "days") from None
     if n < 0 or n > 3650:
-        raise ValidationError("Gültigkeit zwischen 1 und 3650 Tagen – oder unbefristet.", "days")
+        raise ValidationError(_("Gültigkeit zwischen 1 und 3650 Tagen – oder unbefristet."), "days")
     return utcnow() + timedelta(days=n) if n else None
 
 
@@ -63,7 +64,7 @@ class RuleFilter:
 
 def _check_kind(kind: str) -> str:
     if kind not in (LIST_WHITE, LIST_BLACK):
-        raise ValidationError("Unbekannte Liste (erwartet Whitelist oder Blacklist).", "kind")
+        raise ValidationError(_("Unbekannte Liste (erwartet Whitelist oder Blacklist)."), "kind")
     return kind
 
 
@@ -102,11 +103,11 @@ class RuleService:
         if not mailbox_ids:
             return None
         if global_:
-            raise ValidationError("Globale Regeln gelten immer für alle Postfächer.", "mailbox_ids")
+            raise ValidationError(_("Globale Regeln gelten immer für alle Postfächer."), "mailbox_ids")
         ids = sorted({int(i) for i in mailbox_ids})
         owned = set(self.db.scalars(select(Mailbox.id).where(Mailbox.owner_id == actor.id, Mailbox.id.in_(ids))))
         if owned != set(ids):
-            raise ValidationError("Unbekanntes Postfach.", "mailbox_ids")
+            raise ValidationError(_("Unbekanntes Postfach."), "mailbox_ids")
         return ids
 
     def exists(self, lst: RuleList, type_: str, value: str, header_name: str | None = None) -> Rule | None:
@@ -145,7 +146,7 @@ class RuleService:
         except InvalidValue as exc:
             raise ValidationError(str(exc), "value") from None
         if self.exists(lst, norm.type, norm.value, norm.header_name):
-            raise ValidationError("Diesen Eintrag gibt es in der Liste schon.", "value")
+            raise ValidationError(_("Diesen Eintrag gibt es in der Liste schon."), "value")
         rule = Rule(
             list_id=lst.id,
             owner_id=lst.owner_id,
@@ -186,7 +187,7 @@ class RuleService:
                 raise ValidationError(str(exc), "value") from None
             dup = self.exists(rule.rule_list, norm.type, norm.value, norm.header_name)
             if dup is not None and dup.id != rule.id:
-                raise ValidationError("Diesen Eintrag gibt es in der Liste schon.", "value")
+                raise ValidationError(_("Diesen Eintrag gibt es in der Liste schon."), "value")
             rule.type, rule.value, rule.header_name, rule.match_mode = norm.type, norm.value, norm.header_name, norm.match_mode
         if comment is not None:
             rule.comment = comment.strip()[:500] or None
@@ -257,7 +258,7 @@ class RuleService:
         elif what == "expired":
             cond = [Rule.owner_id == actor.id, Rule.expires_at.is_not(None), Rule.expires_at <= now, not_shared()]
         else:
-            raise ValidationError("Unbekannte Auswahl.")
+            raise ValidationError(_("Unbekannte Auswahl."))
         rows = list(self.db.scalars(select(Rule).where(Rule.kind == _check_kind(kind), *cond)))
         for r in rows:
             self.db.delete(r)
@@ -278,14 +279,14 @@ class RuleService:
 
     def set_override(self, user: User, target_type: str, target_key: str | int, disabled: bool) -> None:
         if target_type not in OVERRIDE_TYPES:
-            raise ValidationError("Unbekanntes Ziel.")
+            raise ValidationError(_("Unbekanntes Ziel."))
         key = str(target_key).strip().lower() if target_type == "sub_entry" else str(target_key).strip()
         if not key:
-            raise ValidationError("Unbekanntes Ziel.")
+            raise ValidationError(_("Unbekanntes Ziel."))
         if target_type == "rule":
             rule = get_visible(self.db, Rule, key, user)
             if rule.owner_id is not None:
-                raise ValidationError("Eigene Einträge bitte direkt deaktivieren.")
+                raise ValidationError(_("Eigene Einträge bitte direkt deaktivieren."))
         existing = self.db.scalar(
             select(RuleOverride).where(
                 RuleOverride.user_id == user.id,

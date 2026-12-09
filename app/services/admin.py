@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import VERSION, Settings
 from app.db.models import Brand, HeuristicConfig, Mailbox, Rule, Subscription, SubscriptionEntry, User
 from app.events.bus import RULE_CHANGED, bus
+from app.i18n import _, pgettext
 from app.lists.validation import InvalidValue, normalize_rule
 from app.rules.base import HEURISTICS, load_plugins
 from app.services.errors import Forbidden, NotFound, ValidationError
@@ -43,15 +44,15 @@ def _domains(raw: str | list[str]) -> list[str]:
             try:
                 normalize_rule("wildcard", d)
             except InvalidValue as exc:
-                raise ValidationError(f"{d}: {exc}", "domains") from None
+                raise ValidationError(_("%(d)s: %(exc)s", d=d, exc=exc), "domains") from None
             out.append(d)
             continue
         try:
             out.append(normalize_rule("domain", d).value)
         except InvalidValue:
-            raise ValidationError(f"Keine gültige Domain: {d}", "domains") from None
+            raise ValidationError(_("Keine gültige Domain: %(d)s", d=d), "domains") from None
     if not out:
-        raise ValidationError("Bitte mindestens eine Domain angeben.", "domains")
+        raise ValidationError(_("Bitte mindestens eine Domain angeben."), "domains")
     return list(dict.fromkeys(out))  # Reihenfolge der Eingabe, ohne Doppelte
 
 
@@ -70,9 +71,9 @@ class AdminService:
         _admin(actor)
         name = (name or "").strip()
         if not name or len(name) > 100:
-            raise ValidationError("Bitte einen Markennamen angeben.", "name")
+            raise ValidationError(_("Bitte einen Markennamen angeben."), "name")
         if self.db.scalar(select(Brand).where(Brand.owner_id.is_(None), func.lower(Brand.name) == name.lower())):
-            raise ValidationError("Diese Marke gibt es schon.", "name")
+            raise ValidationError(_("Diese Marke gibt es schon."), "name")
         b = Brand(owner_id=None, name=name, domains=_domains(domains))
         self.db.add(b)
         self.db.flush()
@@ -151,9 +152,9 @@ class AdminService:
                 try:
                     w = float(str(raw).replace(",", "."))
                 except ValueError:
-                    raise ValidationError("Punkte bitte als Zahl angeben, z. B. 5 oder 2,5.", "weights") from None
+                    raise ValidationError(_("Punkte bitte als Zahl angeben, z. B. 5 oder 2,5."), "weights") from None
                 if not 0 <= w <= 100:
-                    raise ValidationError("Punkte müssen zwischen 0 und 100 liegen.", "weights")
+                    raise ValidationError(_("Punkte müssen zwischen 0 und 100 liegen."), "weights")
                 current[sig] = w
             stored["weights"] = current
             cfg.options = stored
@@ -184,11 +185,11 @@ class AdminService:
                          if db_path.with_name("mailguard.db-wal").exists() else 0),
             "disk_free": free, "config_dir": str(self.settings.config_dir),
             "counts": {
-                "Benutzer": self.db.scalar(select(func.count(User.id))) or 0,
-                "Postfächer": self.db.scalar(select(func.count(Mailbox.id))) or 0,
-                "Regeln": self.db.scalar(select(func.count(Rule.id))) or 0,
-                "Abos": self.db.scalar(select(func.count(Subscription.id))) or 0,
-                "Abo-Einträge": self.db.scalar(select(func.count(SubscriptionEntry.id))) or 0,
+                pgettext("Navigation", "Benutzer"): self.db.scalar(select(func.count(User.id))) or 0,
+                _("Postfächer"): self.db.scalar(select(func.count(Mailbox.id))) or 0,
+                _("Regeln"): self.db.scalar(select(func.count(Rule.id))) or 0,
+                _("Abos"): self.db.scalar(select(func.count(Subscription.id))) or 0,
+                _("Abo-Einträge"): self.db.scalar(select(func.count(SubscriptionEntry.id))) or 0,
             },
             "jobs": jobs or [], "env": env,
         }

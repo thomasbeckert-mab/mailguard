@@ -1,13 +1,6 @@
-"""Jinja2-Umgebung: Übersetzbare Texte (gettext), Filter, Flash-Meldungen.
-
-Alle Texte stehen als _("…") in den Vorlagen. Für Englisch:
-    pybabel extract -F babel.cfg -o app/web/locale/messages.pot .
-    pybabel init -i app/web/locale/messages.pot -d app/web/locale -l en
-und in `_translations()` die Übersetzung laden.
-"""
+"""Jinja2-Umgebung: Übersetzbare Texte (gettext, siehe app/i18n.py), Filter, Flash-Meldungen."""
 from __future__ import annotations
 
-import gettext
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -21,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, URLSafeSerializer
 
 from app.config import VERSION, get_settings
+from app.i18n import LANGUAGES, N_, _, get_lang, gettext_, ngettext_, npgettext_, pgettext_
 
 BASE = Path(__file__).parent
 _env = jinja2.Environment(
@@ -32,30 +26,23 @@ templates = Jinja2Templates(env=_env)
 FLASH_COOKIE = "mg_flash"
 
 
-def _translations(lang: str = "de") -> gettext.NullTranslations:
-    locale_dir = BASE / "locale"
-    try:
-        return gettext.translation("messages", localedir=str(locale_dir), languages=[lang])
-    except (FileNotFoundError, OSError):
-        return gettext.NullTranslations()  # Deutsch ist die Quellsprache
-
-
-templates.env.install_gettext_translations(_translations(), newstyle=True)  # type: ignore[attr-defined]
-_ = templates.env.globals["gettext"]
+# Übersetzung je Anfrage: die Funktionen lesen die Sprache aus der ContextVar (app.i18n)
+templates.env.install_gettext_callables(gettext_, ngettext_, newstyle=True, pgettext=pgettext_,
+                                         npgettext=npgettext_)  # type: ignore[attr-defined]
 
 
 # --------------------------------------------------------------------------- Filter
 
 PROVIDER_LABELS = {"gmail": "Gmail", "outlook": "Outlook.com", "icloud": "iCloud", "generic": "IMAP"}
 PROVIDER_INITIAL = {"gmail": "G", "outlook": "O", "icloud": "i", "generic": "@"}
-AUTH_LABELS = {"app_password": "App-Passwort", "password": "Passwort", "oauth2": "OAuth2"}
-SOURCE_LABELS = {"manual": "Manuell", "sent": "Gesendet", "control": "Steuerordner", "suggestion": "Vorschlag",
-                 "import": "Import", "global": "Global (Admin)", "subscription": "Abo"}
-ACTION_LABELS = {"move_spam": "In Spam", "dry_run": "Dry-Run", "trash": "Papierkorb", "delete": "Gelöscht",
-                 "learned": "Gelernt", "rescued": "Zurückgeholt", "error": "Fehler", "safety_limit": "Sicherheitsgrenze",
-                 "folder_created": "Ordner angelegt", "move_inbox": "In INBOX", "security": "Sicherheit",
-                 "undone": "Rückgängig", "digest": "Zusammenfassung", "newsletter": "Newsletter",
-                 "unsubscribe": "Abgemeldet"}
+AUTH_LABELS = {"app_password": N_("App-Passwort"), "password": N_("Passwort"), "oauth2": "OAuth2"}
+SOURCE_LABELS = {"manual": N_("Manuell"), "sent": N_("Gesendet"), "control": N_("Steuerordner"), "suggestion": N_("Vorschlag"),
+                 "import": N_("Import"), "global": N_("Global (Admin)"), "subscription": N_("Abo")}
+ACTION_LABELS = {"move_spam": N_("In Spam"), "dry_run": N_("Dry-Run"), "trash": N_("Papierkorb"), "delete": N_("Gelöscht"),
+                 "learned": N_("Gelernt"), "rescued": N_("Zurückgeholt"), "error": N_("Fehler"), "safety_limit": N_("Sicherheitsgrenze"),
+                 "folder_created": N_("Ordner angelegt"), "move_inbox": N_("In INBOX"), "security": N_("Sicherheit"),
+                 "undone": N_("Rückgängig"), "digest": N_("Zusammenfassung"), "newsletter": N_("Newsletter"),
+                 "unsubscribe": N_("Abgemeldet")}
 ACTION_PILL = {"move_spam": "err", "dry_run": "warn", "trash": "muted", "delete": "muted", "learned": "info",
                "rescued": "ok", "error": "err", "safety_limit": "warn", "folder_created": "muted", "move_inbox": "ok",
                "security": "info", "undone": "ok", "digest": "muted", "newsletter": "info", "unsubscribe": "ok"}
@@ -70,9 +57,17 @@ def _local(dt: datetime | None) -> datetime | None:
     return dt.astimezone(tz)
 
 
-def f_datetime(dt: datetime | None, fmt: str = "%d.%m.%Y %H:%M") -> str:
+# Datumsformate je Sprache: Deutsch 12.01.2027, Englisch 2027-01-12 (eindeutig, keine Monat/Tag-Verwechslung)
+DATE_FMT = {"de": "%d.%m.%Y", "en": "%Y-%m-%d"}
+
+
+def _date_fmt() -> str:
+    return DATE_FMT.get(get_lang(), DATE_FMT["de"])
+
+
+def f_datetime(dt: datetime | None, fmt: str | None = None) -> str:
     loc = _local(dt)
-    return loc.strftime(fmt) if loc else "–"
+    return loc.strftime(fmt or f"{_date_fmt()} %H:%M") if loc else "–"
 
 
 def f_time(dt: datetime | None) -> str:
@@ -90,17 +85,17 @@ def f_relative(dt: datetime | None) -> str:
         delta = timedelta(0)
     secs = int(delta.total_seconds())
     if secs < 60:
-        return "gerade eben"
+        return _("gerade eben")
     if secs < 3600:
-        return f"vor {secs // 60} Min."
+        return _("vor %(n)s Min.", n=secs // 60)
     if secs < 86400:
-        return f"vor {secs // 3600} Std."
+        return _("vor %(n)s Std.", n=secs // 3600)
     loc, today = _local(d), _local(now)
     if loc and today and (today.date() - loc.date()).days == 1:
-        return "gestern"
+        return _("gestern")
     if secs < 7 * 86400:
-        return f"vor {secs // 86400} Tagen"
-    return f_datetime(d, "%d.%m.%Y")
+        return _("vor %(n)s Tagen", n=secs // 86400)
+    return f_datetime(d, _date_fmt())
 
 
 def f_day(dt: datetime | None) -> str:
@@ -109,7 +104,7 @@ def f_day(dt: datetime | None) -> str:
         return "–"
     loc, today = _local(dt), _local(datetime.now(timezone.utc))
     if loc and today and loc.date() == today.date():
-        return f"heute {loc:%H:%M}"
+        return _("heute %(t)s", t=f"{loc:%H:%M}")
     return f_relative(dt)
 
 
@@ -118,7 +113,7 @@ def f_date(dt: datetime | None) -> str:
     if dt is None:
         return "–"
     loc = _local(dt)
-    return f"{loc:%d.%m.%Y}" if loc else "–"
+    return loc.strftime(_date_fmt()) if loc else "–"
 
 
 def f_number(n: int | float | None) -> str:
@@ -133,8 +128,11 @@ def f_num(v: float | None) -> str:
 
 
 def f_pts(v: float | None) -> str:
-    """Punktzahl zur Anzeige: 2,5 statt 2.5."""
-    return "–" if v is None else f"{float(v):g}".replace(".", ",")
+    """Punktzahl zur Anzeige: 2,5 statt 2.5 (Englisch: 2.5)."""
+    if v is None:
+        return "–"
+    text = f"{float(v):g}"
+    return text if get_lang() == "en" else text.replace(".", ",")
 
 
 templates.env.filters.update(
@@ -142,11 +140,11 @@ templates.env.filters.update(
     pts=f_pts,
     datetime=f_datetime, time=f_time, relative=f_relative, day=f_day, date=f_date, number=f_number,
     provider=lambda p: PROVIDER_LABELS.get(p, p), provider_initial=lambda p: PROVIDER_INITIAL.get(p, "@"),
-    auth=lambda a: AUTH_LABELS.get(a, a), source=lambda s: SOURCE_LABELS.get(s, s),
-    action=lambda a: ACTION_LABELS.get(a, a), action_pill=lambda a: ACTION_PILL.get(a, "muted"),
+    auth=lambda a: _(AUTH_LABELS.get(a, a)), source=lambda s: _(SOURCE_LABELS.get(s, s)),
+    action=lambda a: _(ACTION_LABELS.get(a, a)), action_pill=lambda a: ACTION_PILL.get(a, "muted"),
 )
 templates.env.globals.update(
-    VERSION=VERSION,
+    VERSION=VERSION, LANGUAGES=LANGUAGES, get_lang=get_lang,
     # Cache-Busting: ändert sich mit jeder neuen Version des Stylesheets
     css_rev=int((BASE / "static" / "mailguard.css").stat().st_mtime),
 )

@@ -17,6 +17,7 @@ from app.config import VERSION, Settings, get_settings
 from app.db.base import init_engine, session_scope
 from app.db.migrate import upgrade_to_head
 from app.db.scoping import Forbidden, NotFound
+from app.i18n import LANG_COOKIE, LANGUAGES, LanguageMiddleware, _, get_lang
 from app.jobs.runner import MailboxRunner
 from app.jobs.scheduler import JobScheduler
 from app.logsetup import setup_logging
@@ -119,7 +120,7 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
     async def _manifest():  # Homebildschirm-App (Android/iOS): Name, Symbole, eigenes Fenster
         return JSONResponse({
             "name": "mailguard", "short_name": "mailguard", "start_url": "/", "scope": "/", "display": "standalone",
-            "background_color": "#0f1420", "theme_color": "#111827", "lang": "de",
+            "background_color": "#0f1420", "theme_color": "#111827", "lang": get_lang(),
             "icons": [
                 {"src": "/static/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                 {"src": "/static/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any"},
@@ -148,17 +149,17 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
 
     @app.exception_handler(NotFound)
     async def _not_found(request: Request, _exc: NotFound):
-        return _error_page(request, 404, "Nicht gefunden", "Diese Seite oder diesen Eintrag gibt es nicht.")
+        return _error_page(request, 404, _("Nicht gefunden"), _("Diese Seite oder diesen Eintrag gibt es nicht."))
 
     @app.exception_handler(Forbidden)
     async def _forbidden(request: Request, _exc: Forbidden):
-        return _error_page(request, 403, "Keine Berechtigung", "Dafür fehlen dir die Rechte.")
+        return _error_page(request, 403, _("Keine Berechtigung"), _("Dafür fehlen dir die Rechte."))
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
         if request.url.path.startswith("/api/"):  # API: die genaue Meldung, keine Fehlerseite
             return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
-        titles = {403: "Keine Berechtigung", 404: "Nicht gefunden", 405: "Nicht erlaubt"}
+        titles = {403: _("Keine Berechtigung"), 404: _("Nicht gefunden"), 405: _("Nicht erlaubt")}
         if exc.status_code in titles:
             return _error_page(request, exc.status_code, titles[exc.status_code], str(exc.detail or ""))
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
@@ -193,6 +194,16 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
             )
         return response
 
+    @app.get("/lang/{code}", include_in_schema=False)
+    def _set_language(request: Request, code: str, next: str = "/"):  # noqa: A002
+        """Sprache umschalten (Cookie, ein Jahr); zurück zur Seite, von der man kam."""
+        target = next if next.startswith("/") and not next.startswith("//") and "\\" not in next else "/"
+        resp = RedirectResponse(target, status_code=303)
+        if code in LANGUAGES:
+            resp.set_cookie(LANG_COOKIE, code, max_age=365 * 86400, httponly=True, samesite="lax",
+                            secure=settings.secure_cookies, path="/")
+        return resp
+
     @app.get("/metrics", include_in_schema=False)
     def prometheus(request: Request):
         if not settings.metrics_enabled:
@@ -221,6 +232,7 @@ def create_app(settings: Settings | None = None, run_startup: bool = True) -> Fa
                    routes_subscriptions, routes_newsletters, routes_misc, routes_admin):
         app.include_router(module.router, include_in_schema=False)  # HTML-Seiten gehören nicht in die API-Doku
     app.include_router(routes_api.router)
+    app.add_middleware(LanguageMiddleware)  # außen: gilt auch für Fehlerseiten der Ausnahmebehandlung
 
     return app
 

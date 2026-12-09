@@ -18,6 +18,7 @@ from typing import Any, Callable, Iterable
 from imapclient import IMAPClient
 from imapclient.exceptions import IMAPClientError, LoginError
 
+from app.i18n import _
 from app.imap import bodystructure
 from app.imap.folders import FolderInfo, normalize_folders
 
@@ -56,25 +57,25 @@ def classify_error(exc: BaseException) -> ImapError:
     text = str(exc) or type(exc).__name__
     low = text.lower()
     if any(h in low for h in _THROTTLE_HINTS):
-        return ImapThrottled(f"Der Server drosselt die Verbindung: {text[:200]}")
+        return ImapThrottled(_("Der Server drosselt die Verbindung: %(v)s", v=text[:200]))
     if isinstance(exc, LoginError) or "authenticationfailed" in low or "invalid credentials" in low \
             or "authenticate failed" in low or "login failed" in low:
-        return ImapAuthError("Anmeldung abgelehnt.")
+        return ImapAuthError(_("Anmeldung abgelehnt."))
     if isinstance(exc, ssl.SSLCertVerificationError):
-        return ImapNetworkError("Zertifikat des Servers ist ungültig.")
+        return ImapNetworkError(_("Zertifikat des Servers ist ungültig."))
     if isinstance(exc, (socket.timeout, TimeoutError)):
-        return ImapNetworkError("Zeitüberschreitung bei der Verbindung.")
+        return ImapNetworkError(_("Zeitüberschreitung bei der Verbindung."))
     if isinstance(exc, imaplib.IMAP4.abort):
         # Verbindung ist weg (z. B. Server trennt während IDLE: "socket error: EOF occurred in violation
         # of protocol") – vorübergehend, beim nächsten Verbinden meist wieder in Ordnung
-        return ImapNetworkError(f"Verbindung vom Server getrennt: {text[:200]}")
+        return ImapNetworkError(_("Verbindung vom Server getrennt: %(v)s", v=text[:200]))
     if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
         # Schreiben auf eine Verbindung, die der Server schon geschlossen hat (imapclient sendet teils direkt)
-        return ImapNetworkError(f"Verbindung vom Server getrennt: {type(exc).__name__}")
+        return ImapNetworkError(_("Verbindung vom Server getrennt: %(error)s", error=type(exc).__name__))
     if isinstance(exc, socket.gaierror):
-        return ImapNetworkError("Servername nicht gefunden.")
+        return ImapNetworkError(_("Servername nicht gefunden."))
     if isinstance(exc, (ConnectionError, OSError, ssl.SSLError)):
-        return ImapNetworkError(f"Verbindung fehlgeschlagen: {type(exc).__name__}")
+        return ImapNetworkError(_("Verbindung fehlgeschlagen: %(error)s", error=type(exc).__name__))
     return ImapError(text[:300])
 
 
@@ -161,7 +162,7 @@ class ImapConnection:
         except Exception as exc:  # noqa: BLE001
             err = classify_error(exc)
             if isinstance(err, ImapError) and err.kind == "protocol":
-                err = ImapAuthError("Anmeldung abgelehnt.")
+                err = ImapAuthError(_("Anmeldung abgelehnt."))
             raise err from None
         self._caps = None
 
@@ -171,7 +172,7 @@ class ImapConnection:
         except Exception as exc:  # noqa: BLE001
             err = classify_error(exc)
             if err.kind == "protocol":
-                err = ImapAuthError("OAuth2-Anmeldung abgelehnt.")
+                err = ImapAuthError(_("OAuth2-Anmeldung abgelehnt."))
             raise err from None
         self._caps = None
 

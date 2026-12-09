@@ -9,7 +9,7 @@
 <form method="get" action="/admin/audit" class="card card-pad mb" role="search">
   <div class="form-row">
     <div class="field"><label for="a-type">{{ _("Bereich") }}</label><select id="a-type" name="type"><option value="">{{ _("Alle") }}</option>
-      {% for k, label in types.items() %}<option value="{{ k }}" {% if query.type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      {% for k, label in types.items() %}<option value="{{ k }}" {% if query.type == k %}selected{% endif %}>{{ _(label) }}</option>{% endfor %}</select></div>
     <div class="field"><label for="a-actor">{{ _("Admin") }}</label><select id="a-actor" name="actor"><option value="">{{ _("Alle") }}</option>
       {% for aid, name in actors %}<option value="{{ aid }}" {% if query.actor == aid|string %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
   </div>
@@ -25,7 +25,7 @@
         <td class="mono nowrap">{{ e.created_at|datetime }}</td>
         <td class="nowrap">{{ e.actor_name }}</td>
         <td>{{ pill(_("Angelegt"), 'ok') if e.operation == 'create' else (pill(_("Gelöscht"), 'err') if e.operation == 'delete' else pill(_("Geändert"), 'info')) }}</td>
-        <td class="nowrap">{{ types.get(e.object_type, e.object_type) }}</td>
+        <td class="nowrap">{{ _(types.get(e.object_type, e.object_type)) }}</td>
         <td style="min-width:180px">{{ e.object_label or '–' }}</td>
         <td style="min-width:240px">{% if e.changes %}<dl class="kv audit-changes">
           {% for field, v in e.changes.items() %}<dt class="mono">{{ field }}</dt><dd>{% if e.operation == 'update' and v is sequence and v is not string %}<span class="muted">{{ v[0]|tojson }}</span> → {{ v[1]|tojson }}{% else %}{{ v if v is string else v|tojson }}{% endif %}</dd>{% endfor %}

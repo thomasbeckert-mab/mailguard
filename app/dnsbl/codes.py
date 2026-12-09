@@ -13,6 +13,8 @@ from __future__ import annotations
 import ipaddress
 from dataclasses import dataclass, field
 
+from app.i18n import _
+
 
 class CodeSpecError(ValueError):
     pass
@@ -24,17 +26,17 @@ def validate_spec(spec: str) -> str:
         try:
             v = int(spec[4:])
         except ValueError:
-            raise CodeSpecError(f"Ungültige Bitmaske: {spec}") from None
+            raise CodeSpecError(_("Ungültige Bitmaske: %(spec)s", spec=spec)) from None
         if not 1 <= v <= 255:
-            raise CodeSpecError(f"Bitmaske außerhalb 1–255: {spec}")
+            raise CodeSpecError(_("Bitmaske außerhalb 1–255: %(spec)s", spec=spec))
         return spec
     if spec.startswith("last:"):
         try:
             lo, hi = (int(x) for x in spec[5:].split("-", 1)) if "-" in spec else (int(spec[5:]),) * 2
         except ValueError:
-            raise CodeSpecError(f"Ungültiger Bereich: {spec}") from None
+            raise CodeSpecError(_("Ungültiger Bereich: %(spec)s", spec=spec)) from None
         if not (0 <= lo <= hi <= 255):
-            raise CodeSpecError(f"Bereich außerhalb 0–255: {spec}")
+            raise CodeSpecError(_("Bereich außerhalb 0–255: %(spec)s", spec=spec))
         return spec
     try:
         if "/" in spec:
@@ -42,7 +44,7 @@ def validate_spec(spec: str) -> str:
         else:
             ipaddress.ip_address(spec)
     except ValueError:
-        raise CodeSpecError(f"Ungültiger Rückgabecode: {spec}") from None
+        raise CodeSpecError(_("Ungültiger Rückgabecode: %(spec)s", spec=spec)) from None
     return spec
 
 

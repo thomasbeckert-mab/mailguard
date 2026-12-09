@@ -23,6 +23,7 @@ from app.config import VERSION
 from app.db.base import utcnow
 from app.db.models import LIST_BLACK, Mailbox, Newsletter, User
 from app.db.scoping import NotFound
+from app.i18n import _
 from app.rules.message import ParsedMessage
 from app.rules.newsletter import NewsletterInfo
 from app.services import actions
@@ -91,11 +92,11 @@ class UnsubscribeResult:
 def can_unsubscribe(n: Newsletter) -> str | None:
     """Warum per Klick nicht abgemeldet werden kann – oder None."""
     if n.status == "unsubscribed":
-        return "Schon abgemeldet."
+        return _("Schon abgemeldet.")
     if not n.unsubscribe_url or not n.one_click:
-        return "Dieser Newsletter bietet kein Abmelden per Klick (RFC 8058) an."
+        return _("Dieser Newsletter bietet kein Abmelden per Klick (RFC 8058) an.")
     if not n.auth_ok:
-        return "Absender nicht geprüft (SPF/DKIM/DMARC) – Abmelden per Klick nur bei geprüften Absendern."
+        return _("Absender nicht geprüft (SPF/DKIM/DMARC) – Abmelden per Klick nur bei geprüften Absendern.")
     return None
 
 
@@ -103,11 +104,11 @@ def _public_target(url: str) -> str | None:
     """Fehlermeldung, wenn die Adresse nicht https ist oder nicht ins öffentliche Internet zeigt."""
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
-        return "Nur https-Adressen sind erlaubt."
+        return _("Nur https-Adressen sind erlaubt.")
     try:
         infos = socket.getaddrinfo(parts.hostname, parts.port or 443, proto=socket.IPPROTO_TCP)
     except (socket.gaierror, UnicodeError):
-        return f"{parts.hostname} ist nicht auflösbar."
+        return _("%(hostname)s ist nicht auflösbar.", hostname=parts.hostname)
     for *_rest, sockaddr in infos:
         ip = ipaddress.ip_address(sockaddr[0].split("%", 1)[0])
         if not ip.is_global:
@@ -160,9 +161,9 @@ class NewsletterService:
                 async with _client() as client:
                     resp = await client.post(url, data={"List-Unsubscribe": "One-Click"})
                 ok = 200 <= resp.status_code < 300
-                text = "Abgemeldet." if ok else f"Der Anbieter antwortete mit HTTP {resp.status_code}."
+                text = _("Abgemeldet.") if ok else _("Der Anbieter antwortete mit HTTP %(status_code)s.", status_code=resp.status_code)
             except httpx.HTTPError as exc:
-                ok, text = False, f"Anfrage fehlgeschlagen: {type(exc).__name__}"
+                ok, text = False, _("Anfrage fehlgeschlagen: %(error)s", error=type(exc).__name__)
         n = self.get(user, nid)
         now = utcnow()
         if ok:
@@ -172,9 +173,9 @@ class NewsletterService:
                 try:
                     RuleService(self.db).add_rule(user, LIST_BLACK, "address", n.sender,
                                                   comment="Newsletter abgemeldet")
-                    text += " Weitere Mails des Absenders landen im Spam."
+                    text += " " + _("Weitere Mails des Absenders landen im Spam.")
                 except ValidationError:
-                    text += " Der Absender stand schon auf der Blacklist."
+                    text += " " + _("Der Absender stand schon auf der Blacklist.")
         else:
             n.status, n.unsubscribe_error = "failed", text[:500]
         actions.log(self.db, user.id, "unsubscribe", source="Newsletter", level="info" if ok else "warn",

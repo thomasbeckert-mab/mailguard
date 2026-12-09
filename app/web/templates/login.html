@@ -1,5 +1,5 @@
 {% from "_icons.html" import icon %}<!doctype html>
-<html lang="de">
+<html lang="{{ get_lang() }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,6 +36,7 @@
       <button class="btn btn-primary" type="submit" style="width:100%">{{ _('Bestätigen') }}</button>
     </form>
     <p class="hint" style="text-align:center;margin:16px 0 0"><a href="/login">{{ _('Abbrechen') }}</a></p>
+    {% include "_lang_switch.html" %}
   </div>
 </main>
 </body>
@@ -61,6 +62,7 @@
     {% if allow_registration and not register %}
     <p class="hint" style="text-align:center;margin:16px 0 0"><a href="/register">{{ _('Konto anlegen') }}</a></p>
     {% endif %}
+    {% include "_lang_switch.html" %}
   </div>
 </main>
 </body>
