@@ -43,7 +43,36 @@ personal blacklist › global blacklist and subscriptions › heuristics and DNS
 
 ## Installation on Unraid
 
-### With the template (recommended)
+### From Community Applications
+
+1. In Unraid open **Apps**, search for **mailguard** and click **Install**.
+2. Fill in the two required fields – everything else can stay at its default:
+   - **MAILGUARD_SECRET_KEY** – a random key that encrypts stored credentials and tokens. Generate it once and
+     **never change it**, otherwise mailguard can no longer read the stored passwords. In the Unraid terminal:
+     ```bash
+     openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-48
+     ```
+   - **ADMIN_PASSWORD** – password of the first admin (at least 10 characters). `ADMIN_USER` defaults to `admin`.
+3. If port 8080 is already in use, change **WebUI-Port** (e.g. to 8095).
+4. **Apply**, then open **WebUI** from the container menu and sign in with `ADMIN_USER` / `ADMIN_PASSWORD`.
+   Change the password under **Profile** – the template value only counts on the very first start.
+5. Add a mailbox (see [Setting up mailboxes](#setting-up-mailboxes)). New mailboxes start in **dry run**:
+   check the log first, then switch dry run off.
+
+Data lives in `/mnt/user/appdata/mailguard` – include that folder in your backup.
+
+**Provider notes**
+
+- **Gmail, iCloud, most IMAP servers:** an app password is enough; no extra settings needed.
+- **Outlook.com / Hotmail:** Microsoft only allows OAuth2. Register a free app in Microsoft Entra ID once and set
+  `MS_CLIENT_ID` (shown under *Show more settings*) – see [Outlook.com](#outlookcom--hotmail--live). No public
+  address is needed (device code flow).
+- **Gmail via OAuth2 (optional)** and **OIDC sign-in** need a fixed address in `BASE_URL`, e.g. behind a
+  reverse proxy – see [Gmail – OAuth2](#gmail--oauth2-optional).
+
+Support: <https://github.com/thomasbeckert-mab/mailguard/issues>
+
+### With the template (manual)
 
 1. Download the template in the Unraid terminal:
    ```bash
@@ -517,3 +546,9 @@ UI texts are marked as `_("…")` in the templates. To create a translation:
 ```bash
 pybabel extract -F babel.cfg -o app/web/locale/messages.pot .
 ```
+
+---
+
+## License
+
+[MIT](LICENSE)

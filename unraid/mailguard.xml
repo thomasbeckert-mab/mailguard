@@ -9,8 +9,10 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/thomasbeckert-mab/mailguard/issues</Support>
   <Project>https://github.com/thomasbeckert-mab/mailguard</Project>
-  <Overview>mailguard maintains spam whitelists and blacklists and applies them to IMAP mailboxes (Gmail, Outlook.com, iCloud, any IMAP server). Matching mail is moved to the spam folder and removed from there after a retention period. With heuristics (DMARC/SPF, spoofed display names, lookalike domains), optional DNSBLs, subscribable lists, learning features and multiple users. Mail is never marked as read.</Overview>
-  <Category>Security: Tools: Network:Messenger</Category>
+  <ReadMe>https://github.com/thomasbeckert-mab/mailguard#readme</ReadMe>
+  <Overview>mailguard maintains spam whitelists and blacklists and applies them to IMAP mailboxes (Gmail, Outlook.com, iCloud, any IMAP server). Matching mail is moved to the spam folder and removed from there after a retention period. With heuristics (DMARC/SPF, spoofed display names, lookalike domains), optional DNSBLs, subscribable lists, learning features and multiple users. Mail is never marked as read. New mailboxes start in dry-run mode. Set MAILGUARD_SECRET_KEY and ADMIN_PASSWORD before the first start, then sign in on the WebUI with ADMIN_USER / ADMIN_PASSWORD.</Overview>
+  <Category>Security: Productivity: Tools:Utilities</Category>
+  <ExtraSearchTerms>spam antispam imap email mail filter blacklist whitelist dnsbl gmail outlook icloud</ExtraSearchTerms>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/thomasbeckert-mab/mailguard/master/unraid/mailguard.png</Icon>

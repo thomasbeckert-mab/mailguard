@@ -52,3 +52,22 @@ def test_env_example_and_readme_list_all_vars():
     env_vars = set(re.findall(r"^([A-Z_]+)=", env, re.M))
     assert VARS <= env_vars
     assert all(v in readme for v in VARS)
+
+
+CA_CATEGORIES = {
+    "Backup:", "Cloud:", "Downloaders:", "GameServers:", "HomeAutomation:", "Productivity:", "Security:",
+    "Tools:", "Tools:System", "Tools:Utilities", "Network:Web", "Network:DNS", "Network:Proxy",
+    "Network:Management", "Network:Messenger", "Network:VPN", "Network:Privacy", "Network:Other", "Other:",
+}
+
+
+def test_community_applications_metadata():
+    root, _ = configs()
+    for tag in ("Name", "Repository", "Category", "Icon", "Overview", "Project", "Support", "TemplateURL"):
+        assert (root.find(tag).text or "").strip(), tag
+    assert set(root.find("Category").text.split()) <= CA_CATEGORIES
+    assert root.find("TemplateURL").text.endswith("/master/unraid/mailguard.xml")
+    profile = ET.parse(ROOT / "ca_profile.xml").getroot()
+    assert profile.tag == "CommunityApplications"
+    assert (profile.find("Profile").text or "").strip()
+    assert profile.find("Icon").text == root.find("Icon").text
