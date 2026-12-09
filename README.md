@@ -129,8 +129,9 @@ request. The admin sees statistics per user, but no senders, subjects or credent
 After five wrong password attempts an account is locked for 15 minutes. Optionally, sign-in via OIDC
 (Authentik, Authelia) or via a header behind a reverse proxy is possible – see [settings](#all-settings).
 
-> The web interface is currently in German. Menu names are given in German with an English translation in
-> parentheses where helpful.
+> The web interface is available in German and English. It follows your browser language; you can switch it on
+> the sign-in page or in the profile header. Stored texts (log entries, rule reasons, notifications) stay German.
+> Menu names in this README are given in German with the English label in parentheses.
 
 ---
 
